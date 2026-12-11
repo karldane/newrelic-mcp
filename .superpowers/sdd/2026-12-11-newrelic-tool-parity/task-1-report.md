@@ -41,4 +41,5 @@ NerdGraph capabilities are unavailable.
 
 ## Commit
 
-Commit hash: `d085ffcefe471f668f99e55c81230bab4d893d2d` (amended below to include this final report text)
+Implementation commit: `d085ffcefe471f668f99e55c81230bab4d893d2d`.
+Report-finalization commit: `2dda03cbbc6580aa2e3b9b865e49d00a0c5eb93a`.
