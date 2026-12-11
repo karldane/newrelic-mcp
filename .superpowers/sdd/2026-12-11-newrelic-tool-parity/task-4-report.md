@@ -69,7 +69,7 @@ task did not alter inventory metadata.
 
 ## Commit
 
-Commit hash: `PENDING`
+Implementation commit hash: `46ecce8c`
 
 ## Concerns
 
