@@ -12,21 +12,48 @@ python3 - "$repo_root" "$baseline" <<'PY'
 import json
 import re
 import sys
+import hashlib
+import os
 from pathlib import Path
 
 repo = Path(sys.argv[1])
 baseline = Path(sys.argv[2]).resolve()
 manifest = json.loads((baseline / "manifest.json").read_text(encoding="utf-8"))
-source = (repo / "newrelic" / "newrelic.go").read_text(encoding="utf-8")
+source_root = Path(os.environ.get("NEWRELIC_PARITY_SOURCE_ROOT", str(repo / "newrelic")))
+source = (source_root / "newrelic.go").read_text(encoding="utf-8")
 registered_types = re.findall(r'RegisterTool\(&([A-Za-z0-9_]+)\{', source)
 names = {}
-for path in sorted((repo / "newrelic").glob("*.go")):
+for path in sorted(source_root.glob("*.go")):
     text = path.read_text(encoding="utf-8")
     for typ, name in re.findall(r'func \(t \*([A-Za-z0-9_]+)\) Name\(\) string\s*\{\s*return "([^"]+)"', text):
         names[typ] = name
 registered = [names[typ] for typ in registered_types]
 if len(registered) != len(set(registered)):
     raise SystemExit("duplicate registered tool name")
+missing_types = [typ for typ in registered_types if typ not in names]
+if missing_types:
+    raise SystemExit("missing tool name for registered type: " + ", ".join(missing_types))
+
+topic_map_path = repo / "docs" / "newrelic-api" / "tool-parity-topic-map.json"
+topic_map = json.loads(topic_map_path.read_text(encoding="utf-8"))
+if topic_map.get("baseline_id") != manifest.get("baseline_id"):
+    raise SystemExit("topic map baseline_id does not match selected baseline")
+manifest_artifacts = {item["path"]: item for item in manifest.get("artifacts", [])}
+source_urls = {url.rsplit("/src/content/", 1)[-1].replace(".mdx", ".md"): url for url in manifest.get("source_urls", [])}
+mapped = {}
+for cat, paths in topic_map.get("categories", {}).items():
+    for path in paths:
+        mapped.setdefault(path, []).append(cat)
+        artifact = manifest_artifacts.get(path)
+        if artifact is None:
+            raise SystemExit("mapped artifact missing from manifest: " + path)
+        if not (baseline / path).is_file():
+            raise SystemExit("mapped artifact missing from baseline: " + path)
+        actual = hashlib.sha256((baseline / path).read_bytes()).hexdigest()
+        if actual != artifact.get("sha256"):
+            raise SystemExit("mapped artifact checksum mismatch: " + path)
+        if path not in source_urls:
+            raise SystemExit("mapped artifact missing source URL in manifest: " + path)
 
 spec_text = (repo / "devdocs" / "SPEC_NERDGRAPH_TOOLS.md").read_text(encoding="utf-8")
 candidate_rows = re.findall(r'^\|\s*\d+\s*\|\s*`([^`]+)`\s*\|([^\n]+)', spec_text, re.M)
@@ -51,18 +78,6 @@ prefix_categories = {
     "notification": "notifications", "destination": "notifications", "service_level": "service-levels",
     "entity_tag": "tags", "search_entity": "entities", "delete_entity": "entities", "workload": "workloads",
 }
-topic_map = {
-    "synthetics": ["docs/apis/nerdgraph/examples/synthetics-api/overview.md", "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md", "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md"],
-    "dashboards": ["docs/apis/nerdgraph/examples/nerdgraph-dashboards.md"],
-    "alerting": ["docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md"],
-    "workflows": ["docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md"],
-    "notifications": ["docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md"],
-    "tags": ["docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md"],
-    "service-levels": ["docs/apis/nerdgraph/examples/nerdgraph-slm.md"],
-    "entities": ["docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.md"],
-    "workloads": ["docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md"],
-    "querying": ["docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md"],
-}
 schema = json.loads((baseline / "schema" / "introspection.json").read_text(encoding="utf-8"))
 schema_names = set()
 def collect(value):
@@ -80,6 +95,18 @@ for line in readme.splitlines():
     if match and match.group(1) in registered:
         operations[match.group(1)] = match.group(2).strip()
 
+implementation_lines = {}
+implementation_files = {}
+for path in sorted(source_root.glob("*.go")):
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for typ in registered_types:
+        marker = f"func (t *{typ})"
+        for number, line in enumerate(lines, 1):
+            if marker in line:
+                implementation_lines[typ] = number
+                implementation_files[typ] = str(path.relative_to(repo)) if path.is_relative_to(repo) else str(path)
+                break
+
 def category(name):
     if name in section_categories: return section_categories[name]
     for prefix, value in prefix_categories.items():
@@ -87,20 +114,28 @@ def category(name):
     if any(token in name for token in ("synthetic", "ping_monitor", "browser_monitor", "api_monitor", "private_location")): return "synthetics"
     return "other"
 
-def evidence(name):
+def evidence(name, typ):
     operation = operations.get(name, "")
-    tokens = [token for token in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", operation) if token in schema_names]
-    return [{"source": "schema/introspection.json", "kind": "field-name", "name": token} for token in sorted(set(tokens))]
+    tokens = re.findall(r"[A-Za-z_][A-Za-z0-9_]*", operation)
+    exact = [token for token in tokens if token in schema_names]
+    result = [{"source": "schema/introspection.json", "kind": "exact-operation-name", "name": token} for token in sorted(set(exact))]
+    if typ in implementation_lines:
+        result.append({"source": implementation_files[typ], "line": implementation_lines[typ], "kind": "implementation-source"})
+    if not exact and tokens:
+        result.append({"source": "README.md", "kind": "generic-operation-token", "name": tokens[0], "cautious": True})
+    return result
 
 def docs_for(cat):
-    return [{"path": path, "baseline": manifest["baseline_id"], "source": "pinned official New Relic docs"} for path in topic_map.get(cat, [])]
+    return [{"path": path, "baseline": manifest["baseline_id"], "source": "pinned official New Relic docs",
+             "sourceUrl": source_urls[path], "sha256": manifest_artifacts[path]["sha256"]}
+            for path, mapped_categories in sorted(mapped.items()) if cat in mapped_categories]
 
 entries = []
 for name in registered:
     cat = category(name)
     info = candidate_info.get(name, {})
     entries.append({"name": name, "status": "implemented", "category": cat, "registered": True,
-                   "schemaEvidence": evidence(name), "documentation": docs_for(cat),
+                   "schemaEvidence": evidence(name, registered_types[registered.index(name)]), "documentation": docs_for(cat),
                    "parameters": info.get("parameters", []),
                    "safety": "write" if name.startswith(("create_", "update_", "delete_", "add_", "remove_", "replace_", "acknowledge_")) else "read",
                    "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose."})
@@ -108,7 +143,7 @@ for name in sorted(candidate_info):
     if name in registered: continue
     cat = category(name)
     entries.append({"name": name, "status": "documented-but-missing", "category": cat, "registered": False,
-                   "schemaEvidence": evidence(name), "documentation": docs_for(cat),
+                   "schemaEvidence": evidence(name, ""), "documentation": docs_for(cat),
                    "parameters": candidate_info[name]["parameters"], "safety": candidate_info[name].get("type", "read"),
                    "notes": "Candidate appears in devdocs/SPEC_NERDGRAPH_TOOLS.md; no registration line was found. This is not a claim that the NerdGraph capability is absent."})
 entries.sort(key=lambda item: item["name"])

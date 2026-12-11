@@ -7,7 +7,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx"
         }
       ],
       "name": "acknowledge_alert_violation",
@@ -15,7 +17,19 @@
       "parameters": [],
       "registered": true,
       "safety": "write",
-      "schemaEvidence": [],
+      "schemaEvidence": [
+        {
+          "kind": "implementation-source",
+          "line": 1021,
+          "source": "newrelic/newrelic_tools.go"
+        },
+        {
+          "cautious": true,
+          "kind": "generic-operation-token",
+          "name": "alertsViolationAcknowledge",
+          "source": "README.md"
+        }
+      ],
       "status": "implemented"
     },
     {
@@ -24,7 +38,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "81803e0cd2c4f99c0794e77043fbff2fb1fa64e11177699976bfbdb98ad5585e",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-dashboards.mdx"
         }
       ],
       "name": "add_dashboard_widget",
@@ -34,9 +50,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "dashboardUpdate",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 1167,
+          "source": "newrelic/newrelic_tools.go"
         }
       ],
       "status": "implemented"
@@ -47,7 +68,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "24be6fc0bd7d35ec7ef8835bb6c95610a2b78b9863dc1b980b17e3260e2e7ead",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.mdx"
         }
       ],
       "name": "add_entity_tags",
@@ -60,9 +83,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "taggingAddTagsToEntity",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 110,
+          "source": "newrelic/tags_tools.go"
         }
       ],
       "status": "implemented"
@@ -73,7 +101,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx"
         }
       ],
       "name": "create_alert_condition",
@@ -81,7 +111,19 @@
       "parameters": [],
       "registered": true,
       "safety": "write",
-      "schemaEvidence": [],
+      "schemaEvidence": [
+        {
+          "kind": "implementation-source",
+          "line": 501,
+          "source": "newrelic/alert_policy_tools.go"
+        },
+        {
+          "cautious": true,
+          "kind": "generic-operation-token",
+          "name": "alertsNrqlConditionCreate",
+          "source": "README.md"
+        }
+      ],
       "status": "implemented"
     },
     {
@@ -90,7 +132,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx"
         }
       ],
       "name": "create_alert_policy",
@@ -104,9 +148,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "alertsPolicyCreate",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 107,
+          "source": "newrelic/alert_policy_tools.go"
         }
       ],
       "status": "implemented"
@@ -117,7 +166,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "81803e0cd2c4f99c0794e77043fbff2fb1fa64e11177699976bfbdb98ad5585e",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-dashboards.mdx"
         }
       ],
       "name": "create_dashboard",
@@ -133,9 +184,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "dashboardCreate",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 151,
+          "source": "newrelic/dashboard_crud_tools.go"
         }
       ],
       "status": "implemented"
@@ -155,19 +211,24 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "EMAIL",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "aiNotificationsCreateChannel",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "type",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 316,
+          "source": "newrelic/notifications_tools.go"
         }
       ],
       "status": "implemented"
@@ -178,17 +239,23 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a80531065e34c6382c7c67c03759003696ab9235ec8a7b76c9e62a891f31830d",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/overview.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "2c061927a1d035ea2593f15c649f8822466a2da118a39db9b1fd3d88c512c7d3",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "f15683c99f0e4afbd9c8fdacb5ee33bbc3d79a5d9d58fdf1de155de20c06aa14",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/private-locations.mdx"
         }
       ],
       "name": "create_ping_monitor",
@@ -204,9 +271,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "syntheticsCreateSimpleMonitor",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 271,
+          "source": "newrelic/synthetics_tools.go"
         }
       ],
       "status": "implemented"
@@ -217,17 +289,23 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a80531065e34c6382c7c67c03759003696ab9235ec8a7b76c9e62a891f31830d",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/overview.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "2c061927a1d035ea2593f15c649f8822466a2da118a39db9b1fd3d88c512c7d3",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "f15683c99f0e4afbd9c8fdacb5ee33bbc3d79a5d9d58fdf1de155de20c06aa14",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/private-locations.mdx"
         }
       ],
       "name": "create_private_location",
@@ -248,17 +326,23 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a80531065e34c6382c7c67c03759003696ab9235ec8a7b76c9e62a891f31830d",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/overview.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "2c061927a1d035ea2593f15c649f8822466a2da118a39db9b1fd3d88c512c7d3",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "f15683c99f0e4afbd9c8fdacb5ee33bbc3d79a5d9d58fdf1de155de20c06aa14",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/private-locations.mdx"
         }
       ],
       "name": "create_scripted_api_monitor",
@@ -281,17 +365,23 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a80531065e34c6382c7c67c03759003696ab9235ec8a7b76c9e62a891f31830d",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/overview.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "2c061927a1d035ea2593f15c649f8822466a2da118a39db9b1fd3d88c512c7d3",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "f15683c99f0e4afbd9c8fdacb5ee33bbc3d79a5d9d58fdf1de155de20c06aa14",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/private-locations.mdx"
         }
       ],
       "name": "create_scripted_browser_monitor",
@@ -314,7 +404,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-slm.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "dc1b50ba9f58ed6e3c4d570f71b8141e6debf003409fe4b6e760d2f2025a140e",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-slm.mdx"
         }
       ],
       "name": "create_service_level",
@@ -333,9 +425,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "serviceLevelCreate",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 120,
+          "source": "newrelic/service_levels_tools.go"
         }
       ],
       "status": "implemented"
@@ -346,17 +443,23 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a80531065e34c6382c7c67c03759003696ab9235ec8a7b76c9e62a891f31830d",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/overview.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "2c061927a1d035ea2593f15c649f8822466a2da118a39db9b1fd3d88c512c7d3",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "f15683c99f0e4afbd9c8fdacb5ee33bbc3d79a5d9d58fdf1de155de20c06aa14",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/private-locations.mdx"
         }
       ],
       "name": "create_simple_browser_monitor",
@@ -389,19 +492,24 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "SLACK",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "aiNotificationsCreateChannel",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "type",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 199,
+          "source": "newrelic/notifications_tools.go"
         }
       ],
       "status": "implemented"
@@ -429,7 +537,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "736de4bf8db5cc9490f8536295957dfb14f46e5f1fe38a97cd3c0573305bf1b6",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-workflows.mdx"
         }
       ],
       "name": "create_workflow",
@@ -444,9 +554,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "aiWorkflowsCreateWorkflow",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 210,
+          "source": "newrelic/workflows_tools.go"
         }
       ],
       "status": "implemented"
@@ -457,7 +572,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "753df898c9d415912d1a1bc147a2e7818bcf2f246fa8fd5e819bd1dfc49c48ee",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.mdx"
         }
       ],
       "name": "cross_account_nrql",
@@ -471,19 +588,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "nrql",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 16,
+          "source": "newrelic/cross_account_tools.go"
         }
       ],
       "status": "implemented"
@@ -494,7 +616,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx"
         }
       ],
       "name": "delete_alert_condition",
@@ -515,7 +639,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx"
         }
       ],
       "name": "delete_alert_policy",
@@ -528,9 +654,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "alertsPolicyDelete",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 292,
+          "source": "newrelic/alert_policy_tools.go"
         }
       ],
       "status": "implemented"
@@ -541,7 +672,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "81803e0cd2c4f99c0794e77043fbff2fb1fa64e11177699976bfbdb98ad5585e",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-dashboards.mdx"
         }
       ],
       "name": "delete_dashboard",
@@ -553,9 +686,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "dashboardDelete",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 423,
+          "source": "newrelic/dashboard_crud_tools.go"
         }
       ],
       "status": "implemented"
@@ -566,7 +704,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "c937011ace871e5daa0728341da31fe6505a5307d51d3fd2d50c41e199d7fb03",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.mdx"
         }
       ],
       "name": "delete_entity",
@@ -578,9 +718,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "entityDelete",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 125,
+          "source": "newrelic/entity_ops_tools.go"
         }
       ],
       "status": "implemented"
@@ -591,7 +736,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "736de4bf8db5cc9490f8536295957dfb14f46e5f1fe38a97cd3c0573305bf1b6",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-workflows.mdx"
         }
       ],
       "name": "delete_notification_channel",
@@ -604,9 +751,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "aiNotificationsDeleteChannel",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 428,
+          "source": "newrelic/notifications_tools.go"
         }
       ],
       "status": "implemented"
@@ -617,17 +769,23 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a80531065e34c6382c7c67c03759003696ab9235ec8a7b76c9e62a891f31830d",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/overview.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "2c061927a1d035ea2593f15c649f8822466a2da118a39db9b1fd3d88c512c7d3",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "f15683c99f0e4afbd9c8fdacb5ee33bbc3d79a5d9d58fdf1de155de20c06aa14",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/private-locations.mdx"
         }
       ],
       "name": "delete_synthetic_monitor",
@@ -640,9 +798,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "syntheticsDeleteMonitor",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 387,
+          "source": "newrelic/synthetics_tools.go"
         }
       ],
       "status": "implemented"
@@ -653,7 +816,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "736de4bf8db5cc9490f8536295957dfb14f46e5f1fe38a97cd3c0573305bf1b6",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-workflows.mdx"
         }
       ],
       "name": "delete_workflow",
@@ -666,9 +831,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "aiWorkflowsDeleteWorkflow",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 476,
+          "source": "newrelic/workflows_tools.go"
         }
       ],
       "status": "implemented"
@@ -679,7 +849,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx"
         }
       ],
       "name": "get_alert_conditions",
@@ -689,19 +861,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "alerts",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 113,
+          "source": "newrelic/newrelic_tools.go"
         }
       ],
       "status": "implemented"
@@ -712,7 +889,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx"
         }
       ],
       "name": "get_alert_policy",
@@ -725,24 +904,29 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "alerts",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "policy",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 16,
+          "source": "newrelic/alert_policy_tools.go"
         }
       ],
       "status": "implemented"
@@ -753,7 +937,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx"
         }
       ],
       "name": "get_alert_violations",
@@ -763,29 +949,34 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "NRQL",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "nrql",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "query",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 375,
+          "source": "newrelic/newrelic_tools.go"
         }
       ],
       "status": "implemented"
@@ -800,19 +991,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "nrql",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 566,
+          "source": "newrelic/newrelic.go"
         }
       ],
       "status": "implemented"
@@ -827,19 +1023,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "nrql",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 306,
+          "source": "newrelic/newrelic_tools.go"
         }
       ],
       "status": "implemented"
@@ -850,7 +1051,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "81803e0cd2c4f99c0794e77043fbff2fb1fa64e11177699976bfbdb98ad5585e",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-dashboards.mdx"
         }
       ],
       "name": "get_dashboard",
@@ -862,19 +1065,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "DashboardEntity",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "entity",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 16,
+          "source": "newrelic/dashboard_crud_tools.go"
         }
       ],
       "status": "implemented"
@@ -885,7 +1093,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "81803e0cd2c4f99c0794e77043fbff2fb1fa64e11177699976bfbdb98ad5585e",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-dashboards.mdx"
         }
       ],
       "name": "get_dashboard_data",
@@ -895,19 +1105,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "DashboardEntity",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "entity",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 898,
+          "source": "newrelic/newrelic_tools.go"
         }
       ],
       "status": "implemented"
@@ -918,7 +1133,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "24be6fc0bd7d35ec7ef8835bb6c95610a2b78b9863dc1b980b17e3260e2e7ead",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.mdx"
         }
       ],
       "name": "get_entity_tags",
@@ -930,19 +1147,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "entity",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "tags",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 16,
+          "source": "newrelic/tags_tools.go"
         }
       ],
       "status": "implemented"
@@ -957,19 +1179,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "nrql",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 684,
+          "source": "newrelic/newrelic_tools.go"
         }
       ],
       "status": "implemented"
@@ -980,17 +1207,23 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a80531065e34c6382c7c67c03759003696ab9235ec8a7b76c9e62a891f31830d",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/overview.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "2c061927a1d035ea2593f15c649f8822466a2da118a39db9b1fd3d88c512c7d3",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "f15683c99f0e4afbd9c8fdacb5ee33bbc3d79a5d9d58fdf1de155de20c06aa14",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/private-locations.mdx"
         }
       ],
       "name": "get_synthetic_monitor",
@@ -1003,19 +1236,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "SyntheticMonitorEntityOutline",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "entity",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 113,
+          "source": "newrelic/synthetics_tools.go"
         }
       ],
       "status": "implemented"
@@ -1030,9 +1268,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "NRQL",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 520,
+          "source": "newrelic/newrelic_tools.go"
         }
       ],
       "status": "implemented"
@@ -1047,9 +1290,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "NRQL",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 444,
+          "source": "newrelic/newrelic_tools.go"
         }
       ],
       "status": "implemented"
@@ -1060,7 +1308,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "736de4bf8db5cc9490f8536295957dfb14f46e5f1fe38a97cd3c0573305bf1b6",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-workflows.mdx"
         }
       ],
       "name": "get_workflow",
@@ -1073,29 +1323,34 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "aiWorkflows",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "filter",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "workflows",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 119,
+          "source": "newrelic/workflows_tools.go"
         }
       ],
       "status": "implemented"
@@ -1106,7 +1361,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "1fe59ea6bf2a36f109abe474e170ac95c036d62f3f08dcd8c0dde56e88c9e4bd",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.mdx"
         }
       ],
       "name": "get_workload",
@@ -1118,19 +1375,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "WorkloadEntity",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "entity",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 107,
+          "source": "newrelic/workloads_tools.go"
         }
       ],
       "status": "implemented"
@@ -1141,7 +1403,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx"
         }
       ],
       "name": "list_alerts",
@@ -1151,24 +1415,29 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "alerts",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "policiesSearch",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 476,
+          "source": "newrelic/newrelic.go"
         }
       ],
       "status": "implemented"
@@ -1183,34 +1452,39 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "APM",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "APPLICATION",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "domain",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "entitySearch",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "type",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 17,
+          "source": "newrelic/newrelic_tools.go"
         }
       ],
       "status": "implemented"
@@ -1221,7 +1495,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "81803e0cd2c4f99c0794e77043fbff2fb1fa64e11177699976bfbdb98ad5585e",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-dashboards.mdx"
         }
       ],
       "name": "list_dashboards",
@@ -1231,29 +1507,34 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "DASHBOARD",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "domain",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "entitySearch",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "type",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 809,
+          "source": "newrelic/newrelic_tools.go"
         }
       ],
       "status": "implemented"
@@ -1264,7 +1545,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "736de4bf8db5cc9490f8536295957dfb14f46e5f1fe38a97cd3c0573305bf1b6",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-workflows.mdx"
         }
       ],
       "name": "list_destinations",
@@ -1277,24 +1560,29 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "aiNotifications",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "destinations",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 106,
+          "source": "newrelic/notifications_tools.go"
         }
       ],
       "status": "implemented"
@@ -1305,7 +1593,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "736de4bf8db5cc9490f8536295957dfb14f46e5f1fe38a97cd3c0573305bf1b6",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-workflows.mdx"
         }
       ],
       "name": "list_notification_channels",
@@ -1318,24 +1608,29 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "aiNotifications",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "channels",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 15,
+          "source": "newrelic/notifications_tools.go"
         }
       ],
       "status": "implemented"
@@ -1346,7 +1641,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx"
         }
       ],
       "name": "list_nrql_alert_conditions",
@@ -1359,24 +1656,29 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "alerts",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "nrqlConditionsSearch",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 364,
+          "source": "newrelic/alert_policy_tools.go"
         }
       ],
       "status": "implemented"
@@ -1387,17 +1689,23 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a80531065e34c6382c7c67c03759003696ab9235ec8a7b76c9e62a891f31830d",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/overview.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "2c061927a1d035ea2593f15c649f8822466a2da118a39db9b1fd3d88c512c7d3",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "f15683c99f0e4afbd9c8fdacb5ee33bbc3d79a5d9d58fdf1de155de20c06aa14",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/private-locations.mdx"
         }
       ],
       "name": "list_private_locations",
@@ -1410,29 +1718,34 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "SYNTH",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "domain",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "entitySearch",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "type",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 183,
+          "source": "newrelic/synthetics_tools.go"
         }
       ],
       "status": "implemented"
@@ -1443,7 +1756,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-slm.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "dc1b50ba9f58ed6e3c4d570f71b8141e6debf003409fe4b6e760d2f2025a140e",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-slm.mdx"
         }
       ],
       "name": "list_service_levels",
@@ -1455,14 +1770,19 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "entity",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 15,
+          "source": "newrelic/service_levels_tools.go"
         }
       ],
       "status": "implemented"
@@ -1473,17 +1793,23 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a80531065e34c6382c7c67c03759003696ab9235ec8a7b76c9e62a891f31830d",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/overview.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "2c061927a1d035ea2593f15c649f8822466a2da118a39db9b1fd3d88c512c7d3",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "f15683c99f0e4afbd9c8fdacb5ee33bbc3d79a5d9d58fdf1de155de20c06aa14",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/private-locations.mdx"
         }
       ],
       "name": "list_synthetic_monitors",
@@ -1497,34 +1823,39 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "MONITOR",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "SYNTH",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "domain",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "entitySearch",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "type",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 16,
+          "source": "newrelic/synthetics_tools.go"
         }
       ],
       "status": "implemented"
@@ -1535,7 +1866,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "736de4bf8db5cc9490f8536295957dfb14f46e5f1fe38a97cd3c0573305bf1b6",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-workflows.mdx"
         }
       ],
       "name": "list_workflows",
@@ -1548,24 +1881,29 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "aiWorkflows",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "workflows",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 16,
+          "source": "newrelic/workflows_tools.go"
         }
       ],
       "status": "implemented"
@@ -1576,7 +1914,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "1fe59ea6bf2a36f109abe474e170ac95c036d62f3f08dcd8c0dde56e88c9e4bd",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.mdx"
         }
       ],
       "name": "list_workloads",
@@ -1589,19 +1929,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "workload",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 15,
+          "source": "newrelic/workloads_tools.go"
         }
       ],
       "status": "implemented"
@@ -1612,7 +1957,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx"
         }
       ],
       "name": "mute_alert_condition",
@@ -1633,7 +1980,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "753df898c9d415912d1a1bc147a2e7818bcf2f246fa8fd5e819bd1dfc49c48ee",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.mdx"
         }
       ],
       "name": "nrql_query",
@@ -1643,19 +1992,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "nrql",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 418,
+          "source": "newrelic/newrelic.go"
         }
       ],
       "status": "implemented"
@@ -1670,19 +2024,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "nrql",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 224,
+          "source": "newrelic/newrelic_tools.go"
         }
       ],
       "status": "implemented"
@@ -1693,7 +2052,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "24be6fc0bd7d35ec7ef8835bb6c95610a2b78b9863dc1b980b17e3260e2e7ead",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.mdx"
         }
       ],
       "name": "remove_entity_tags",
@@ -1706,9 +2067,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "taggingDeleteTagFromEntity",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 219,
+          "source": "newrelic/tags_tools.go"
         }
       ],
       "status": "implemented"
@@ -1719,7 +2085,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "24be6fc0bd7d35ec7ef8835bb6c95610a2b78b9863dc1b980b17e3260e2e7ead",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.mdx"
         }
       ],
       "name": "replace_entity_tags",
@@ -1732,9 +2100,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "taggingReplaceTagsOnEntity",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 321,
+          "source": "newrelic/tags_tools.go"
         }
       ],
       "status": "implemented"
@@ -1753,19 +2126,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "entitySearch",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "queryBuilder",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 16,
+          "source": "newrelic/entity_ops_tools.go"
         }
       ],
       "status": "implemented"
@@ -1780,19 +2158,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "nrql",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 635,
+          "source": "newrelic/newrelic.go"
         }
       ],
       "status": "implemented"
@@ -1807,19 +2190,24 @@
       "safety": "read",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "account",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
         },
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "nrql",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 591,
+          "source": "newrelic/newrelic_tools.go"
         }
       ],
       "status": "implemented"
@@ -1830,7 +2218,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "736de4bf8db5cc9490f8536295957dfb14f46e5f1fe38a97cd3c0573305bf1b6",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-workflows.mdx"
         }
       ],
       "name": "test_workflow",
@@ -1851,7 +2241,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx"
         }
       ],
       "name": "update_alert_condition",
@@ -1873,7 +2265,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx"
         }
       ],
       "name": "update_alert_policy",
@@ -1888,9 +2282,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "alertsPolicyUpdate",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 197,
+          "source": "newrelic/alert_policy_tools.go"
         }
       ],
       "status": "implemented"
@@ -1901,7 +2300,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "81803e0cd2c4f99c0794e77043fbff2fb1fa64e11177699976bfbdb98ad5585e",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-dashboards.mdx"
         }
       ],
       "name": "update_dashboard",
@@ -1918,9 +2319,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "dashboardUpdate",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 301,
+          "source": "newrelic/dashboard_crud_tools.go"
         }
       ],
       "status": "implemented"
@@ -1931,7 +2337,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-slm.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "dc1b50ba9f58ed6e3c4d570f71b8141e6debf003409fe4b6e760d2f2025a140e",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-slm.mdx"
         }
       ],
       "name": "update_service_level",
@@ -1945,9 +2353,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "serviceLevelUpdate",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 260,
+          "source": "newrelic/service_levels_tools.go"
         }
       ],
       "status": "implemented"
@@ -1958,17 +2371,23 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "a80531065e34c6382c7c67c03759003696ab9235ec8a7b76c9e62a891f31830d",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/overview.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "2c061927a1d035ea2593f15c649f8822466a2da118a39db9b1fd3d88c512c7d3",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.mdx"
         },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "f15683c99f0e4afbd9c8fdacb5ee33bbc3d79a5d9d58fdf1de155de20c06aa14",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/private-locations.mdx"
         }
       ],
       "name": "update_synthetic_monitor",
@@ -1992,7 +2411,9 @@
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
-          "source": "pinned official New Relic docs"
+          "sha256": "736de4bf8db5cc9490f8536295957dfb14f46e5f1fe38a97cd3c0573305bf1b6",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-workflows.mdx"
         }
       ],
       "name": "update_workflow",
@@ -2006,9 +2427,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
-          "kind": "field-name",
+          "kind": "exact-operation-name",
           "name": "aiWorkflowsUpdateWorkflow",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "implementation-source",
+          "line": 358,
+          "source": "newrelic/workflows_tools.go"
         }
       ],
       "status": "implemented"

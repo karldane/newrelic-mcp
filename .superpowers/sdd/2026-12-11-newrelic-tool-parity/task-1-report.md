@@ -43,3 +43,20 @@ NerdGraph capabilities are unavailable.
 
 Implementation commit: `d085ffcefe471f668f99e55c81230bab4d893d2d`.
 Report-finalization commit: `2dda03cbbc6580aa2e3b9b865e49d00a0c5eb93a`.
+
+## Round 1 fixes
+
+Review findings were addressed in the follow-up fix:
+
+- Added `docs/newrelic-api/tool-parity-topic-map.json`, a reviewed category-to-artifact map tied to `newrelic-api-2026-12-11`. The script now loads it and fails closed unless every mapped path exists in both the selected baseline and `manifest.json`, has a matching SHA-256 checksum, and has a manifest source URL. Documentation evidence now includes baseline ID, source URL, and checksum.
+- Improved schema evidence: each registered entry records an implementation source file/line, exact schema operation-name evidence where available, and a cautious generic-token classification when exact evidence is unavailable. Missing candidates remain cautious and do not claim upstream absence.
+- Added fixture-based negative tests for an absent mapped artifact and duplicate registration. The duplicate fixture uses `NEWRELIC_PARITY_SOURCE_ROOT`; the absent-artifact fixture copies the baseline and removes a mapped file. These complement the positive count/uniqueness/determinism checks rather than claiming broad negative-path coverage.
+
+### Round 1 TDD and verification
+
+- **Red:** the new test initially failed immediately because the required topic map did not exist (exit 1), before the loader or validation implementation was added.
+- **Green:** after the map loader, fail-closed validation, source evidence, and fixtures were implemented, `scripts/newrelic-tool-parity_test.sh` passed, including both negative fixtures.
+- `go test ./...` passed.
+- `git diff --check` passed.
+
+Round 1 concern: the topic map intentionally covers only the reviewed artifacts in the pinned official snapshot; categories without a mapped artifact retain empty documentation evidence rather than inferred coverage.

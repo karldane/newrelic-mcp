@@ -7,6 +7,9 @@ baseline="$repo_root/docs/newrelic-api/newrelic-api-2026-12-11"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
+map="$repo_root/docs/newrelic-api/tool-parity-topic-map.json"
+test -s "$map"
+
 json1="$tmp/one.json"
 json2="$tmp/two.json"
 bash "$script" "$baseline" >"$json1"
@@ -26,6 +29,38 @@ assert implemented["status"] == "implemented" and implemented["registered"] is T
 missing = next(entry for entry in entries if entry["name"] == "create_simple_browser_monitor")
 assert missing["status"] == "documented-but-missing" and missing["registered"] is False
 assert missing["documentation"], missing
+for entry in entries:
+    for doc in entry["documentation"]:
+        assert doc["baseline"] == data["baseline"]
+        assert doc["sha256"]
+        assert doc["sourceUrl"].startswith("https://")
 PY
+
+# The selected baseline must contain every mapped artifact and manifest entry.
+broken_baseline="$tmp/broken-baseline"
+cp -a "$baseline" "$broken_baseline"
+rm "$broken_baseline/docs/apis/nerdgraph/examples/nerdgraph-dashboards.md"
+if bash "$script" "$broken_baseline" >"$tmp/broken.json" 2>"$tmp/broken.err"; then
+    echo "expected absent mapped artifact to fail" >&2
+    exit 1
+fi
+grep -q "mapped artifact missing" "$tmp/broken.err"
+
+# A duplicate registration fixture must be rejected rather than silently counted.
+fixture_newrelic="$tmp/newrelic"
+cp -a "$repo_root/newrelic" "$fixture_newrelic"
+python3 - "$fixture_newrelic/newrelic.go" <<'PY'
+from pathlib import Path
+import sys
+p = Path(sys.argv[1])
+s = p.read_text()
+needle = 's.RegisterTool(&NRQLQueryTool{client: s.client})'
+p.write_text(s.replace(needle, needle + '\n\t' + needle, 1))
+PY
+if NEWRELIC_PARITY_SOURCE_ROOT="$fixture_newrelic" bash "$script" "$baseline" >"$tmp/duplicate.json" 2>"$tmp/duplicate.err"; then
+    echo "expected duplicate registration to fail" >&2
+    exit 1
+fi
+grep -q "duplicate registered tool name" "$tmp/duplicate.err"
 
 echo "newrelic tool parity tests: PASS"
