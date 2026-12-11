@@ -34,8 +34,13 @@ Verify the selected baseline locally or in CI:
 
 ```sh
 make verify-newrelic-api-baseline
-make verify-newrelic-api-baseline MANIFEST=docs/newrelic-api/newrelic-api-2026-12-11/manifest.json ROOT=.
+make verify-newrelic-api-baseline MANIFEST=docs/newrelic-api/newrelic-api-2026-12-11/manifest.json ROOT=docs/newrelic-api/newrelic-api-2026-12-11
 ```
+
+When `ROOT` is supplied, it is the directory containing the artifact paths
+listed by the manifest. The default target derives that directory from the
+manifest automatically; the explicit form above is useful for CI and custom
+baseline selection.
 
 The verifier checks the manifest shape and pinned documentation metadata,
 ensures every artifact exists under the selected root, and compares each

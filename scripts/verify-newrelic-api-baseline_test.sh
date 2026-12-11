@@ -40,6 +40,13 @@ PY
 "$script" "$fixture/manifest.json" "$fixture"
 "$script" "$fixture/schema-manifest.json" "$fixture"
 
+# A custom ROOT is the directory containing the manifest's relative artifact
+# paths, not the repository root. Keep the documented Make invocation covered.
+baseline_manifest="docs/newrelic-api/newrelic-api-2026-12-11/manifest.json"
+baseline_root="docs/newrelic-api/newrelic-api-2026-12-11"
+make_output=$(make verify-newrelic-api-baseline MANIFEST="$baseline_manifest" ROOT="$baseline_root")
+grep -F "Verified New Relic API baseline: schema-inclusive" <<<"$make_output" >/dev/null
+
 cp "$fixture/manifest.json" "$fixture/checksum-manifest.json"
 printf 'tampered\n' > "$fixture/docs/intro.md"
 if "$script" "$fixture/checksum-manifest.json" "$fixture" >/dev/null 2>&1; then
