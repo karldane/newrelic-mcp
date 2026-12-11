@@ -26,6 +26,8 @@ assert len({entry["name"] for entry in entries}) == len(entries)
 assert all(set(("name", "status", "category", "registered", "schemaEvidence", "documentation", "parameters", "safety", "notes")) <= set(entry) for entry in entries)
 implemented = next(entry for entry in entries if entry["name"] == "nrql_query")
 assert implemented["status"] == "implemented" and implemented["registered"] is True
+exact_names = {item["name"] for item in implemented["schemaEvidence"] if item["kind"] == "exact-operation-name"}
+assert not exact_names.intersection({"actor", "account", "nrql"}), exact_names
 missing = next(entry for entry in entries if entry["name"] == "create_simple_browser_monitor")
 assert missing["status"] == "documented-but-missing" and missing["registered"] is False
 assert missing["documentation"], missing

@@ -60,3 +60,29 @@ Review findings were addressed in the follow-up fix:
 - `git diff --check` passed.
 
 Round 1 concern: the topic map intentionally covers only the reviewed artifacts in the pinned official snapshot; categories without a mapped artifact retain empty documentation evidence rather than inferred coverage.
+
+## Round 2 fix
+
+The schema evidence false-positive finding was fixed. The extractor no longer
+recursively collects every introspection object's `name`. It now reads only
+`data.__schema.queryType.fields` and `data.__schema.mutationType.fields` as the
+set of exact root operation names. Nested/type matches are not exact evidence;
+when a README token cannot be established as a root field it is recorded only
+as `generic-operation-token` with `cautious: true` (or omitted when no token is
+available).
+
+### Round 2 TDD and verification
+
+- **Red:** added a regression assertion that `nrql_query` cannot report
+  `actor`, `account`, or `nrql` as `exact-operation-name`. Before the fix the
+  test failed with `{'nrql', 'actor', 'account'}`.
+- **Green:** restricted schema traversal to query/mutation root fields; the
+  assertion and the full parity test then passed. The regenerated inventory
+  records `actor` only as cautious generic evidence for `nrql_query`.
+- `scripts/newrelic-tool-parity_test.sh` — PASS.
+- `go test ./...` — PASS.
+- `git diff --check` — PASS.
+
+Round 2 concern: exact root evidence is intentionally conservative for tools
+whose README operation text is a dotted helper path rather than a root GraphQL
+field; this avoids overstating schema support.

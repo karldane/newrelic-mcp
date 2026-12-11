@@ -79,14 +79,13 @@ prefix_categories = {
     "entity_tag": "tags", "search_entity": "entities", "delete_entity": "entities", "workload": "workloads",
 }
 schema = json.loads((baseline / "schema" / "introspection.json").read_text(encoding="utf-8"))
-schema_names = set()
-def collect(value):
-    if isinstance(value, dict):
-        if isinstance(value.get("name"), str): schema_names.add(value["name"])
-        for item in value.values(): collect(item)
-    elif isinstance(value, list):
-        for item in value: collect(item)
-collect(schema)
+schema_root_names = set()
+schema_definition = schema.get("data", {}).get("__schema", {})
+for root_kind in ("queryType", "mutationType"):
+    root = schema_definition.get(root_kind) or {}
+    for field in root.get("fields", []) or []:
+        if isinstance(field, dict) and isinstance(field.get("name"), str):
+            schema_root_names.add(field["name"])
 
 readme = (repo / "README.md").read_text(encoding="utf-8")
 operations = {}
@@ -117,7 +116,7 @@ def category(name):
 def evidence(name, typ):
     operation = operations.get(name, "")
     tokens = re.findall(r"[A-Za-z_][A-Za-z0-9_]*", operation)
-    exact = [token for token in tokens if token in schema_names]
+    exact = [token for token in tokens if token in schema_root_names]
     result = [{"source": "schema/introspection.json", "kind": "exact-operation-name", "name": token} for token in sorted(set(exact))]
     if typ in implementation_lines:
         result.append({"source": implementation_files[typ], "line": implementation_lines[typ], "kind": "implementation-source"})
