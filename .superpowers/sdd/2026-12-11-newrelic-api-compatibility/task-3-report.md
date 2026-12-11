@@ -68,3 +68,64 @@ ok   github.com/karldane/newrelic-mcp/newrelic
 
 - The tracked baseline manifest and schema artifact were intentionally not changed because this task explicitly prohibits requesting or using a real credential. Running `capture-schema` with the approved secret mechanism will create/update those artifacts.
 - The command defaults to `docs/newrelic-api/newrelic-api-2026-12-11/manifest.json`; `NEWRELIC_MANIFEST` can select another manifest for controlled captures.
+
+## Round 1 fix report
+
+### Review findings addressed
+
+- Added explicit JP routing in the primary `newrelic` client/server path:
+  `https://api.jp.newrelic.com/graphql`.
+- Added `EndpointForRegion` with explicit US, EU, JP, and unsupported-region
+  behavior. `NewClientWithRegion` and `NewServerWithRegion` now reject an
+  unsupported region instead of silently constructing a US client.
+- Updated the root MCP entrypoint to use `NewServerWithRegion` for every region,
+  reject a nil server for an invalid region, and report the selected region.
+- Updated README region documentation to include JP.
+
+### TDD evidence
+
+Tests were added first in `newrelic/newrelic_test.go` for the existing
+client/server path, covering US, EU, JP, and invalid regions. Before the
+implementation change:
+
+```text
+$ go test ./newrelic -run 'TestNewServerWithRegion' -v
+--- FAIL: TestNewServerWithRegionRoutesAllSupportedRegions/jp
+    region "jp" routed to "https://api.newrelic.com/graphql"; want "https://api.jp.newrelic.com/graphql"
+--- FAIL: TestNewServerWithRegionRejectsUnsupportedRegion
+    NewServerWithRegion() accepted unsupported region
+FAIL
+```
+
+After the implementation:
+
+```text
+$ go test ./newrelic -run 'TestNewServerWithRegion' -v
+PASS
+ok   github.com/karldane/newrelic-mcp/newrelic  0.067s
+```
+
+### Verification and coverage
+
+Fix commit: `bf985e6e76586ce5a9e4fc8e1df8eb29cf64a094` (`fix: route MCP client to the JP NerdGraph endpoint`).
+
+```text
+$ go test ./...
+PASS (all packages)
+
+$ go test ./... -cover
+cmd/newrelic-api-baseline: 65.7%
+internal/apibaseline: 64.8%
+newrelic: 74.7%
+
+$ go vet ./...
+PASS
+
+$ git diff --check
+PASS
+```
+
+The focused region-selection tests increase the existing `newrelic` package
+coverage from 74.6% to 74.7%. The package remains below the repository's stated
+80% threshold because this round is limited to the reviewed region-selection
+behavior; no unrelated legacy code was covered with meaningless assertions.
