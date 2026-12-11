@@ -872,6 +872,60 @@
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/alert_policy_tools.go"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "Actor.account",
+          "type": "Account",
+          "note": "account(id:) field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "Account.alerts",
+          "type": "AlertsAccountStitchedFields",
+          "note": "alerts field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsAccountStitchedFields.policy",
+          "type": "AlertsPolicy",
+          "note": "policy(id:) field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsPolicy.id",
+          "type": "ID!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsPolicy.name",
+          "type": "String!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsPolicy.incidentPreference",
+          "type": "AlertsIncidentPreference!",
+          "note": "selected field"
         }
       ],
       "status": "implemented"
@@ -1109,6 +1163,51 @@
           "kind": "implementation-source",
           "line": 113,
           "source": "newrelic/synthetics_tools.go"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "Actor.entity",
+          "type": "Entity",
+          "note": "entity(guid:) field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "SyntheticMonitorEntityOutline.guid",
+          "type": "EntityGuid",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "SyntheticMonitorEntityOutline.name",
+          "type": "String",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "SyntheticMonitorEntityOutline.accountId",
+          "type": "Int",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "SyntheticMonitorEntityOutline.monitorType",
+          "type": "SyntheticMonitorType",
+          "note": "selected field"
         }
       ],
       "status": "implemented"
@@ -1188,6 +1287,60 @@
           "kind": "implementation-source",
           "line": 119,
           "source": "newrelic/workflows_tools.go"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "Account.aiWorkflows",
+          "type": "AiWorkflowsAccountStitchedFields",
+          "note": "aiWorkflows field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiWorkflowsAccountStitchedFields.workflows",
+          "type": "AiWorkflowsWorkflows",
+          "note": "filtered workflows field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiWorkflowsWorkflows.entities",
+          "type": "[AiWorkflowsWorkflow!]!",
+          "note": "selected list"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiWorkflowsWorkflow.id",
+          "type": "ID!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiWorkflowsWorkflow.name",
+          "type": "String!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiWorkflowsWorkflow.workflowEnabled",
+          "type": "Boolean!",
+          "note": "selected field"
         }
       ],
       "status": "implemented"
@@ -1353,8 +1506,7 @@
       "name": "list_notification_channels",
       "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
       "parameters": [
-        "account_id",
-        "limit"
+        "account_id"
       ],
       "registered": true,
       "safety": "read",
@@ -1368,6 +1520,78 @@
           "kind": "implementation-source",
           "line": 15,
           "source": "newrelic/notifications_tools.go"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "Account.aiNotifications",
+          "type": "AiNotificationsAccountStitchedFields",
+          "note": "aiNotifications field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiNotificationsAccountStitchedFields.channels",
+          "type": "AiNotificationsChannelsResponse",
+          "note": "channels field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiNotificationsChannelsResponse.entities",
+          "type": "[AiNotificationsChannel!]!",
+          "note": "selected list"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiNotificationsChannelsResponse.totalCount",
+          "type": "Int!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiNotificationsChannelsResponse.errors",
+          "type": "[AiNotificationsResponseError!]!",
+          "note": "available field; not selected"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiNotificationsChannel.id",
+          "type": "ID!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiNotificationsChannel.name",
+          "type": "String!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiNotificationsChannel.type",
+          "type": "AiNotificationsChannelType!",
+          "note": "selected field"
         }
       ],
       "status": "implemented"
@@ -1401,6 +1625,105 @@
           "kind": "implementation-source",
           "line": 364,
           "source": "newrelic/alert_policy_tools.go"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "Account.alerts",
+          "type": "AlertsAccountStitchedFields",
+          "note": "alerts field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsAccountStitchedFields.nrqlConditionsSearch",
+          "type": "AlertsNrqlConditionsSearchResultSet",
+          "note": "search field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsNrqlConditionsSearchResultSet.nrqlConditions",
+          "type": "[AlertsNrqlCondition!]!",
+          "note": "selected result list"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsNrqlConditionsSearchResultSet.totalCount",
+          "type": "Int!",
+          "note": "available field; not selected"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsNrqlConditionsSearchResultSet.nextCursor",
+          "type": "String",
+          "note": "available nullable field; not selected"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsNrqlCondition.id",
+          "type": "ID!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsNrqlCondition.name",
+          "type": "String!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsNrqlCondition.enabled",
+          "type": "Boolean!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsNrqlCondition.nrql",
+          "type": "AlertsNrqlConditionQuery!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsNrqlConditionQuery.query",
+          "type": "Nrql!",
+          "note": "selected nested field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AlertsNrqlCondition.critical",
+          "type": "MISSING",
+          "note": "current selection is not present in captured schema"
         }
       ],
       "status": "implemented"
@@ -1513,8 +1836,7 @@
       "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
       "parameters": [
         "account_id",
-        "limit",
-        "type"
+        "limit"
       ],
       "registered": true,
       "safety": "read",
@@ -1528,6 +1850,69 @@
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/synthetics_tools.go"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "Actor.entitySearch",
+          "type": "EntitySearch",
+          "note": "actor.entitySearch field; queryBuilder domain SYNTH/type MONITOR"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "EntitySearch.results",
+          "type": "EntitySearchResult",
+          "note": "results field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "EntitySearchResult.entities",
+          "type": "[EntityOutline]",
+          "note": "entities field; inline SyntheticMonitorEntityOutline selection"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "SyntheticMonitorEntityOutline.guid",
+          "type": "EntityGuid",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "SyntheticMonitorEntityOutline.name",
+          "type": "String",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "SyntheticMonitorEntityOutline.accountId",
+          "type": "Int",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "SyntheticMonitorEntityOutline.monitorType",
+          "type": "SyntheticMonitorType",
+          "note": "selected field"
         }
       ],
       "status": "implemented"
@@ -1546,8 +1931,7 @@
       "name": "list_workflows",
       "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
       "parameters": [
-        "account_id",
-        "limit"
+        "account_id"
       ],
       "registered": true,
       "safety": "read",
@@ -1561,6 +1945,78 @@
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/workflows_tools.go"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "Account.aiWorkflows",
+          "type": "AiWorkflowsAccountStitchedFields",
+          "note": "aiWorkflows field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiWorkflowsAccountStitchedFields.workflows",
+          "type": "AiWorkflowsWorkflows",
+          "note": "workflows field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiWorkflowsWorkflows.entities",
+          "type": "[AiWorkflowsWorkflow!]!",
+          "note": "selected list"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiWorkflowsWorkflows.totalCount",
+          "type": "Int!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiWorkflowsWorkflow.id",
+          "type": "ID!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiWorkflowsWorkflow.name",
+          "type": "String!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiWorkflowsWorkflow.workflowEnabled",
+          "type": "Boolean!",
+          "note": "selected field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "AiWorkflowsWorkflows.nextCursor",
+          "type": "String",
+          "note": "available nullable field; not selected"
         }
       ],
       "status": "implemented"
@@ -1579,8 +2035,7 @@
       "name": "list_workloads",
       "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
       "parameters": [
-        "account_id",
-        "limit"
+        "account_id"
       ],
       "registered": true,
       "safety": "read",
@@ -1594,6 +2049,87 @@
           "kind": "implementation-source",
           "line": 15,
           "source": "newrelic/workloads_tools.go"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "Account.workload",
+          "type": "WorkloadAccountStitchedFields",
+          "note": "workload field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "WorkloadAccountStitchedFields.collection",
+          "type": "WorkloadCollection",
+          "note": "schema-backed singular field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "WorkloadAccountStitchedFields.collections",
+          "type": "[WorkloadCollectionWithoutStatus!]",
+          "note": "schema-backed list field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "WorkloadCollection.guid",
+          "type": "EntityGuid!",
+          "note": "schema-backed field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "WorkloadCollection.name",
+          "type": "String!",
+          "note": "schema-backed field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "WorkloadCollection.status",
+          "type": "WorkloadWorkloadStatus!",
+          "note": "schema-backed status field"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "WorkloadWorkloadStatus.value",
+          "type": "WorkloadStatusValue!",
+          "note": "schema-backed status value"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "WorkloadWorkloadStatus.summary",
+          "type": "String",
+          "note": "schema-backed nullable summary"
+        },
+        {
+          "kind": "schema-field-evidence",
+          "baseline": "newrelic-api-2026-12-11",
+          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+          "path": "WorkloadAccountStitchedFields.workloads",
+          "type": "MISSING",
+          "note": "current implementation query is not present in captured schema"
         }
       ],
       "status": "implemented"
@@ -2099,6 +2635,29 @@
     "update_dashboard",
     "update_service_level",
     "update_workflow"
-  ]
+  ],
+  "nextBatchSpec": {
+    "path": "devdocs/SPEC_NERDGRAPH_TOOLS_NEXT.md",
+    "status": "authoritative-bounded-read-only-refinement-batch",
+    "schemaArtifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
+    "schemaSha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
+    "selectedTools": [
+      "list_synthetic_monitors",
+      "get_synthetic_monitor",
+      "get_alert_policy",
+      "list_nrql_alert_conditions",
+      "list_workflows",
+      "get_workflow",
+      "list_notification_channels",
+      "list_workloads"
+    ],
+    "parameterReconciliation": {
+      "list_synthetic_monitors": "current interface: account_id, limit; inventory-only type removed",
+      "list_workflows": "current interface: account_id; inventory-only limit removed",
+      "list_notification_channels": "current interface: account_id; inventory-only limit removed",
+      "list_workloads": "current interface: account_id; inventory-only limit removed"
+    },
+    "readOnly": true,
+    "productionChanges": false
+  }
 }
-

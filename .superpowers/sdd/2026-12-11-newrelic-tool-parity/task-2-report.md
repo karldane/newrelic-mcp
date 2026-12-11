@@ -236,3 +236,47 @@ baseline, inventory, topic map, production tools, tests, credentials, or
 runtime behavior. The next implementation task should first confirm whether
 the desired outcome is refinement of these existing names or a new, separately
 evidenced capability batch.
+
+## Round 1 fix report (2026-12-11)
+
+The original round omitted the required project deliverables and overstated
+the inventory as if it were the authoritative contract. The fix adds and
+links [`devdocs/SPEC_NERDGRAPH_TOOLS_NEXT.md`](../../../../devdocs/SPEC_NERDGRAPH_TOOLS_NEXT.md),
+which is now authoritative, and updates both inventory representations to
+point to it.
+
+The fix reconciles the four parameter discrepancies against the current Go
+interfaces: `list_synthetic_monitors` keeps `account_id` and `limit` and
+drops inventory-only `type`; `list_workflows`,
+`list_notification_channels`, and `list_workloads` keep only `account_id` and
+drop inventory-only `limit`. No future parameter is inferred. Every selected
+entry now carries field/type-level schema paths, stable type names, the pinned
+schema artifact path, baseline ID, and schema SHA-256.
+
+The fix also makes the `list_nrql_alert_conditions` contract exact: the
+schema-backed result is `nrqlConditions: [AlertsNrqlCondition!]!` with
+non-null `id`, `name`, `enabled`, `nrql`, and `nrql.query`; absent nested maps,
+empty lists, and zero decoded objects return the current text
+`No alert conditions found`; GraphQL failures remain errors. It records that
+the current query and OutputSchema request `critical`, which is absent from
+the captured schema, so implementation is blocked until that selection is
+removed or separately evidenced.
+
+A reproducible integer ranking matrix is included in the authoritative spec.
+The batch remains read-only with existing low-risk metadata, write protection,
+explicit deferred areas, and no production or EU-baseline changes.
+
+Fix validation from `/tmp/newrelic-tool-parity`:
+
+```sh
+python3 -m json.tool docs/newrelic-api/tool-parity-2026-12-11.json >/dev/null
+python3 -m json.tool docs/newrelic-api/tool-parity-topic-map.json >/dev/null
+python3 - <<'PY'
+import hashlib, pathlib
+p = pathlib.Path('docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json')
+assert hashlib.sha256(p.read_bytes()).hexdigest() == '57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec'
+PY
+./scripts/newrelic-tool-parity.sh docs/newrelic-api/newrelic-api-2026-12-11 >/dev/null
+go test ./...
+git diff --check
+```

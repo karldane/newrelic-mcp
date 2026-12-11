@@ -77,4 +77,18 @@ The JSON file is the canonical deterministic record. Registration is established
 - **Documented-but-missing:** 10 candidates remain in the historical 46-candidate specification without a registration call. They require separate implementation work and are not asserted to be absent from NerdGraph.
 - **Out of scope:** live API calls, credential validation, undocumented capabilities outside the pinned schema/docs snapshot, and tool implementation changes.
 
-See `docs/newrelic-api/tool-parity-topic-map.json` for the reviewed category-to-artifact map and `scripts/newrelic-tool-parity.sh` for validation/extraction.
+See `docs/newrelic-api/tool-parity-topic-map.json` for the reviewed category-to-artifact map, [`devdocs/SPEC_NERDGRAPH_TOOLS_NEXT.md`](../../devdocs/SPEC_NERDGRAPH_TOOLS_NEXT.md) for the authoritative bounded read-only refinement batch, and `scripts/newrelic-tool-parity.sh` for validation/extraction.
+
+## Task 2 next-batch reconciliation
+
+The authoritative next-batch contract selects eight existing read-only tools
+for refinement rather than duplicate registration. It reconciles the current
+Go interfaces with this inventory: `list_synthetic_monitors` accepts
+`account_id` and `limit` (not `type`); `list_workflows`,
+`list_notification_channels`, and `list_workloads` accept only `account_id`
+(not the inventory-only `limit`). Each selected entry in the JSON includes
+field/type-level evidence from the pinned EU schema artifact and its checksum.
+The NRQL-condition contract records the current text-result and OutputSchema
+behavior, including the captured-schema mismatch for the currently requested
+`critical` field. No production, credential, mutation, or baseline changes are
+authorized by this specification.
