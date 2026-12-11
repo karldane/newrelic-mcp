@@ -23,13 +23,13 @@ non-PII operations. Ties are resolved by tool name alphabetically.
 
 | Rank | MCP tool | Value | Evidence | Helper | Safety | Penalty | Total | Decision |
 |---:|---|---:|---:|---:|---:|---:|---:|---|
-| 1 | `list_synthetic_monitors` | 5 | 3 | 2 | 2 | 0 | **12** | refine current interface |
+| 1 | `get_alert_policy` | 5 | 3 | 2 | 2 | 0 | **12** | refine current interface |
 | 2 | `get_synthetic_monitor` | 5 | 3 | 2 | 2 | 0 | **12** | refine current interface |
-| 3 | `get_alert_policy` | 5 | 3 | 2 | 2 | 0 | **12** | refine current interface |
+| 3 | `list_synthetic_monitors` | 5 | 3 | 2 | 2 | 0 | **12** | refine current interface |
 | 4 | `list_nrql_alert_conditions` | 5 | 3 | 2 | 2 | 2 | **10** | refine; remove schema-invalid selection before implementation |
-| 5 | `list_workflows` | 4 | 3 | 2 | 2 | 0 | **11** | refine current interface |
-| 6 | `get_workflow` | 4 | 3 | 2 | 2 | 0 | **11** | refine current interface |
-| 7 | `list_notification_channels` | 4 | 3 | 2 | 2 | 0 | **11** | refine current interface |
+| 5 | `get_workflow` | 4 | 3 | 2 | 2 | 0 | **11** | refine current interface |
+| 6 | `list_notification_channels` | 4 | 3 | 2 | 2 | 0 | **11** | refine current interface |
+| 7 | `list_workflows` | 4 | 3 | 2 | 2 | 0 | **11** | refine current interface |
 | 8 | `list_workloads` | 4 | 3 | 2 | 2 | 1 | **10** | refine parameters; verify query field before implementation |
 
 The selected parameter decision is deliberately conservative: where inventory

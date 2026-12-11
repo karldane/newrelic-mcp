@@ -2642,13 +2642,13 @@
     "schemaArtifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
     "schemaSha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
     "selectedTools": [
-      "list_synthetic_monitors",
-      "get_synthetic_monitor",
       "get_alert_policy",
+      "get_synthetic_monitor",
+      "list_synthetic_monitors",
       "list_nrql_alert_conditions",
-      "list_workflows",
       "get_workflow",
       "list_notification_channels",
+      "list_workflows",
       "list_workloads"
     ],
     "parameterReconciliation": {

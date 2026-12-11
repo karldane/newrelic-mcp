@@ -280,3 +280,13 @@ PY
 go test ./...
 git diff --check
 ```
+
+## Round 2 fix report (2026-12-11)
+
+The authoritative ranking table had two equal-score groups in non-alphabetical
+order despite stating an alphabetical tie-break. The table now orders the
+12-point group as `get_alert_policy`, `get_synthetic_monitor`,
+`list_synthetic_monitors`, and the 11-point group as `get_workflow`,
+`list_notification_channels`, `list_workflows`. The 10-point group was already
+alphabetical. The JSON selected-tool reference and inventory Markdown now
+repeat the same canonical order; scores and contracts are unchanged.

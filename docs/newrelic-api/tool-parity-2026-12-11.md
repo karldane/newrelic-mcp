@@ -91,4 +91,8 @@ field/type-level evidence from the pinned EU schema artifact and its checksum.
 The NRQL-condition contract records the current text-result and OutputSchema
 behavior, including the captured-schema mismatch for the currently requested
 `critical` field. No production, credential, mutation, or baseline changes are
-authorized by this specification.
+authorized by this specification. The authoritative ranking order is
+`get_alert_policy`, `get_synthetic_monitor`, `list_synthetic_monitors`,
+`list_nrql_alert_conditions`, `get_workflow`, `list_notification_channels`,
+`list_workflows`, `list_workloads`; equal-score groups use alphabetical tool
+names as their tie-break.
