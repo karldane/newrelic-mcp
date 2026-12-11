@@ -77,3 +77,38 @@ Implementation commit hash: `46ecce8c`
   are the explicitly authorized and verified fields in the task specification.
 - Repository-wide package coverage remains 75.8%, below the stated 80% goal;
   raising it would require unrelated test work outside this task's scope.
+
+## Round 1 test-fixture fix
+
+Added focused httptest coverage for both changed tools without changing
+production code or any other tool:
+
+- `list_nrql_alert_conditions`: omitted-account auto-detection failure with an
+  empty accounts response, GraphQL error propagation with the stable handler
+  prefix, and explicit `alerts: null` / `nrqlConditionsSearch: null` no-result
+  behavior.
+- `list_workloads`: omitted-account auto-detection failure with an empty
+  accounts response, GraphQL error propagation with the stable handler prefix,
+  and explicit `workload: null` / null `collection` and `collections`
+  no-result behavior.
+- Existing populated, empty, schema-query-shape, required-parameter, and
+  output-contract tests were preserved.
+
+Round 1 verification passed:
+
+```text
+go test ./newrelic -run 'TestList(NRQLAlertConditions|Workloads)'
+go test ./...
+go vet ./...
+git diff --check
+```
+
+Round 1 coverage:
+
+```text
+go test ./newrelic -coverprofile=/tmp/opencode/task4-round1-cover.out
+coverage: 76.2% of statements
+```
+
+The repository package remains below the 80% target because the uncovered
+code is predominantly outside these two changed handlers.

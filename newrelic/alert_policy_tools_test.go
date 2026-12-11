@@ -3,6 +3,7 @@ package newrelic
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -479,6 +480,66 @@ func TestListNRQLAlertConditionsOutputSchemaOmitsCritical(t *testing.T) {
 	condition := properties["nrqlConditions"].(map[string]interface{})["items"].(map[string]interface{})
 	if _, ok := condition["properties"].(map[string]interface{})["critical"]; ok {
 		t.Fatal("output schema still advertises unsupported critical field")
+	}
+}
+
+func TestListNRQLAlertConditionsToolAccountDetectionFailure(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+			"actor": map[string]interface{}{"accounts": []interface{}{}},
+		}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "list_nrql_alert_conditions", map[string]interface{}{"policy_id": "123"})
+	if err == nil || !contains(err.Error(), "failed to get account ID") {
+		t.Fatalf("expected stable account detection error, got %v", err)
+	}
+}
+
+func TestListNRQLAlertConditionsToolGraphQLError(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"data":   map[string]interface{}{"actor": map[string]interface{}{"account": map[string]interface{}{}}},
+			"errors": []map[string]interface{}{{"message": "conditions unavailable"}},
+		})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "list_nrql_alert_conditions", map[string]interface{}{"policy_id": "123", "account_id": "456"})
+	if err == nil || !contains(err.Error(), "failed to query NRQL conditions: GraphQL error: conditions unavailable") {
+		t.Fatalf("expected stable GraphQL handler error, got %v", err)
+	}
+}
+
+func TestListNRQLAlertConditionsToolNullNestedContainers(t *testing.T) {
+	fixtures := []map[string]interface{}{
+		{"alerts": nil},
+		{"alerts": map[string]interface{}{"nrqlConditionsSearch": nil}},
+	}
+	for _, fixture := range fixtures {
+		t.Run(fmt.Sprintf("%v", fixture), func(t *testing.T) {
+			mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+					"actor": map[string]interface{}{"account": fixture},
+				}})
+			}))
+			defer mockNR.Close()
+
+			server := NewServerWithEndpoint("test-key", mockNR.URL)
+			result, err := server.ExecuteTool(context.Background(), "list_nrql_alert_conditions", map[string]interface{}{"policy_id": "123", "account_id": "456"})
+			if err != nil {
+				t.Fatalf("expected null container to be a no-result, got %v", err)
+			}
+			if result.RawText != "No alert conditions found" {
+				t.Fatalf("expected stable no-result text, got %q", result.RawText)
+			}
+		})
 	}
 }
 

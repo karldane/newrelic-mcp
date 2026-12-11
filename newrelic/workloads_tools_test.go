@@ -3,6 +3,7 @@ package newrelic
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -108,6 +109,66 @@ func TestListWorkloadsOutputSchemaUsesCollections(t *testing.T) {
 	}
 	if _, ok := properties["collections"]; !ok {
 		t.Fatal("output schema does not advertise collections")
+	}
+}
+
+func TestListWorkloadsToolAccountDetectionFailure(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+			"actor": map[string]interface{}{"accounts": []interface{}{}},
+		}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "list_workloads", map[string]interface{}{})
+	if err == nil || !contains(err.Error(), "failed to get account ID") {
+		t.Fatalf("expected stable account detection error, got %v", err)
+	}
+}
+
+func TestListWorkloadsToolGraphQLError(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"data":   map[string]interface{}{"actor": map[string]interface{}{"account": map[string]interface{}{}}},
+			"errors": []map[string]interface{}{{"message": "workloads unavailable"}},
+		})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "list_workloads", map[string]interface{}{"account_id": "456"})
+	if err == nil || !contains(err.Error(), "failed to query workloads: GraphQL error: workloads unavailable") {
+		t.Fatalf("expected stable GraphQL handler error, got %v", err)
+	}
+}
+
+func TestListWorkloadsToolNullNestedContainers(t *testing.T) {
+	fixtures := []map[string]interface{}{
+		{"workload": nil},
+		{"workload": map[string]interface{}{"collection": nil, "collections": nil}},
+	}
+	for _, fixture := range fixtures {
+		t.Run(fmt.Sprintf("%v", fixture), func(t *testing.T) {
+			mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+					"actor": map[string]interface{}{"account": fixture},
+				}})
+			}))
+			defer mockNR.Close()
+
+			server := NewServerWithEndpoint("test-key", mockNR.URL)
+			result, err := server.ExecuteTool(context.Background(), "list_workloads", map[string]interface{}{"account_id": "456"})
+			if err != nil {
+				t.Fatalf("expected null container to be a no-result, got %v", err)
+			}
+			if result.RawText != "No workloads found" {
+				t.Fatalf("expected stable no-result text, got %q", result.RawText)
+			}
+		})
 	}
 }
 
