@@ -2094,8 +2094,23 @@
       "status": "documented-but-missing"
     },
     {
-      "category": "other",
-      "documentation": [],
+      "category": "querying",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md",
+          "sha256": "3c1311420ba2bd807a2cd98ba184966d585c7bac848ef56eba297307a640ffbb",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.mdx"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md",
+          "sha256": "753df898c9d415912d1a1bc147a2e7818bcf2f246fa8fd5e819bd1dfc49c48ee",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.mdx"
+        }
+      ],
       "name": "nrql_async_query",
       "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
@@ -2120,11 +2135,11 @@
         },
         {
           "kind": "implementation-source",
-          "line": 81,
+          "line": 143,
           "source": "newrelic/async_nrql_tools.go"
         }
       ],
-      "status": "partial"
+      "status": "implemented"
     },
     {
       "category": "querying",
@@ -2175,8 +2190,23 @@
       "status": "implemented"
     },
     {
-      "category": "other",
-      "documentation": [],
+      "category": "querying",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md",
+          "sha256": "3c1311420ba2bd807a2cd98ba184966d585c7bac848ef56eba297307a640ffbb",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.mdx"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md",
+          "sha256": "753df898c9d415912d1a1bc147a2e7818bcf2f246fa8fd5e819bd1dfc49c48ee",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.mdx"
+        }
+      ],
       "name": "nrql_query_progress",
       "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
@@ -2201,11 +2231,11 @@
         },
         {
           "kind": "implementation-source",
-          "line": 120,
+          "line": 182,
           "source": "newrelic/async_nrql_tools.go"
         }
       ],
-      "status": "partial"
+      "status": "implemented"
     },
     {
       "category": "traces",

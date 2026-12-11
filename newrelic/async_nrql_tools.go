@@ -2,8 +2,10 @@ package newrelic
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
+	"sort"
+	"strconv"
+	"strings"
 
 	"github.com/karldane/mcp-framework/framework"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -25,7 +27,7 @@ func (c *Client) asyncNRQL(ctx context.Context, accountID, query string, timeout
 	}
 	optionsPart := ""
 	if options != nil {
-		encoded, err := json.Marshal(options)
+		encoded, err := graphqlInputValue(options)
 		if err != nil {
 			return nil, fmt.Errorf("invalid options: %w", err)
 		}
@@ -53,6 +55,66 @@ func (c *Client) asyncNRQL(ctx context.Context, accountID, query string, timeout
 		return nil, fmt.Errorf("NRQL error: %s", message)
 	}
 	return nrql, nil
+}
+
+// graphqlInputValue renders JSON-like tool arguments as GraphQL input values.
+// GraphQL input object keys are names, not quoted JSON strings.
+func graphqlInputValue(value interface{}) (string, error) {
+	switch value := value.(type) {
+	case nil:
+		return "null", nil
+	case string:
+		return strconv.Quote(value), nil
+	case bool:
+		return strconv.FormatBool(value), nil
+	case float64:
+		return strconv.FormatFloat(value, 'f', -1, 64), nil
+	case float32:
+		return strconv.FormatFloat(float64(value), 'f', -1, 32), nil
+	case int:
+		return strconv.Itoa(value), nil
+	case int64:
+		return strconv.FormatInt(value, 10), nil
+	case []interface{}:
+		parts := make([]string, len(value))
+		for i, item := range value {
+			encoded, err := graphqlInputValue(item)
+			if err != nil {
+				return "", err
+			}
+			parts[i] = encoded
+		}
+		return "[" + strings.Join(parts, ", ") + "]", nil
+	case map[string]interface{}:
+		keys := make([]string, 0, len(value))
+		for key := range value {
+			if key == "" || !isGraphQLName(key) {
+				return "", fmt.Errorf("invalid GraphQL input field name %q", key)
+			}
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		parts := make([]string, len(keys))
+		for i, key := range keys {
+			encoded, err := graphqlInputValue(value[key])
+			if err != nil {
+				return "", err
+			}
+			parts[i] = key + ": " + encoded
+		}
+		return "{" + strings.Join(parts, ", ") + "}", nil
+	default:
+		return "", fmt.Errorf("unsupported GraphQL input value %T", value)
+	}
+}
+
+func isGraphQLName(value string) bool {
+	for i, r := range value {
+		if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (i == 0 || r < '0' || r > '9') && r != '_' {
+			return false
+		}
+	}
+	return true
 }
 
 func formatAsyncNRQLResult(nrql map[string]interface{}) string {
@@ -163,7 +225,7 @@ func asyncNRQLOutputSchema() *mcp.ToolOutputSchema {
 		"results": map[string]interface{}{"type": "array", "description": "Query result rows", "items": map[string]interface{}{"type": "object"}},
 		"queryProgress": map[string]interface{}{"type": "object", "description": "Asynchronous query progress metadata", "properties": map[string]interface{}{
 			"queryId": map[string]interface{}{"type": "string"}, "completed": map[string]interface{}{"type": "boolean"},
-			"retryAfter": map[string]interface{}{"type": "number"}, "retryDeadline": map[string]interface{}{"type": "string"}, "resultExpiration": map[string]interface{}{"type": "string"},
+			"retryAfter": map[string]interface{}{"type": "number"}, "retryDeadline": map[string]interface{}{"type": "number"}, "resultExpiration": map[string]interface{}{"type": "number"},
 		}},
 	}}
 	return &schema

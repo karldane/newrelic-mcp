@@ -41,13 +41,61 @@ func TestNRQLAsyncQueryReturnsCompleteResults(t *testing.T) {
 
 func TestNRQLAsyncQueryReturnsPendingProgress(t *testing.T) {
 	requests := 0
-	server := asyncNRQLServer(t, asyncResponse(map[string]interface{}{"queryProgress": map[string]interface{}{"queryId": "q-1", "completed": false, "retryAfter": 2.0}}), &requests)
+	server := asyncNRQLServer(t, asyncResponse(map[string]interface{}{"queryProgress": map[string]interface{}{"queryId": "q-1", "completed": false, "retryAfter": 2.0, "retryDeadline": 120.0, "resultExpiration": 300.0}}), &requests)
 	result, err := server.ExecuteTool(context.Background(), "nrql_async_query", map[string]interface{}{"account_id": "123", "query": "SELECT count(*) FROM Transaction"})
 	if err != nil {
 		t.Fatalf("async query failed: %v", err)
 	}
 	if !strings.Contains(result.RawText, "q-1") || !strings.Contains(result.RawText, "completed: false") {
 		t.Fatalf("missing progress metadata: %s", result.RawText)
+	}
+	for _, field := range []string{"retryAfter: 2", "retryDeadline: 120", "resultExpiration: 300"} {
+		if !strings.Contains(result.RawText, field) {
+			t.Fatalf("missing progress field %q: %s", field, result.RawText)
+		}
+	}
+}
+
+func TestNRQLAsyncQueryOptionsUseGraphQLInputSyntax(t *testing.T) {
+	var graphql string
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]interface{}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("decode request: %v", err)
+		}
+		graphql, _ = body["query"].(string)
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(asyncResponse(map[string]interface{}{"results": []map[string]interface{}{{"ok": true}}}))
+	}))
+	defer api.Close()
+	server := NewServerWithEndpoint("test-key", api.URL)
+	_, err := server.ExecuteTool(context.Background(), "nrql_async_query", map[string]interface{}{
+		"account_id": "123", "query": "SELECT count(*) FROM Transaction",
+		"options": map[string]interface{}{"eventNamespaces": []interface{}{"Default", "Custom"}},
+	})
+	if err != nil {
+		t.Fatalf("options query failed: %v", err)
+	}
+	if strings.Contains(graphql, `"eventNamespaces"`) || !strings.Contains(graphql, `options: {eventNamespaces: ["Default", "Custom"]}`) {
+		t.Fatalf("options were not emitted as valid GraphQL input syntax: %s", graphql)
+	}
+}
+
+func TestAsyncNRQLOutputSchemaUsesNumericSeconds(t *testing.T) {
+	properties := asyncNRQLOutputSchema().Properties
+	progress, ok := properties["queryProgress"].(map[string]interface{})
+	if !ok {
+		t.Fatal("queryProgress output schema missing")
+	}
+	fields, ok := progress["properties"].(map[string]interface{})
+	if !ok {
+		t.Fatal("queryProgress properties missing")
+	}
+	for _, name := range []string{"retryDeadline", "resultExpiration"} {
+		field, ok := fields[name].(map[string]interface{})
+		if !ok || field["type"] != "number" {
+			t.Fatalf("%s schema = %#v, want numeric Seconds", name, fields[name])
+		}
 	}
 }
 
