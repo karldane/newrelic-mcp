@@ -65,3 +65,6 @@ temp/
 # Build artifacts
 *.mcpb
 manifest.json
+
+# OpenCode planning workspace
+.superpowers/
