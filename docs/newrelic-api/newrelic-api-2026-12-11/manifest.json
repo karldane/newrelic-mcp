@@ -1,0 +1,75 @@
+{
+  "baseline_id": "newrelic-api-2026-12-11",
+  "docs_repository": "https://github.com/newrelic/docs-website",
+  "docs_commit": "d78c5792e70dcb717e81aba51ff4f6cb4c1542ec",
+  "retrieved_at": "2026-12-11T00:00:00Z",
+  "source_urls": [
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/get-started/nerdgraph-explorer.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/nerdgraph-usage-limits.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/overview.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/synthetics-api/private-locations.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-dashboards.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-workflows.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-slm.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.mdx"
+  ],
+  "artifacts": [
+    {
+      "path": "docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md",
+      "sha256": "753df898c9d415912d1a1bc147a2e7818bcf2f246fa8fd5e819bd1dfc49c48ee"
+    },
+    {
+      "path": "docs/apis/nerdgraph/get-started/nerdgraph-explorer.md",
+      "sha256": "fefb744dbc7f1fa0120233e215cb9701ba821f6de2ceef3699c5b7c94582d355"
+    },
+    {
+      "path": "docs/apis/nerdgraph/nerdgraph-usage-limits.md",
+      "sha256": "c365c3bda8b2a17d5df4d5b918d15864a9429c8b642e26d56eff404d07d955d6"
+    },
+    {
+      "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
+      "sha256": "a80531065e34c6382c7c67c03759003696ab9235ec8a7b76c9e62a891f31830d"
+    },
+    {
+      "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
+      "sha256": "2c061927a1d035ea2593f15c649f8822466a2da118a39db9b1fd3d88c512c7d3"
+    },
+    {
+      "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
+      "sha256": "f15683c99f0e4afbd9c8fdacb5ee33bbc3d79a5d9d58fdf1de155de20c06aa14"
+    },
+    {
+      "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
+      "sha256": "81803e0cd2c4f99c0794e77043fbff2fb1fa64e11177699976bfbdb98ad5585e"
+    },
+    {
+      "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+      "sha256": "a6d00751d655a8e39e6781de72a2b4a02fcff219014a1f22be074b1fbbd52692"
+    },
+    {
+      "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
+      "sha256": "736de4bf8db5cc9490f8536295957dfb14f46e5f1fe38a97cd3c0573305bf1b6"
+    },
+    {
+      "path": "docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md",
+      "sha256": "24be6fc0bd7d35ec7ef8835bb6c95610a2b78b9863dc1b980b17e3260e2e7ead"
+    },
+    {
+      "path": "docs/apis/nerdgraph/examples/nerdgraph-slm.md",
+      "sha256": "dc1b50ba9f58ed6e3c4d570f71b8141e6debf003409fe4b6e760d2f2025a140e"
+    },
+    {
+      "path": "docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.md",
+      "sha256": "c937011ace871e5daa0728341da31fe6505a5307d51d3fd2d50c41e199d7fb03"
+    },
+    {
+      "path": "docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md",
+      "sha256": "1fe59ea6bf2a36f109abe474e170ac95c036d62f3f08dcd8c0dde56e88c9e4bd"
+    }
+  ]
+}
