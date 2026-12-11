@@ -129,3 +129,70 @@ The focused region-selection tests increase the existing `newrelic` package
 coverage from 74.6% to 74.7%. The package remains below the repository's stated
 80% threshold because this round is limited to the reviewed region-selection
 behavior; no unrelated legacy code was covered with meaningless assertions.
+
+## Final-review fix report
+
+### Changes
+
+- `endpointForRegion` now validates the normalized region before applying
+  `NEWRELIC_ENDPOINT`. An unsupported region such as `apac` therefore fails
+  even when an endpoint override is supplied.
+- Added a focused test proving that invalid region plus endpoint override is
+  rejected before any network access; existing US, EU, JP, and endpoint
+  injection tests remain green.
+- Strengthened normalization coverage by sending equivalent JSON objects with
+  reversed input key order and asserting both equivalent decoded objects and
+  identical deterministic output.
+- Removed the extra EOF blank line from `docs/newrelic-api/README.md` without
+  changing the captured manifest or schema artifact.
+- Clarified that the committed `newrelic-api-2026-12-11` baseline is
+  schema-inclusive for EU and that `capture-newrelic-api-schema` is the future
+  refresh/update procedure.
+
+### TDD evidence
+
+The focused invalid-override test was added before the production change. It
+failed against the prior implementation because the override bypassed region
+validation:
+
+```text
+$ go test ./cmd/newrelic-api-baseline -run 'TestEndpointForRegionRejectsUnknownRegionBeforeEndpointOverride|TestCaptureSchemaNormalizesEquivalentJSONDeterministically' -v
+--- FAIL: TestEndpointForRegionRejectsUnknownRegionBeforeEndpointOverride
+    main_test.go:42: endpointForRegion() accepted unsupported region with an endpoint override
+PASS for the normalization test
+FAIL
+```
+
+After the fix, the focused suite passed:
+
+```text
+$ go test ./cmd/newrelic-api-baseline -run 'TestEndpointForRegion|TestCaptureSchemaNormalizesEquivalentJSONDeterministically' -v
+PASS
+ok   github.com/karldane/newrelic-mcp/cmd/newrelic-api-baseline  0.017s
+```
+
+### Final verification
+
+```text
+$ go test ./...
+PASS (all packages)
+
+$ go test ./... -cover
+cmd/newrelic-api-baseline: 66.3%
+internal/apibaseline: 64.8%
+newrelic: 74.7%
+
+$ go vet ./...
+PASS
+
+$ git diff --check
+PASS
+
+$ make verify-newrelic-api-baseline
+schema-inclusive
+Verified New Relic API baseline: schema-inclusive
+All manifest artifact checksums match.
+```
+
+The committed manifest and captured schema remained unchanged. Unrelated legacy
+coverage and transactional capture writes remain deferred as requested.

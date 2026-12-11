@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -30,6 +31,18 @@ func TestEndpointForRegionSupportsAllRegions(t *testing.T) {
 func TestEndpointForRegionRejectsUnknownRegion(t *testing.T) {
 	if _, err := endpointForRegion("apac", ""); err == nil {
 		t.Fatal("endpointForRegion() accepted unknown region")
+	}
+}
+
+func TestEndpointForRegionRejectsUnknownRegionBeforeEndpointOverride(t *testing.T) {
+	called := false
+	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { called = true }))
+	defer server.Close()
+	if _, err := endpointForRegion("apac", server.URL); err == nil {
+		t.Fatal("endpointForRegion() accepted unsupported region with an endpoint override")
+	}
+	if called {
+		t.Fatal("invalid region caused network access despite endpoint override")
 	}
 }
 
@@ -83,6 +96,40 @@ func TestCaptureSchemaRejectsGraphQLErrors(t *testing.T) {
 	_, err := captureSchema(context.Background(), captureOptions{APIKey: "key", Endpoint: server.URL})
 	if err == nil || !strings.Contains(err.Error(), "not authorized") {
 		t.Fatalf("captureSchema() error = %v; want GraphQL error", err)
+	}
+}
+
+func TestCaptureSchemaNormalizesEquivalentJSONDeterministically(t *testing.T) {
+	responses := []string{
+		`{"data":{"first":"one","second":"two"}}`,
+		`{"data":{"second":"two","first":"one"}}`,
+	}
+	request := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(responses[request]))
+		request++
+	}))
+	defer server.Close()
+	first, err := captureSchema(context.Background(), captureOptions{APIKey: "key", Endpoint: server.URL})
+	if err != nil {
+		t.Fatalf("first captureSchema() error = %v", err)
+	}
+	second, err := captureSchema(context.Background(), captureOptions{APIKey: "key", Endpoint: server.URL})
+	if err != nil {
+		t.Fatalf("second captureSchema() error = %v", err)
+	}
+	var firstObject, secondObject any
+	if err := json.Unmarshal(first, &firstObject); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(second, &secondObject); err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(firstObject, secondObject) {
+		t.Fatalf("equivalent responses decoded differently: %s vs %s", first, second)
+	}
+	if string(first) != string(second) {
+		t.Fatalf("equivalent responses were not normalized identically: %s vs %s", first, second)
 	}
 }
 

@@ -51,11 +51,10 @@ To refresh documentation, choose a full 40-character `DOCS_COMMIT` and a new
 `BASELINE_ID`, then run `make newrelic-api-baseline`. The capture command stores
 the source URLs and checksums; review the resulting files before committing.
 
-To add the live schema later, set `NEWRELIC_MANIFEST` to the selected manifest,
-choose `NEWRELIC_REGION` (`us`, `eu`, or `jp`), and run
-`make capture-newrelic-api-schema`. That command uses the future credentialed
+To refresh or update a future baseline's live schema, set `NEWRELIC_MANIFEST` to
+the selected manifest, choose `NEWRELIC_REGION` (`us`, `eu`, or `jp`), and run
+`make capture-newrelic-api-schema`. That command uses the credentialed
 `NEWRELIC_API_KEY` environment variable only; do not put a key in a manifest,
 shell script, repository file, or command-line argument. `NEWRELIC_ENDPOINT`
-may be used for a test endpoint. Run the verifier again and commit the schema
-only after checking its endpoint, region, capture time, and checksum.
-
+may be used for a test endpoint. Run the verifier again and commit the refreshed
+schema only after checking its endpoint, region, capture time, and checksum.

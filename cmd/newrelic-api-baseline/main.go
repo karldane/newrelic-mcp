@@ -48,19 +48,21 @@ type captureOptions struct {
 }
 
 func endpointForRegion(region, override string) (string, error) {
-	if override != "" {
-		return override, nil
-	}
+	var endpoint string
 	switch strings.ToLower(strings.TrimSpace(region)) {
 	case "", "us":
-		return "https://api.newrelic.com/graphql", nil
+		endpoint = "https://api.newrelic.com/graphql"
 	case "eu":
-		return "https://api.eu.newrelic.com/graphql", nil
+		endpoint = "https://api.eu.newrelic.com/graphql"
 	case "jp":
-		return "https://api.jp.newrelic.com/graphql", nil
+		endpoint = "https://api.jp.newrelic.com/graphql"
 	default:
 		return "", fmt.Errorf("unsupported NEWRELIC_REGION %q (want us, eu, or jp)", region)
 	}
+	if override != "" {
+		return override, nil
+	}
+	return endpoint, nil
 }
 
 func captureSchema(ctx context.Context, options captureOptions) ([]byte, error) {
