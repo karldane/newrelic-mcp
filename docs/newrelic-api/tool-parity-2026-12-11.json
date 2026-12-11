@@ -50,15 +50,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "dashboardUpdate",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 1167,
           "source": "newrelic/newrelic_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "dashboardUpdate",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -84,15 +83,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "taggingAddTagsToEntity",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 110,
           "source": "newrelic/tags_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "taggingAddTagsToEntity",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -150,15 +148,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "alertsPolicyCreate",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 107,
           "source": "newrelic/alert_policy_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "alertsPolicyCreate",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -187,15 +184,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "dashboardCreate",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 151,
           "source": "newrelic/dashboard_crud_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "dashboardCreate",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -215,15 +211,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "aiNotificationsCreateChannel",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 316,
           "source": "newrelic/notifications_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "aiNotificationsCreateChannel",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -266,15 +261,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "syntheticsCreateSimpleMonitor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 271,
           "source": "newrelic/synthetics_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "syntheticsCreateSimpleMonitor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -421,15 +415,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "serviceLevelCreate",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 120,
           "source": "newrelic/service_levels_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "serviceLevelCreate",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -489,15 +482,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "aiNotificationsCreateChannel",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 199,
           "source": "newrelic/notifications_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "aiNotificationsCreateChannel",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -542,15 +534,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "aiWorkflowsCreateWorkflow",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 210,
           "source": "newrelic/workflows_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "aiWorkflowsCreateWorkflow",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -577,15 +568,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/cross_account_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -634,15 +624,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "alertsPolicyDelete",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 292,
           "source": "newrelic/alert_policy_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "alertsPolicyDelete",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -667,15 +656,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "dashboardDelete",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 423,
           "source": "newrelic/dashboard_crud_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "dashboardDelete",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -700,15 +688,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "entityDelete",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 125,
           "source": "newrelic/entity_ops_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "entityDelete",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -734,15 +721,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "aiNotificationsDeleteChannel",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 428,
           "source": "newrelic/notifications_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "aiNotificationsDeleteChannel",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -782,15 +768,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "syntheticsDeleteMonitor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 387,
           "source": "newrelic/synthetics_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "syntheticsDeleteMonitor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -816,15 +801,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "aiWorkflowsDeleteWorkflow",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 476,
           "source": "newrelic/workflows_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "aiWorkflowsDeleteWorkflow",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -847,15 +831,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 113,
           "source": "newrelic/newrelic_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -881,15 +864,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/alert_policy_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -912,15 +894,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 375,
           "source": "newrelic/newrelic_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -935,15 +916,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 566,
           "source": "newrelic/newrelic.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -958,15 +938,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 306,
           "source": "newrelic/newrelic_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -991,15 +970,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/dashboard_crud_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1022,15 +1000,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 898,
           "source": "newrelic/newrelic_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1055,15 +1032,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/tags_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1078,15 +1054,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 684,
           "source": "newrelic/newrelic_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1126,15 +1101,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 113,
           "source": "newrelic/synthetics_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1206,15 +1180,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 119,
           "source": "newrelic/workflows_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1239,15 +1212,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 107,
           "source": "newrelic/workloads_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1270,15 +1242,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 476,
           "source": "newrelic/newrelic.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1293,15 +1264,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 17,
           "source": "newrelic/newrelic_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1324,15 +1294,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 809,
           "source": "newrelic/newrelic_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1358,15 +1327,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 106,
           "source": "newrelic/notifications_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1392,15 +1360,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 15,
           "source": "newrelic/notifications_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1426,15 +1393,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 364,
           "source": "newrelic/alert_policy_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1474,15 +1440,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 183,
           "source": "newrelic/synthetics_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1507,15 +1472,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 15,
           "source": "newrelic/service_levels_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1556,15 +1520,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/synthetics_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1590,15 +1553,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/workflows_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1624,15 +1586,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 15,
           "source": "newrelic/workloads_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1678,15 +1639,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 418,
           "source": "newrelic/newrelic.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1701,15 +1661,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 224,
           "source": "newrelic/newrelic_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1735,15 +1694,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "taggingDeleteTagFromEntity",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 219,
           "source": "newrelic/tags_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "taggingDeleteTagFromEntity",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1769,15 +1727,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "taggingReplaceTagsOnEntity",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 321,
           "source": "newrelic/tags_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "taggingReplaceTagsOnEntity",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1796,15 +1753,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/entity_ops_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1819,15 +1775,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 635,
           "source": "newrelic/newrelic.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1842,15 +1797,14 @@
       "safety": "read",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 591,
           "source": "newrelic/newrelic_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "actor",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1925,15 +1879,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "alertsPolicyUpdate",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 197,
           "source": "newrelic/alert_policy_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "alertsPolicyUpdate",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1963,15 +1916,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "dashboardUpdate",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 301,
           "source": "newrelic/dashboard_crud_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "dashboardUpdate",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -1998,15 +1950,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "serviceLevelUpdate",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 260,
           "source": "newrelic/service_levels_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "serviceLevelUpdate",
-          "source": "README.md"
         }
       ],
       "status": "implemented"
@@ -2073,15 +2024,14 @@
       "safety": "write",
       "schemaEvidence": [
         {
+          "kind": "exact-operation-name",
+          "name": "aiWorkflowsUpdateWorkflow",
+          "source": "schema/introspection.json"
+        },
+        {
           "kind": "implementation-source",
           "line": 358,
           "source": "newrelic/workflows_tools.go"
-        },
-        {
-          "cautious": true,
-          "kind": "generic-operation-token",
-          "name": "aiWorkflowsUpdateWorkflow",
-          "source": "README.md"
         }
       ],
       "status": "implemented"

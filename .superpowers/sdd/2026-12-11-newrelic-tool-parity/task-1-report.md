@@ -86,3 +86,31 @@ available).
 Round 2 concern: exact root evidence is intentionally conservative for tools
 whose README operation text is a dotted helper path rather than a root GraphQL
 field; this avoids overstating schema support.
+
+## Round 3 fix
+
+The selected schema's `queryType` and `mutationType` objects contain only a
+`name` (`RootQueryType` and `RootMutationType`); their fields live in matching
+objects under `__schema.types`. The extractor now resolves each root type name
+through `__schema.types` before collecting root fields. The regenerated
+inventory therefore records valid root mutations such as `alertsPolicyCreate`
+and `dashboardCreate` as exact operation evidence while keeping nested
+`account` and `nrql` names non-exact. `actor` is exact only because this
+baseline explicitly exposes `actor` as a query root field; the regression
+continues to permit it only under that schema-root condition.
+
+### Round 3 TDD and verification
+
+- **Red:** added an assertion requiring `alertsPolicyCreate` to be exact. It
+  failed before the resolver with an empty exact-operation set.
+- **Green:** resolved `queryType.name`/`mutationType.name` through
+  `__schema.types`, then regenerated the JSON and Markdown inventory. The
+  assertion passed, and `account`/`nrql` remain absent from `nrql_query` exact
+  evidence.
+- `scripts/newrelic-tool-parity_test.sh` — PASS.
+- `go test ./...` — PASS.
+- `git diff --check` — PASS.
+
+Round 3 concern: `actor` is a legitimate root query field in the pinned EU
+schema, so it is correctly exact evidence for the dotted `actor.account.nrql`
+path; nested `account` and `nrql` are not promoted to exact root operations.

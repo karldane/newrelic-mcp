@@ -81,8 +81,11 @@ prefix_categories = {
 schema = json.loads((baseline / "schema" / "introspection.json").read_text(encoding="utf-8"))
 schema_root_names = set()
 schema_definition = schema.get("data", {}).get("__schema", {})
+schema_types = {item.get("name"): item for item in schema_definition.get("types", [])
+                if isinstance(item, dict) and isinstance(item.get("name"), str)}
 for root_kind in ("queryType", "mutationType"):
     root = schema_definition.get(root_kind) or {}
+    root = schema_types.get(root.get("name"), root)
     for field in root.get("fields", []) or []:
         if isinstance(field, dict) and isinstance(field.get("name"), str):
             schema_root_names.add(field["name"])

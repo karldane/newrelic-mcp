@@ -27,7 +27,10 @@ assert all(set(("name", "status", "category", "registered", "schemaEvidence", "d
 implemented = next(entry for entry in entries if entry["name"] == "nrql_query")
 assert implemented["status"] == "implemented" and implemented["registered"] is True
 exact_names = {item["name"] for item in implemented["schemaEvidence"] if item["kind"] == "exact-operation-name"}
-assert not exact_names.intersection({"actor", "account", "nrql"}), exact_names
+assert not exact_names.intersection({"account", "nrql"}), exact_names
+alert_create = next(entry for entry in entries if entry["name"] == "create_alert_policy")
+alert_exact = {item["name"] for item in alert_create["schemaEvidence"] if item["kind"] == "exact-operation-name"}
+assert "alertsPolicyCreate" in alert_exact, alert_exact
 missing = next(entry for entry in entries if entry["name"] == "create_simple_browser_monitor")
 assert missing["status"] == "documented-but-missing" and missing["registered"] is False
 assert missing["documentation"], missing
