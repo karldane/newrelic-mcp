@@ -1,5 +1,11 @@
 # NerdGraph MCP Tools — Phase 2 Specification
 
+> **Historical inventory (partially superseded, 2026-12-11):** this 46-candidate
+> proposal remains useful as a record of intended scope, but it is not the
+> authoritative implementation count. Compare it with the measured
+> [tool-parity inventory](../docs/newrelic-api/tool-parity-2026-12-11.md),
+> which distinguishes registered tools from documented-but-missing candidates.
+
 ## Overview
 
 Extend the newrelic-mcp backend with new tools covering all major NerdGraph API capabilities not yet exposed. Organized in 3 tiers by priority.

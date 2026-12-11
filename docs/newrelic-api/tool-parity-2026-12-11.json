@@ -1,0 +1,2081 @@
+{
+  "baseline": "newrelic-api-2026-12-11",
+  "entries": [
+    {
+      "category": "alerting",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "acknowledge_alert_violation",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [],
+      "status": "implemented"
+    },
+    {
+      "category": "dashboards",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "add_dashboard_widget",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "dashboardUpdate",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "tags",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "add_entity_tags",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "entity_guid",
+        "tags` (key-value map)"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "taggingAddTagsToEntity",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "alerting",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "create_alert_condition",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [],
+      "status": "implemented"
+    },
+    {
+      "category": "alerting",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "create_alert_policy",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "name",
+        "incident_preference",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "alertsPolicyCreate",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "dashboards",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "create_dashboard",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "name",
+        "description",
+        "permissions",
+        "pages",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "dashboardCreate",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "other",
+      "documentation": [],
+      "name": "create_email_channel",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "name",
+        "destination_id",
+        "product",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "EMAIL",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "aiNotificationsCreateChannel",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "type",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "synthetics",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "create_ping_monitor",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "name",
+        "url",
+        "period",
+        "locations",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "syntheticsCreateSimpleMonitor",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "synthetics",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "create_private_location",
+      "notes": "Candidate appears in devdocs/SPEC_NERDGRAPH_TOOLS.md; no registration line was found. This is not a claim that the NerdGraph capability is absent.",
+      "parameters": [
+        "name",
+        "description",
+        "account_id"
+      ],
+      "registered": false,
+      "safety": "write",
+      "schemaEvidence": [],
+      "status": "documented-but-missing"
+    },
+    {
+      "category": "synthetics",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "create_scripted_api_monitor",
+      "notes": "Candidate appears in devdocs/SPEC_NERDGRAPH_TOOLS.md; no registration line was found. This is not a claim that the NerdGraph capability is absent.",
+      "parameters": [
+        "name",
+        "script",
+        "period",
+        "locations",
+        "account_id"
+      ],
+      "registered": false,
+      "safety": "write",
+      "schemaEvidence": [],
+      "status": "documented-but-missing"
+    },
+    {
+      "category": "synthetics",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "create_scripted_browser_monitor",
+      "notes": "Candidate appears in devdocs/SPEC_NERDGRAPH_TOOLS.md; no registration line was found. This is not a claim that the NerdGraph capability is absent.",
+      "parameters": [
+        "name",
+        "script",
+        "period",
+        "locations",
+        "account_id"
+      ],
+      "registered": false,
+      "safety": "write",
+      "schemaEvidence": [],
+      "status": "documented-but-missing"
+    },
+    {
+      "category": "service-levels",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-slm.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "create_service_level",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "entity_guid",
+        "name",
+        "description",
+        "valid_events",
+        "good_events",
+        "target",
+        "time_window",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "serviceLevelCreate",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "synthetics",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "create_simple_browser_monitor",
+      "notes": "Candidate appears in devdocs/SPEC_NERDGRAPH_TOOLS.md; no registration line was found. This is not a claim that the NerdGraph capability is absent.",
+      "parameters": [
+        "name",
+        "url",
+        "period",
+        "locations",
+        "account_id"
+      ],
+      "registered": false,
+      "safety": "write",
+      "schemaEvidence": [],
+      "status": "documented-but-missing"
+    },
+    {
+      "category": "other",
+      "documentation": [],
+      "name": "create_slack_channel",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "name",
+        "destination_id",
+        "channel_id",
+        "product",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "SLACK",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "aiNotificationsCreateChannel",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "type",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "other",
+      "documentation": [],
+      "name": "create_webhook_channel",
+      "notes": "Candidate appears in devdocs/SPEC_NERDGRAPH_TOOLS.md; no registration line was found. This is not a claim that the NerdGraph capability is absent.",
+      "parameters": [
+        "name",
+        "destination_id",
+        "payload",
+        "product",
+        "account_id"
+      ],
+      "registered": false,
+      "safety": "write",
+      "schemaEvidence": [],
+      "status": "documented-but-missing"
+    },
+    {
+      "category": "workflows",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "create_workflow",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "name",
+        "channel_ids",
+        "issue_filter",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "aiWorkflowsCreateWorkflow",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "querying",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "cross_account_nrql",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "query",
+        "account_ids` (list)",
+        "timeout"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "nrql",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "alerting",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "delete_alert_condition",
+      "notes": "Candidate appears in devdocs/SPEC_NERDGRAPH_TOOLS.md; no registration line was found. This is not a claim that the NerdGraph capability is absent.",
+      "parameters": [
+        "condition_id",
+        "policy_id",
+        "account_id"
+      ],
+      "registered": false,
+      "safety": "write",
+      "schemaEvidence": [],
+      "status": "documented-but-missing"
+    },
+    {
+      "category": "alerting",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "delete_alert_policy",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "policy_id",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "alertsPolicyDelete",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "dashboards",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "delete_dashboard",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "guid"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "dashboardDelete",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "entities",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "delete_entity",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "guids` (list)"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "entityDelete",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "notifications",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "delete_notification_channel",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "channel_id",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "aiNotificationsDeleteChannel",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "synthetics",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "delete_synthetic_monitor",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "monitor_guid",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "syntheticsDeleteMonitor",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "workflows",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "delete_workflow",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "workflow_id",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "aiWorkflowsDeleteWorkflow",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "alerting",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "get_alert_conditions",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "alerts",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "alerting",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "get_alert_policy",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "policy_id",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "alerts",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "policy",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "alerting",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "get_alert_violations",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "NRQL",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "nrql",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "query",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "apm",
+      "documentation": [],
+      "name": "get_apm_metrics",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "nrql",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "apm",
+      "documentation": [],
+      "name": "get_application_metrics",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "nrql",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "dashboards",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "get_dashboard",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "guid"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "DashboardEntity",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "entity",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "dashboards",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "get_dashboard_data",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "DashboardEntity",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "entity",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "tags",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "get_entity_tags",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "entity_guid"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "entity",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "tags",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "infrastructure",
+      "documentation": [],
+      "name": "get_infrastructure_metrics",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "nrql",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "synthetics",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "get_synthetic_monitor",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "monitor_guid",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "SyntheticMonitorEntityOutline",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "entity",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "traces",
+      "documentation": [],
+      "name": "get_trace_details",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "NRQL",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "traces",
+      "documentation": [],
+      "name": "get_transaction_traces",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "NRQL",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "workflows",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "get_workflow",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "workflow_id",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "aiWorkflows",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "filter",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "workflows",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "workloads",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "get_workload",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "workload_guid"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "WorkloadEntity",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "entity",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "alerting",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "list_alerts",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "alerts",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "policiesSearch",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "apm",
+      "documentation": [],
+      "name": "list_applications",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "APM",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "APPLICATION",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "domain",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "entitySearch",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "type",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "dashboards",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "list_dashboards",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "DASHBOARD",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "domain",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "entitySearch",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "type",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "notifications",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "list_destinations",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "account_id",
+        "limit"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "aiNotifications",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "destinations",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "notifications",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "list_notification_channels",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "account_id",
+        "limit"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "aiNotifications",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "channels",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "alerting",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "list_nrql_alert_conditions",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "policy_id",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "alerts",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "nrqlConditionsSearch",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "synthetics",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "list_private_locations",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "account_id",
+        "limit"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "SYNTH",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "domain",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "entitySearch",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "type",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "service-levels",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-slm.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "list_service_levels",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "entity_guid"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "entity",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "synthetics",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "list_synthetic_monitors",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "account_id",
+        "limit",
+        "type"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "MONITOR",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "SYNTH",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "domain",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "entitySearch",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "type",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "workflows",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "list_workflows",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "account_id",
+        "limit"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "aiWorkflows",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "workflows",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "workloads",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "list_workloads",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "account_id",
+        "limit"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "workload",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "alerting",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "mute_alert_condition",
+      "notes": "Candidate appears in devdocs/SPEC_NERDGRAPH_TOOLS.md; no registration line was found. This is not a claim that the NerdGraph capability is absent.",
+      "parameters": [
+        "condition_id",
+        "muted",
+        "account_id"
+      ],
+      "registered": false,
+      "safety": "write",
+      "schemaEvidence": [],
+      "status": "documented-but-missing"
+    },
+    {
+      "category": "querying",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "nrql_query",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "nrql",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "traces",
+      "documentation": [],
+      "name": "query_traces",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "nrql",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "tags",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "remove_entity_tags",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "entity_guid",
+        "tag_keys"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "taggingDeleteTagFromEntity",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "tags",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "replace_entity_tags",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "entity_guid",
+        "tags` (key-value map)"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "taggingReplaceTagsOnEntity",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "other",
+      "documentation": [],
+      "name": "search_entities",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "query",
+        "limit",
+        "cursor"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "entitySearch",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "queryBuilder",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "logs",
+      "documentation": [],
+      "name": "search_logs",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "nrql",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "logs",
+      "documentation": [],
+      "name": "tail_logs",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "account",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "field-name",
+          "name": "nrql",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "workflows",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "test_workflow",
+      "notes": "Candidate appears in devdocs/SPEC_NERDGRAPH_TOOLS.md; no registration line was found. This is not a claim that the NerdGraph capability is absent.",
+      "parameters": [
+        "channel_id",
+        "filter_type",
+        "account_id"
+      ],
+      "registered": false,
+      "safety": "write",
+      "schemaEvidence": [],
+      "status": "documented-but-missing"
+    },
+    {
+      "category": "alerting",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "update_alert_condition",
+      "notes": "Candidate appears in devdocs/SPEC_NERDGRAPH_TOOLS.md; no registration line was found. This is not a claim that the NerdGraph capability is absent.",
+      "parameters": [
+        "condition_id",
+        "name",
+        "enabled",
+        "account_id"
+      ],
+      "registered": false,
+      "safety": "write",
+      "schemaEvidence": [],
+      "status": "documented-but-missing"
+    },
+    {
+      "category": "alerting",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "update_alert_policy",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "policy_id",
+        "name",
+        "incident_preference",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "alertsPolicyUpdate",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "dashboards",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "update_dashboard",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "guid",
+        "name",
+        "description",
+        "permissions",
+        "pages",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "dashboardUpdate",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "service-levels",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-slm.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "update_service_level",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "sli_id",
+        "target",
+        "time_window"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "serviceLevelUpdate",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
+      "category": "synthetics",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
+          "source": "pinned official New Relic docs"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "update_synthetic_monitor",
+      "notes": "Candidate appears in devdocs/SPEC_NERDGRAPH_TOOLS.md; no registration line was found. This is not a claim that the NerdGraph capability is absent.",
+      "parameters": [
+        "monitor_guid",
+        "name",
+        "url",
+        "period",
+        "locations",
+        "account_id"
+      ],
+      "registered": false,
+      "safety": "write",
+      "schemaEvidence": [],
+      "status": "documented-but-missing"
+    },
+    {
+      "category": "workflows",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
+          "source": "pinned official New Relic docs"
+        }
+      ],
+      "name": "update_workflow",
+      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "parameters": [
+        "workflow_id",
+        "name",
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "write",
+      "schemaEvidence": [
+        {
+          "kind": "field-name",
+          "name": "aiWorkflowsUpdateWorkflow",
+          "source": "schema/introspection.json"
+        }
+      ],
+      "status": "implemented"
+    }
+  ],
+  "outOfScope": [
+    "Live API calls and credential validation",
+    "Capabilities not represented by the pinned schema or official-doc snapshot",
+    "Tool implementation changes"
+  ],
+  "region": "eu",
+  "registeredCount": 54,
+  "registeredTools": [
+    "acknowledge_alert_violation",
+    "add_dashboard_widget",
+    "add_entity_tags",
+    "create_alert_condition",
+    "create_alert_policy",
+    "create_dashboard",
+    "create_email_channel",
+    "create_ping_monitor",
+    "create_service_level",
+    "create_slack_channel",
+    "create_workflow",
+    "cross_account_nrql",
+    "delete_alert_policy",
+    "delete_dashboard",
+    "delete_entity",
+    "delete_notification_channel",
+    "delete_synthetic_monitor",
+    "delete_workflow",
+    "get_alert_conditions",
+    "get_alert_policy",
+    "get_alert_violations",
+    "get_apm_metrics",
+    "get_application_metrics",
+    "get_dashboard",
+    "get_dashboard_data",
+    "get_entity_tags",
+    "get_infrastructure_metrics",
+    "get_synthetic_monitor",
+    "get_trace_details",
+    "get_transaction_traces",
+    "get_workflow",
+    "get_workload",
+    "list_alerts",
+    "list_applications",
+    "list_dashboards",
+    "list_destinations",
+    "list_notification_channels",
+    "list_nrql_alert_conditions",
+    "list_private_locations",
+    "list_service_levels",
+    "list_synthetic_monitors",
+    "list_workflows",
+    "list_workloads",
+    "nrql_query",
+    "query_traces",
+    "remove_entity_tags",
+    "replace_entity_tags",
+    "search_entities",
+    "search_logs",
+    "tail_logs",
+    "update_alert_policy",
+    "update_dashboard",
+    "update_service_level",
+    "update_workflow"
+  ]
+}
+
