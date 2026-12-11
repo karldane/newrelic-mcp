@@ -6,8 +6,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/karldane/newrelic-mcp/newrelic"
 	"github.com/karldane/mcp-framework/framework"
+	"github.com/karldane/newrelic-mcp/newrelic"
 )
 
 func main() {
@@ -18,12 +18,12 @@ func main() {
 		region = "us"
 	}
 
-	// Create server BEFORE flag parsing
-	var server *newrelic.Server
-	if region == "eu" {
-		server = newrelic.NewServerWithRegion(apiKey, "eu", false)
-	} else {
-		server = newrelic.NewServer(apiKey, false)
+	// Create server BEFORE flag parsing. Region selection is explicit so an
+	// unsupported value cannot silently fall back to the US endpoint.
+	server := newrelic.NewServerWithRegion(apiKey, region, false)
+	if server == nil {
+		fmt.Fprintf(os.Stderr, "Error: unsupported NEWRELIC_REGION %q (want us, eu, or jp)\n", region)
+		os.Exit(1)
 	}
 
 	// Handle --scan flag BEFORE flag.Parse() to avoid "flag not defined" error
@@ -48,10 +48,10 @@ func main() {
 		fmt.Fprintln(os.Stderr, "")
 		fmt.Fprintln(os.Stderr, "Usage:")
 		fmt.Fprintln(os.Stderr, "  export NEWRELIC_API_KEY=your_api_key_here")
-		fmt.Fprintln(os.Stderr, "  export NEWRELIC_REGION=us  # or 'eu' for EU region (optional, defaults to us)")
+		fmt.Fprintln(os.Stderr, "  export NEWRELIC_REGION=us  # or 'eu'/'jp' (optional, defaults to us)")
 		fmt.Fprintln(os.Stderr, "  /path/to/newrelic-mcp")
 		fmt.Fprintln(os.Stderr, "")
-		fmt.Fprintln(os.Stderr, "Note: EU region accounts must use NEWRELIC_REGION=eu")
+		fmt.Fprintln(os.Stderr, "Note: select the region matching your New Relic account")
 		fmt.Fprintln(os.Stderr, "")
 		fmt.Fprintln(os.Stderr, "Flags:")
 		fmt.Fprintln(os.Stderr, "  -write-enabled    Enable write tools (acknowledge violations, create alerts, etc.)")
@@ -61,11 +61,7 @@ func main() {
 	// Update write-enabled flag on existing server
 	server.SetWriteEnabled(*writeEnabled)
 
-	if region == "eu" {
-		fmt.Fprintln(os.Stderr, "New Relic MCP Server initialized (EU region)")
-	} else {
-		fmt.Fprintln(os.Stderr, "New Relic MCP Server initialized (US region)")
-	}
+	fmt.Fprintf(os.Stderr, "New Relic MCP Server initialized (%s region)\n", strings.ToUpper(region))
 
 	if *writeEnabled {
 		fmt.Fprintln(os.Stderr, "Write tools ENABLED")

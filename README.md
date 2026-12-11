@@ -7,7 +7,7 @@ A Go-native MCP (Model Context Protocol) server for the New Relic observability 
 - **55 registered MCP tools** covering the full NerdGraph API surface
 - **Safety-first design**: every tool carries `EnforcerProfile` metadata (risk, impact, resource cost, PII flag, idempotency) for automated policy enforcement via MCP Bridge
 - **Write protection**: all mutation tools gated behind a `-write-enabled` flag; disabled by default
-- **Multi-region**: US and EU data center support (`NEWRELIC_REGION=us|eu`)
+- **Multi-region**: US, EU, and JP data center support (`NEWRELIC_REGION=us|eu|jp`)
 - **TDD-built**: 80%+ test coverage across all tools
 
 ## Registries
@@ -17,6 +17,19 @@ This server is published on the following MCP registries:
 - **Smithery**: [`karldane/newrelic-mcp`](https://smithery.ai/servers/karldane/newrelic-mcp)
 - **MCP Registry**: [`io.github.karldane/newrelic-mcp`](https://registry.modelcontextprotocol.io/v0/servers?search=karldane)
 
+## New Relic API compatibility baselines
+
+The pinned NerdGraph documentation snapshot and the workflow for optionally
+capturing a live introspection schema are documented in
+[`docs/newrelic-api/README.md`](docs/newrelic-api/README.md). NerdGraph
+compatibility is identified by the documentation commit, schema capture
+metadata, endpoint/region, and artifact checksums rather than a New Relic
+semver. Verify the committed baseline with:
+
+```sh
+make verify-newrelic-api-baseline
+```
+
 ## API Architecture
 
 All tools communicate with a single NerdGraph endpoint:
@@ -25,6 +38,7 @@ All tools communicate with a single NerdGraph endpoint:
 |--------|----------|
 | US (default) | `https://api.newrelic.com/graphql` |
 | EU | `https://api.eu.newrelic.com/graphql` |
+| JP | `https://api.jp.newrelic.com/graphql` |
 
 Internal query helpers determine the response-scope:
 

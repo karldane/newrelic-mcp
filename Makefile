@@ -44,6 +44,34 @@ build-windows:
 test:
 	go test ./newrelic -v
 
+# Capture the pinned official NerdGraph documentation snapshot.
+.PHONY: newrelic-api-baseline
+newrelic-api-baseline:
+	@test -n "$(DOCS_COMMIT)" || (echo "DOCS_COMMIT is required; use the full 40-character commit" >&2; exit 2)
+	@test -n "$(BASELINE_ID)" || (echo "BASELINE_ID is required" >&2; exit 2)
+	DOCS_COMMIT="$(DOCS_COMMIT)" BASELINE_ID="$(BASELINE_ID)" OUTPUT_DIR="$(or $(OUTPUT_DIR),docs/newrelic-api)" ./scripts/newrelic-api-baseline.sh
+
+.PHONY: test-newrelic-api-baseline
+test-newrelic-api-baseline:
+	./scripts/newrelic-api-baseline_test.sh
+
+.PHONY: verify-newrelic-api-baseline
+verify-newrelic-api-baseline:
+	@manifest="$(or $(MANIFEST),docs/newrelic-api/newrelic-api-2026-12-11/manifest.json)"; \
+	root="$(ROOT)"; \
+	if test -z "$$root"; then root=$$(dirname "$$manifest"); fi; \
+	./scripts/verify-newrelic-api-baseline.sh "$$manifest" "$$root"
+
+.PHONY: test-verify-newrelic-api-baseline
+test-verify-newrelic-api-baseline:
+	./scripts/verify-newrelic-api-baseline_test.sh
+
+# Capture the authenticated NerdGraph introspection schema. Credentials are read
+# only from NEWRELIC_API_KEY by the command; NEWRELIC_ENDPOINT is intended for tests.
+.PHONY: capture-newrelic-api-schema
+capture-newrelic-api-schema:
+	go run ./cmd/newrelic-api-baseline capture-schema
+
 # Generate manifest.json from scan + template
 .PHONY: generate-manifest
 generate-manifest: build-linux
@@ -103,6 +131,8 @@ help:
 	@echo "  make deps         - Download and verify dependencies"
 	@echo "  make build        - Build the binary"
 	@echo "  make generate-manifest - Generate manifest.json from tool scan"
+	@echo "  make capture-newrelic-api-schema - Capture the authenticated NerdGraph schema"
+	@echo "  make verify-newrelic-api-baseline - Verify manifest metadata, artifacts, and checksums"
 	@echo "  make mcpb         - Build .mcpb release artifact (ZIP + manifest.json)"
 	@echo "  make build-all    - Build for all platforms (Linux, macOS, Windows)"
 	@echo "  make test         - Run tests"
