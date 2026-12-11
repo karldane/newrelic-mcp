@@ -4,7 +4,8 @@ A Go-native MCP (Model Context Protocol) server for the New Relic observability 
 
 ## Overview
 
-- **54 registered MCP tools** measured from `Server.registerTools`; see the
+- **56 registered MCP tools** measured from `Server.registerTools` (including
+  `nrql_async_query` and `nrql_query_progress`); see the
   [2026-12-11 parity inventory](docs/newrelic-api/tool-parity-2026-12-11.md)
   for evidence and documented-but-missing candidates.
 - **Safety-first design**: every tool carries `EnforcerProfile` metadata (risk, impact, resource cost, PII flag, idempotency) for automated policy enforcement via MCP Bridge
@@ -178,6 +179,12 @@ Internal query helpers determine the response-scope:
 |------|-------------|-------------------|------|--------|
 | `list_workloads` | List all workloads for an account | `actor.account.workload.collection` / `collections` (schema-backed; legacy workload fields remain deprecated) | Low | Read |
 | `get_workload` | Get a workload by GUID | `actor.entity` (WorkloadEntity) | Low | Read |
+
+> **Workload compatibility limitation:** `list_workloads` remains **partial**.
+> Its legacy `workloads`/`workloadStatus` query shape is deprecated or unproven
+> against the pinned EU schema. The schema-backed `collection`/`collections`
+> contract must be refreshed and independently evidenced before this status is
+> changed.
 
 ## NerdGraph Reference
 
@@ -408,9 +415,9 @@ See LICENSE file for full terms.
 
 ## Tool Inventory
 
-The server registers **55 tools** total:
+The server registers **56 tools** total:
 
-- **6 NRQL / APM / Trace tools**: nrql_query, list_applications, get_apm_metrics, get_application_metrics, query_traces, get_transaction_traces, get_trace_details
+- **9 NRQL / APM / Trace tools**: nrql_query, nrql_async_query, nrql_query_progress, list_applications, get_apm_metrics, get_application_metrics, query_traces, get_transaction_traces, get_trace_details
 - **10 Alert tools**: list_alerts, get_alert_policy, get_alert_conditions, get_alert_violations, list_nrql_alert_conditions, create_alert_policy, update_alert_policy, delete_alert_policy, create_alert_condition, acknowledge_alert_violation
 - **5 Synthetic Monitoring tools**: list_synthetic_monitors, get_synthetic_monitor, list_private_locations, create_ping_monitor, delete_synthetic_monitor
 - **7 Dashboard tools**: list_dashboards, get_dashboard, get_dashboard_data, create_dashboard, update_dashboard, delete_dashboard, add_dashboard_widget

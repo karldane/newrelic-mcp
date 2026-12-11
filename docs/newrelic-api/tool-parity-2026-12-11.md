@@ -1,6 +1,8 @@
 # New Relic NerdGraph tool parity inventory (2026-12-11)
 
-Baseline: `newrelic-api-2026-12-11` (`eu` schema). Registered tools measured from `newrelic/newrelic.go`: **56**.
+Baseline: `newrelic-api-2026-12-11` (`eu` schema). Registered tools measured from `newrelic/newrelic.go`: **56** (including `nrql_async_query` and `nrql_query_progress`).
+
+**Workload limitation:** `list_workloads` remains **partial**. Its legacy `workloads`/`workloadStatus` fields are deprecated or unproven against the pinned EU schema; validate the schema-backed `collection`/`collections` contract before changing that status.
 
 The JSON file is the canonical deterministic record; this table is rendered from the same generated entries. Registration is separate from semantic status: registered tools require schema and documentation evidence. Schema evidence includes exact root operation, schema-field, and implementation source line when available. Documentation evidence is fail-closed against the checked-in topic map, baseline filesystem, manifest paths, source URLs, and checksums.
 
@@ -56,9 +58,9 @@ The JSON file is the canonical deterministic record; this table is rendered from
 | `list_workflows` | implemented | workflows | yes | actor, actor, newrelic/workflows_tools.go:16 | docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md (736de4bf8db5) | read |
 | `list_workloads` | partial | workloads | yes | actor, actor, newrelic/workloads_tools.go:15 | docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md (1fe59ea6bf2a) | read |
 | `mute_alert_condition` | documented-but-missing | alerting | no | none recorded | docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md (a6d00751d655) | write |
-| `nrql_async_query` | implemented | querying | yes | actor, actor, newrelic/async_nrql_tools.go:143 | docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md (3c1311420ba2), docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md (753df898c9d4) | read |
+| `nrql_async_query` | implemented | querying | yes | actor, actor, newrelic/async_nrql_tools.go:184 | docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md (3c1311420ba2), docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md (753df898c9d4) | read |
 | `nrql_query` | implemented | querying | yes | actor, actor, newrelic/newrelic.go:425 | docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md (3c1311420ba2), docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md (753df898c9d4) | read |
-| `nrql_query_progress` | implemented | querying | yes | actor, actor, newrelic/async_nrql_tools.go:182 | docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md (3c1311420ba2), docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md (753df898c9d4) | read |
+| `nrql_query_progress` | implemented | querying | yes | actor, actor, newrelic/async_nrql_tools.go:223 | docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md (3c1311420ba2), docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md (753df898c9d4) | read |
 | `query_traces` | partial | traces | yes | actor, actor, newrelic/newrelic_tools.go:224 | none recorded | read |
 | `remove_entity_tags` | implemented | tags | yes | taggingDeleteTagFromEntity, taggingDeleteTagFromEntity, newrelic/tags_tools.go:219 | docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md (24be6fc0bd7d) | write |
 | `replace_entity_tags` | implemented | tags | yes | taggingReplaceTagsOnEntity, taggingReplaceTagsOnEntity, newrelic/tags_tools.go:321 | docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md (24be6fc0bd7d) | write |

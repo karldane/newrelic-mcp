@@ -8,11 +8,16 @@
 
 This specification selects **eight existing read-only MCP tools for contract
 hardening and fixture coverage**. It does not add registrations or production
-code. The reviewed inventory has 54 registered tools; every candidate already
+code. The historical snapshot reviewed 54 registered tools; every candidate already
 registered in the inventory is either implemented or is a write operation.
 Consequently, a “new” first batch would either duplicate an existing tool or
 require undocumented schema assumptions. The selected names below are the
-highest-value, fully evidenced refinement batch.
+highest-value refinement batch. “Fully evidenced” in the original draft was
+overbroad for known mismatch candidates (especially `list_workloads`); the
+current inventory must be used for evidence and status decisions.
+
+The 54-tool count predates the async NRQL registrations and is a historical
+snapshot, not the current 56-tool registration count.
 
 The source baseline is `newrelic-api-2026-12-11`, using the captured EU
 introspection snapshot. Schema evidence distinguishes the exact root operation

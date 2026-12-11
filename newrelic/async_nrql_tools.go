@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/karldane/mcp-framework/framework"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -64,7 +66,7 @@ func graphqlInputValue(value interface{}) (string, error) {
 	case nil:
 		return "null", nil
 	case string:
-		return strconv.Quote(value), nil
+		return graphqlStringValue(value)
 	case bool:
 		return strconv.FormatBool(value), nil
 	case float64:
@@ -106,6 +108,45 @@ func graphqlInputValue(value interface{}) (string, error) {
 	default:
 		return "", fmt.Errorf("unsupported GraphQL input value %T", value)
 	}
+}
+
+// graphqlStringValue quotes a GraphQL StringValue. strconv.Quote is not
+// sufficient here because it may emit Go-only escapes such as \\a, \\v, or
+// \\xNN, which GraphQL does not accept. Use GraphQL short escapes where
+// available and valid unicode escapes for all other control characters.
+func graphqlStringValue(value string) (string, error) {
+	var encoded strings.Builder
+	encoded.WriteByte('"')
+	for len(value) > 0 {
+		r, size := utf8.DecodeRuneInString(value)
+		if r == utf8.RuneError && size == 1 {
+			return "", fmt.Errorf("invalid UTF-8 in GraphQL string value")
+		}
+		value = value[size:]
+		switch r {
+		case '"', '\\':
+			encoded.WriteByte('\\')
+			encoded.WriteRune(r)
+		case '\b':
+			encoded.WriteString(`\b`)
+		case '\f':
+			encoded.WriteString(`\f`)
+		case '\n':
+			encoded.WriteString(`\n`)
+		case '\r':
+			encoded.WriteString(`\r`)
+		case '\t':
+			encoded.WriteString(`\t`)
+		default:
+			if unicode.IsControl(r) {
+				encoded.WriteString(fmt.Sprintf(`\u%04X`, r))
+			} else {
+				encoded.WriteRune(r)
+			}
+		}
+	}
+	encoded.WriteByte('"')
+	return encoded.String(), nil
 }
 
 func isGraphQLName(value string) bool {

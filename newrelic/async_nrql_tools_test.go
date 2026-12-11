@@ -81,6 +81,24 @@ func TestNRQLAsyncQueryOptionsUseGraphQLInputSyntax(t *testing.T) {
 	}
 }
 
+func TestGraphQLInputValueEscapesOnlyGraphQLControlSequences(t *testing.T) {
+	got, err := graphqlInputValue(map[string]interface{}{"value": "line\n bell\a vertical\v nul\x00"})
+	if err != nil {
+		t.Fatalf("graphql input encoding failed: %v", err)
+	}
+	want := `{value: "line\n bell\u0007 vertical\u000B nul\u0000"}`
+	if got != want {
+		t.Fatalf("encoded GraphQL input = %q, want %q", got, want)
+	}
+}
+
+func TestGraphQLInputValueRejectsInvalidUTF8(t *testing.T) {
+	_, err := graphqlInputValue(map[string]interface{}{"value": string([]byte{0xff})})
+	if err == nil || !strings.Contains(err.Error(), "invalid UTF-8") {
+		t.Fatalf("got error %v, want invalid UTF-8 error", err)
+	}
+}
+
 func TestAsyncNRQLOutputSchemaUsesNumericSeconds(t *testing.T) {
 	properties := asyncNRQLOutputSchema().Properties
 	progress, ok := properties["queryProgress"].(map[string]interface{})

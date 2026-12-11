@@ -5,6 +5,12 @@
 **Schema artifact:** `docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json`
 **Schema SHA-256:** `57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec`
 
+The current server has **56 registered tools**, including `nrql_async_query`
+and `nrql_query_progress`. `list_workloads` is intentionally still `partial`:
+the legacy `workloads`/`workloadStatus` fields are deprecated or unproven in
+the pinned EU schema, so its follow-up must validate the schema-backed
+`collection`/`collections` contract before claiming implementation parity.
+
 This batch refines eight already-registered read-only tools. It MUST NOT add a
 second registration for any name. It MUST NOT add mutations, bypass
 `writeEnabled`, use credentials, or change the EU baseline. The implementation

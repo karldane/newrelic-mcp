@@ -2135,7 +2135,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 143,
+          "line": 184,
           "source": "newrelic/async_nrql_tools.go"
         }
       ],
@@ -2231,7 +2231,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 182,
+          "line": 223,
           "source": "newrelic/async_nrql_tools.go"
         }
       ],
