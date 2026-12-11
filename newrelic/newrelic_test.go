@@ -20,6 +20,33 @@ func TestNewRelicServerCreation(t *testing.T) {
 	}
 }
 
+func TestNewServerWithRegionRoutesAllSupportedRegions(t *testing.T) {
+	for _, test := range []struct {
+		region   string
+		endpoint string
+	}{
+		{region: "us", endpoint: "https://api.newrelic.com/graphql"},
+		{region: "eu", endpoint: "https://api.eu.newrelic.com/graphql"},
+		{region: "jp", endpoint: "https://api.jp.newrelic.com/graphql"},
+	} {
+		t.Run(test.region, func(t *testing.T) {
+			server := NewServerWithRegion("test-key", test.region)
+			if server == nil || server.client == nil {
+				t.Fatal("NewServerWithRegion() returned an unusable server")
+			}
+			if server.client.endpoint != test.endpoint {
+				t.Fatalf("region %q routed to %q; want %q", test.region, server.client.endpoint, test.endpoint)
+			}
+		})
+	}
+}
+
+func TestNewServerWithRegionRejectsUnsupportedRegion(t *testing.T) {
+	if server := NewServerWithRegion("test-key", "apac"); server != nil {
+		t.Fatal("NewServerWithRegion() accepted unsupported region")
+	}
+}
+
 func TestNRQLQueryTool(t *testing.T) {
 	// Create a mock New Relic server
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

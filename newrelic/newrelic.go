@@ -18,6 +18,7 @@ import (
 const (
 	defaultNREndpoint   = "https://api.newrelic.com/graphql"
 	defaultNREndpointEU = "https://api.eu.newrelic.com/graphql"
+	defaultNREndpointJP = "https://api.jp.newrelic.com/graphql"
 )
 
 type Client struct {
@@ -36,14 +37,29 @@ func NewClient(apiKey string) *Client {
 }
 
 func NewClientWithRegion(apiKey, region string) *Client {
-	endpoint := defaultNREndpoint
-	if region == "eu" {
-		endpoint = defaultNREndpointEU
+	endpoint, err := EndpointForRegion(region)
+	if err != nil {
+		return nil
 	}
 	return &Client{
 		apiKey:     apiKey,
 		endpoint:   endpoint,
 		httpClient: &http.Client{Timeout: 30 * time.Second},
+	}
+}
+
+// EndpointForRegion returns the NerdGraph endpoint for a supported data region.
+// An error is returned for unsupported regions so callers cannot silently use US.
+func EndpointForRegion(region string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(region)) {
+	case "", "us":
+		return defaultNREndpoint, nil
+	case "eu":
+		return defaultNREndpointEU, nil
+	case "jp":
+		return defaultNREndpointJP, nil
+	default:
+		return "", fmt.Errorf("unsupported New Relic region %q (want us, eu, or jp)", region)
 	}
 }
 
@@ -293,7 +309,11 @@ func NewServerWithRegion(apiKey, region string, writeEnabled ...bool) *Server {
 	if len(writeEnabled) > 0 {
 		enabled = writeEnabled[0]
 	}
-	return newServerWithClient(NewClientWithRegion(apiKey, region), enabled)
+	client := NewClientWithRegion(apiKey, region)
+	if client == nil {
+		return nil
+	}
+	return newServerWithClient(client, enabled)
 }
 
 func NewServerWithEndpoint(apiKey, endpoint string, writeEnabled ...bool) *Server {
@@ -587,10 +607,10 @@ func (t *GetAPMMetricsTool) OutputSchema() *mcp.ToolOutputSchema {
 				"items": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
-						"appName":          map[string]interface{}{"type": "string", "description": "Application name"},
-						"duration":         map[string]interface{}{"type": "number", "description": "Average response time in seconds"},
-						"throughput":       map[string]interface{}{"type": "number", "description": "Requests per minute"},
-						"errorPercentage":  map[string]interface{}{"type": "number", "description": "Error rate as percentage"},
+						"appName":         map[string]interface{}{"type": "string", "description": "Application name"},
+						"duration":        map[string]interface{}{"type": "number", "description": "Average response time in seconds"},
+						"throughput":      map[string]interface{}{"type": "number", "description": "Requests per minute"},
+						"errorPercentage": map[string]interface{}{"type": "number", "description": "Error rate as percentage"},
 					},
 				},
 			},

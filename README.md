@@ -7,7 +7,7 @@ A Go-native MCP (Model Context Protocol) server for the New Relic observability 
 - **55 registered MCP tools** covering the full NerdGraph API surface
 - **Safety-first design**: every tool carries `EnforcerProfile` metadata (risk, impact, resource cost, PII flag, idempotency) for automated policy enforcement via MCP Bridge
 - **Write protection**: all mutation tools gated behind a `-write-enabled` flag; disabled by default
-- **Multi-region**: US and EU data center support (`NEWRELIC_REGION=us|eu`)
+- **Multi-region**: US, EU, and JP data center support (`NEWRELIC_REGION=us|eu|jp`)
 - **TDD-built**: 80%+ test coverage across all tools
 
 ## Registries
@@ -25,6 +25,7 @@ All tools communicate with a single NerdGraph endpoint:
 |--------|----------|
 | US (default) | `https://api.newrelic.com/graphql` |
 | EU | `https://api.eu.newrelic.com/graphql` |
+| JP | `https://api.jp.newrelic.com/graphql` |
 
 Internal query helpers determine the response-scope:
 
