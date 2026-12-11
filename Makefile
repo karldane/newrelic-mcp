@@ -55,6 +55,12 @@ newrelic-api-baseline:
 test-newrelic-api-baseline:
 	./scripts/newrelic-api-baseline_test.sh
 
+# Capture the authenticated NerdGraph introspection schema. Credentials are read
+# only from NEWRELIC_API_KEY by the command; NEWRELIC_ENDPOINT is intended for tests.
+.PHONY: capture-newrelic-api-schema
+capture-newrelic-api-schema:
+	go run ./cmd/newrelic-api-baseline capture-schema
+
 # Generate manifest.json from scan + template
 .PHONY: generate-manifest
 generate-manifest: build-linux
@@ -114,6 +120,7 @@ help:
 	@echo "  make deps         - Download and verify dependencies"
 	@echo "  make build        - Build the binary"
 	@echo "  make generate-manifest - Generate manifest.json from tool scan"
+	@echo "  make capture-newrelic-api-schema - Capture the authenticated NerdGraph schema"
 	@echo "  make mcpb         - Build .mcpb release artifact (ZIP + manifest.json)"
 	@echo "  make build-all    - Build for all platforms (Linux, macOS, Windows)"
 	@echo "  make test         - Run tests"
