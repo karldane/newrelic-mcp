@@ -48,6 +48,10 @@ artifact_hashes=()
 
 while IFS= read -r source_path; do
   [[ -z "$source_path" ]] && continue
+  if [[ "$source_path" == /* || "$source_path" == *'..'* ]]; then
+    echo "BASELINE_FILES must contain relative paths without .. components: $source_path" >&2
+    exit 2
+  fi
   if [[ "$source_path" != src/content/docs/*.mdx && "$source_path" != src/content/docs/*.md ]]; then
     echo "unsupported source path: $source_path" >&2
     exit 2
@@ -56,6 +60,12 @@ while IFS= read -r source_path; do
   artifact_path="docs/${relative%.mdx}"
   artifact_path="${artifact_path%.md}.md"
   destination="$baseline_dir/$artifact_path"
+  destination_abs=$(realpath -m "$destination")
+  baseline_abs=$(realpath -m "$baseline_dir")
+  if [[ "$destination_abs" != "$baseline_abs"/* ]]; then
+    echo "baseline destination escapes selected baseline directory: $source_path" >&2
+    exit 2
+  fi
   mkdir -p "$(dirname "$destination")"
   source_url="$RAW_BASE/$DOCS_COMMIT/$source_path"
   fetch_url="$SOURCE_BASE_URL/$DOCS_COMMIT/$source_path"

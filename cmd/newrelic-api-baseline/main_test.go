@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -46,6 +47,28 @@ func TestEndpointForRegionRejectsUnknownRegionBeforeEndpointOverride(t *testing.
 	}
 }
 
+func TestEndpointForRegionRejectsUnsafeOverrides(t *testing.T) {
+	for _, override := range []string{
+		"http://example.test/graphql",
+		"ftp://127.0.0.1/graphql",
+		"http://user:pass@127.0.0.1/graphql",
+		"http://127.0.0.1/graphql?api_key=secret",
+		"https://127.0.0.1/graphql#secret",
+	} {
+		if _, err := endpointForRegion("eu", override); err == nil {
+			t.Errorf("endpointForRegion accepted unsafe override %q", override)
+		}
+	}
+}
+
+func TestEndpointForRegionAllowsLoopbackOverrides(t *testing.T) {
+	for _, override := range []string{"http://localhost:1234/graphql", "https://127.0.0.1/graphql", "http://[::1]:1234/graphql"} {
+		if got, err := endpointForRegion("jp", override); err != nil || got != override {
+			t.Errorf("endpointForRegion(%q) = %q, %v", override, got, err)
+		}
+	}
+}
+
 func TestCaptureSchemaRejectsMissingKeyBeforeHTTP(t *testing.T) {
 	called := false
 	server := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { called = true }))
@@ -83,7 +106,7 @@ func TestCaptureSchemaSendsIntrospectionAndNormalizesJSON(t *testing.T) {
 	if gotKey != key || !strings.Contains(gotQuery, "__schema") {
 		t.Fatalf("request did not contain introspection credentials/query: key=%q query=%q", gotKey, gotQuery)
 	}
-	if string(got) != "{\n  \"data\": {\n    \"__schema\": {\n      \"types\": [\n        {\n          \"name\": \"Z\"\n        },\n        {\n          \"name\": \"A\"\n        }\n      ]\n    }\n  }\n}\n" {
+	if string(got) != "{\n  \"data\": {\n    \"__schema\": {\n      \"types\": [\n        {\n          \"name\": \"A\"\n        },\n        {\n          \"name\": \"Z\"\n        }\n      ]\n    }\n  }\n}\n" {
 		t.Fatalf("captureSchema() was not normalized: %s", got)
 	}
 }
@@ -99,10 +122,41 @@ func TestCaptureSchemaRejectsGraphQLErrors(t *testing.T) {
 	}
 }
 
+func TestCaptureSchemaRejectsSuccessfulResponseWithoutSchema(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"data":{"other":{}}}`))
+	}))
+	defer server.Close()
+	if _, err := captureSchema(context.Background(), captureOptions{APIKey: "key", Endpoint: server.URL}); err == nil {
+		t.Fatal("captureSchema accepted response without data.__schema")
+	}
+}
+
+func TestCaptureSchemaCanonicalizesIntrospectionArrays(t *testing.T) {
+	responses := []string{
+		`{"data":{"__schema":{"types":[{"name":"Z","fields":[{"name":"z"},{"name":"a"}]},{"name":"A"}],"directives":[{"name":"z"},{"name":"a"}]}}}`,
+		`{"data":{"__schema":{"directives":[{"name":"a"},{"name":"z"}],"types":[{"name":"A"},{"name":"Z","fields":[{"name":"a"},{"name":"z"}]}]}}}`,
+	}
+	request := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(responses[request])); request++ }))
+	defer server.Close()
+	first, err := captureSchema(context.Background(), captureOptions{APIKey: "key", Endpoint: server.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := captureSchema(context.Background(), captureOptions{APIKey: "key", Endpoint: server.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(first) != string(second) {
+		t.Fatalf("reordered introspection arrays differ:\n%s\n%s", first, second)
+	}
+}
+
 func TestCaptureSchemaNormalizesEquivalentJSONDeterministically(t *testing.T) {
 	responses := []string{
-		`{"data":{"first":"one","second":"two"}}`,
-		`{"data":{"second":"two","first":"one"}}`,
+		`{"data":{"__schema":{"types":[{"name":"Z"},{"name":"A"}]}}}`,
+		`{"data":{"__schema":{"types":[{"name":"A"},{"name":"Z"}]}}}`,
 	}
 	request := 0
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -146,12 +200,12 @@ func TestCaptureSchemaRedactsAPIKeyFromErrors(t *testing.T) {
 func TestRunCaptureWritesSchemaAndUpdatesManifest(t *testing.T) {
 	root := t.TempDir()
 	manifestPath := filepath.Join(root, "manifest.json")
-	manifest := `{"baseline_id":"baseline","docs_repository":"https://example.test/docs","docs_commit":"0123456789abcdef0123456789abcdef01234567","retrieved_at":"2026-12-11T00:00:00Z","source_urls":["https://example.test/docs"],"artifacts":[{"path":"schema/introspection.json","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{"data":{"__schema":{"types":[]}}}`)) }))
+	defer server.Close()
+	manifest := fmt.Sprintf(`{"baseline_id":"baseline","docs_repository":"https://example.test/docs","docs_commit":"0123456789abcdef0123456789abcdef01234567","retrieved_at":"2026-12-11T00:00:00Z","source_urls":["https://example.test/docs/0123456789abcdef0123456789abcdef01234567"],"artifacts":[{"path":"schema/introspection.json","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}],"schema_endpoint":%q,"region":"jp","captured_at":"2026-12-11T11:00:00Z"}`, server.URL)
 	if err := os.WriteFile(manifestPath, []byte(manifest), 0600); err != nil {
 		t.Fatal(err)
 	}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{"data":{"__schema":{"types":[]}}}`)) }))
-	defer server.Close()
 	when := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
 	if err := runCapture(context.Background(), captureOptions{APIKey: "key", Endpoint: server.URL}, manifestPath, "jp", when); err != nil {
 		t.Fatalf("runCapture() error = %v", err)
@@ -172,5 +226,40 @@ func TestRunCaptureWritesSchemaAndUpdatesManifest(t *testing.T) {
 	}
 	if err := apibaseline.VerifyChecksums(parsed, root); err != nil {
 		t.Fatalf("schema checksum not valid: %v", err)
+	}
+}
+
+func TestRunCaptureRejectsSymlinkedOutputPath(t *testing.T) {
+	root := t.TempDir()
+	outside := t.TempDir()
+	manifestPath := filepath.Join(root, "manifest.json")
+	manifest := `{"baseline_id":"baseline","docs_repository":"https://example.test/docs","docs_commit":"0123456789abcdef0123456789abcdef01234567","retrieved_at":"2026-12-11T00:00:00Z","source_urls":["https://example.test/docs/0123456789abcdef0123456789abcdef01234567"],"artifacts":[{"path":"operations.json","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]}`
+	if err := os.WriteFile(manifestPath, []byte(manifest), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(outside, filepath.Join(root, "schema")); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{"data":{"__schema":{}}}`)) }))
+	defer server.Close()
+	if err := runCapture(context.Background(), captureOptions{APIKey: "key", Endpoint: server.URL}, manifestPath, "eu", time.Now()); err == nil {
+		t.Fatal("runCapture followed symlinked schema directory")
+	}
+}
+
+func TestRunCaptureUsesAtomicPreparationWhenManifestCannotBeReplaced(t *testing.T) {
+	// A directory at the manifest location makes the final replacement fail; the schema must not be written first.
+	root := t.TempDir()
+	manifestPath := filepath.Join(root, "manifest.json")
+	if err := os.Mkdir(manifestPath, 0700); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.Write([]byte(`{"data":{"__schema":{}}}`)) }))
+	defer server.Close()
+	if err := runCapture(context.Background(), captureOptions{APIKey: "key", Endpoint: server.URL}, manifestPath, "eu", time.Now()); err == nil {
+		t.Fatal("runCapture unexpectedly succeeded")
+	}
+	if _, err := os.Stat(filepath.Join(root, "schema", "introspection.json")); !os.IsNotExist(err) {
+		t.Fatalf("schema was written despite manifest failure: %v", err)
 	}
 }

@@ -12,7 +12,7 @@ const validManifest = `{
   "docs_repository": "https://github.com/newrelic/newrelic-api-docs",
   "docs_commit": "0123456789abcdef0123456789abcdef01234567",
   "retrieved_at": "2026-12-11T12:00:00Z",
-  "source_urls": ["https://docs.newrelic.com/docs/apis/"],
+  "source_urls": ["https://docs.newrelic.com/docs/apis/0123456789abcdef0123456789abcdef01234567"],
   "artifacts": [{"path": "operations.json", "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]
 }`
 
@@ -42,6 +42,7 @@ func TestParseManifestRejectsMissingRequiredFields(t *testing.T) {
 
 func TestParseManifestAcceptsOptionalSchemaMetadata(t *testing.T) {
 	manifest := strings.TrimSuffix(validManifest, "\n}") + `,
+  "artifacts": [{"path":"operations.json","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"path":"schema/introspection.json","sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}],
   "schema_endpoint": "https://api.newrelic.com/graphql",
   "region": "eu",
   "captured_at": "2026-12-11T12:05:00Z"
@@ -52,6 +53,28 @@ func TestParseManifestAcceptsOptionalSchemaMetadata(t *testing.T) {
 	}
 	if m.SchemaEndpoint == "" || m.Region != "eu" || m.CapturedAt.IsZero() {
 		t.Fatalf("optional schema metadata not parsed: %+v", m)
+	}
+}
+
+func TestParseManifestRequiresCompleteSchemaMetadataAndArtifact(t *testing.T) {
+	for _, suffix := range []string{`, "schema_endpoint":"https://api.newrelic.com/graphql"`, `, "region":"us"`, `, "captured_at":"2026-12-11T12:05:00Z"`} {
+		if _, err := ParseManifest([]byte(strings.TrimSuffix(validManifest, "\n}") + suffix + "\n}")); err == nil {
+			t.Errorf("ParseManifest accepted partial schema metadata %s", suffix)
+		}
+	}
+}
+
+func TestParseManifestRequiresPinnedSourceURLs(t *testing.T) {
+	manifest := strings.Replace(validManifest, "https://docs.newrelic.com/docs/apis/0123456789abcdef0123456789abcdef01234567", "https://docs.newrelic.com/docs/apis/", 1)
+	if _, err := ParseManifest([]byte(manifest)); err == nil {
+		t.Fatal("ParseManifest accepted source URL without docs commit")
+	}
+}
+
+func TestParseManifestRejectsSymlinkArtifact(t *testing.T) {
+	manifest := strings.Replace(validManifest, `"operations.json"`, `"../operations.json"`, 1)
+	if _, err := ParseManifest([]byte(manifest)); err == nil {
+		t.Fatal("ParseManifest accepted traversing artifact path")
 	}
 }
 

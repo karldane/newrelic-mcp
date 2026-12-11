@@ -80,6 +80,9 @@ func (m Manifest) Validate() error {
 		if err := requireURL("source_urls", source); err != nil {
 			return err
 		}
+		if !strings.Contains(strings.ToLower(source), strings.ToLower(m.DocsCommit)) {
+			return errors.New("manifest: every source URL must contain docs_commit")
+		}
 	}
 	if len(m.Artifacts) == 0 {
 		return errors.New("manifest: artifacts must contain at least one artifact")
@@ -89,9 +92,39 @@ func (m Manifest) Validate() error {
 			return err
 		}
 	}
+	schemaFields := []bool{m.SchemaEndpoint != "", m.Region != "", !m.CapturedAt.IsZero()}
+	schemaCount := 0
+	for _, present := range schemaFields {
+		if present {
+			schemaCount++
+		}
+	}
+	if schemaCount != 0 && schemaCount != 3 {
+		return errors.New("manifest: schema_endpoint, region, and captured_at must be recorded together")
+	}
+	if m.Region != "" && m.Region != "us" && m.Region != "eu" && m.Region != "jp" {
+		return errors.New("manifest: region must be us, eu, or jp")
+	}
 	if m.SchemaEndpoint != "" {
 		if err := requireURL("schema_endpoint", m.SchemaEndpoint); err != nil {
 			return err
+		}
+		foundSchema := false
+		for _, artifact := range m.Artifacts {
+			if artifact.Path == "schema/introspection.json" {
+				foundSchema = true
+				break
+			}
+		}
+		if !foundSchema {
+			return errors.New("manifest: schema-inclusive baseline requires schema/introspection.json")
+		}
+	}
+	if m.SchemaEndpoint == "" {
+		for _, artifact := range m.Artifacts {
+			if artifact.Path == "schema/introspection.json" {
+				return errors.New("manifest: schema artifact requires schema capture metadata")
+			}
 		}
 	}
 	return nil
@@ -105,6 +138,9 @@ func VerifyChecksums(manifest Manifest, root string) error {
 		relative := filepath.Clean(filepath.FromSlash(artifact.Path))
 		if relative == "." || filepath.IsAbs(relative) || relative == ".." || strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
 			return fmt.Errorf("artifact %q is outside manifest root", artifact.Path)
+		}
+		if err := rejectSymlinkPath(root, filepath.Join(root, relative)); err != nil {
+			return err
 		}
 		file, err := os.Open(filepath.Join(root, relative))
 		if err != nil {
@@ -127,9 +163,26 @@ func VerifyChecksums(manifest Manifest, root string) error {
 	return nil
 }
 
+func rejectSymlinkPath(root, target string) error {
+	rel, err := filepath.Rel(root, target)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+		return errors.New("artifact path escapes manifest root")
+	}
+	current := root
+	for _, part := range strings.Split(rel, string(filepath.Separator)) {
+		current = filepath.Join(current, part)
+		info, err := os.Lstat(current)
+		if err == nil && info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("artifact path contains symlink: %s", current)
+		}
+	}
+	return nil
+}
+
 func validateArtifact(artifact Artifact) error {
-	path := filepath.Clean(filepath.FromSlash(artifact.Path))
-	if artifact.Path == "" || path == "." || filepath.IsAbs(path) || path == ".." || strings.HasPrefix(path, ".."+string(filepath.Separator)) {
+	path := filepath.FromSlash(artifact.Path)
+	parts := strings.FieldsFunc(filepath.ToSlash(path), func(r rune) bool { return r == '/' })
+	if artifact.Path == "" || filepath.IsAbs(path) || len(parts) == 0 || containsDotDot(parts) {
 		return fmt.Errorf("manifest: artifact path %q must be relative", artifact.Path)
 	}
 	if len(artifact.SHA256) != 64 || !isHex(artifact.SHA256) {
@@ -138,9 +191,18 @@ func validateArtifact(artifact Artifact) error {
 	return nil
 }
 
+func containsDotDot(parts []string) bool {
+	for _, part := range parts {
+		if part == ".." {
+			return true
+		}
+	}
+	return false
+}
+
 func requireURL(field, value string) error {
 	u, err := url.ParseRequestURI(value)
-	if err != nil || u.Scheme == "" || u.Host == "" {
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
 		return fmt.Errorf("manifest: %s must be an absolute URL", field)
 	}
 	return nil

@@ -9,9 +9,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 
@@ -60,6 +63,14 @@ func endpointForRegion(region, override string) (string, error) {
 		return "", fmt.Errorf("unsupported NEWRELIC_REGION %q (want us, eu, or jp)", region)
 	}
 	if override != "" {
+		u, err := url.Parse(override)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.Hostname() == "" {
+			return "", errors.New("NEWRELIC_ENDPOINT must be an HTTP(S) loopback URL without credentials or query data")
+		}
+		ip := net.ParseIP(u.Hostname())
+		if u.Hostname() != "localhost" && (ip == nil || !ip.IsLoopback()) {
+			return "", errors.New("NEWRELIC_ENDPOINT must target localhost or loopback")
+		}
 		return override, nil
 	}
 	return endpoint, nil
@@ -117,10 +128,19 @@ func captureSchema(ctx context.Context, options captureOptions) ([]byte, error) 
 	if len(response.Data) == 0 || string(response.Data) == "null" {
 		return nil, errors.New("schema response did not contain data")
 	}
+	var envelope struct {
+		Data struct {
+			Schema json.RawMessage `json:"__schema"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(responseBody, &envelope); err != nil || len(envelope.Data.Schema) == 0 || string(envelope.Data.Schema) == "null" || string(envelope.Data.Schema) == "{}" {
+		return nil, errors.New("schema response did not contain a non-null data.__schema object")
+	}
 	var value any
 	if err := json.Unmarshal(responseBody, &value); err != nil {
 		return nil, redactError(err, options.APIKey)
 	}
+	canonicalizeIntrospection(value)
 	var normalized bytes.Buffer
 	encoder := json.NewEncoder(&normalized)
 	encoder.SetIndent("", "  ")
@@ -129,6 +149,41 @@ func captureSchema(ctx context.Context, options captureOptions) ([]byte, error) 
 	}
 	return normalized.Bytes(), nil
 }
+
+func canonicalizeIntrospection(value any) {
+	root, ok := value.(map[string]any)
+	if !ok {
+		return
+	}
+	data, ok := root["data"].(map[string]any)
+	if !ok {
+		return
+	}
+	schema, ok := data["__schema"].(map[string]any)
+	if !ok {
+		return
+	}
+	var visit func(any)
+	visit = func(node any) {
+		obj, ok := node.(map[string]any)
+		if !ok {
+			return
+		}
+		for key, child := range obj {
+			if list, ok := child.([]any); ok {
+				for _, item := range list {
+					visit(item)
+				}
+				sort.SliceStable(list, func(i, j int) bool { return canonicalKey(list[i]) < canonicalKey(list[j]) })
+			} else {
+				visit(child)
+			}
+			_ = key
+		}
+	}
+	visit(schema)
+}
+func canonicalKey(v any) string { b, _ := json.Marshal(v); return string(b) }
 
 func redactError(err error, secret string) error {
 	return fmt.Errorf("%s", redactErrorString(err.Error(), secret))
@@ -151,11 +206,11 @@ func runCapture(ctx context.Context, options captureOptions, manifestPath, regio
 	}
 	root := filepath.Dir(manifestPath)
 	artifactPath := filepath.Join(root, "schema", "introspection.json")
+	if err := rejectSymlinkComponents(root, filepath.Join(root, "schema")); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(artifactPath), 0755); err != nil {
 		return fmt.Errorf("create schema directory: %w", err)
-	}
-	if err := os.WriteFile(artifactPath, data, 0600); err != nil {
-		return fmt.Errorf("write schema: %w", err)
 	}
 	hash := sha256.Sum256(data)
 	relative := "schema/introspection.json"
@@ -178,8 +233,53 @@ func runCapture(ctx context.Context, options captureOptions, manifestPath, regio
 		return fmt.Errorf("encode manifest: %w", err)
 	}
 	encoded = append(encoded, '\n')
-	if err := os.WriteFile(manifestPath, encoded, 0600); err != nil {
-		return fmt.Errorf("write manifest: %w", err)
+	manifestTemp, err := os.CreateTemp(filepath.Dir(manifestPath), ".manifest-*.tmp")
+	if err != nil {
+		return fmt.Errorf("stage manifest: %w", err)
+	}
+	manifestTempPath := manifestTemp.Name()
+	defer os.Remove(manifestTempPath)
+	if _, err := manifestTemp.Write(encoded); err != nil {
+		manifestTemp.Close()
+		return fmt.Errorf("stage manifest: %w", err)
+	}
+	if err := manifestTemp.Close(); err != nil {
+		return fmt.Errorf("stage manifest: %w", err)
+	}
+	schemaTemp, err := os.CreateTemp(filepath.Dir(artifactPath), ".schema-*.tmp")
+	if err != nil {
+		return fmt.Errorf("stage schema: %w", err)
+	}
+	schemaTempPath := schemaTemp.Name()
+	defer os.Remove(schemaTempPath)
+	if _, err := schemaTemp.Write(data); err != nil {
+		schemaTemp.Close()
+		return fmt.Errorf("stage schema: %w", err)
+	}
+	if err := schemaTemp.Close(); err != nil {
+		return fmt.Errorf("stage schema: %w", err)
+	}
+	if err := os.Rename(schemaTempPath, artifactPath); err != nil {
+		return fmt.Errorf("replace schema: %w", err)
+	}
+	if err := os.Rename(manifestTempPath, manifestPath); err != nil {
+		return fmt.Errorf("replace manifest: %w", err)
+	}
+	return nil
+}
+
+func rejectSymlinkComponents(base, target string) error {
+	rel, err := filepath.Rel(base, target)
+	if err != nil || strings.HasPrefix(rel, "..") {
+		return errors.New("capture path escapes manifest directory")
+	}
+	current := base
+	for _, part := range strings.Split(rel, string(filepath.Separator)) {
+		current = filepath.Join(current, part)
+		info, err := os.Lstat(current)
+		if err == nil && info.Mode()&os.ModeSymlink != 0 {
+			return fmt.Errorf("capture path contains symlink: %s", current)
+		}
 	}
 	return nil
 }
@@ -189,21 +289,51 @@ func main() {
 		fmt.Fprintln(os.Stderr, "usage: newrelic-api-baseline capture-schema")
 		os.Exit(2)
 	}
+	manifestPath := os.Getenv("NEWRELIC_MANIFEST")
+	if manifestPath == "" {
+		manifestPath = "docs/newrelic-api/newrelic-api-2026-12-11/manifest.json"
+	}
+	if err := validateCLIPath(manifestPath); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
+	manifest, err := apibaseline.LoadManifest(manifestPath)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
 	region := strings.ToLower(strings.TrimSpace(os.Getenv("NEWRELIC_REGION")))
 	if region == "" {
-		region = "us"
+		region = manifest.Region
+	}
+	if region == "" {
+		fmt.Fprintln(os.Stderr, "NEWRELIC_REGION is required when manifest has no region")
+		os.Exit(2)
 	}
 	endpoint, err := endpointForRegion(region, os.Getenv("NEWRELIC_ENDPOINT"))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, redactErrorString(err.Error(), os.Getenv("NEWRELIC_API_KEY")))
 		os.Exit(2)
 	}
-	manifestPath := os.Getenv("NEWRELIC_MANIFEST")
-	if manifestPath == "" {
-		manifestPath = "docs/newrelic-api/newrelic-api-2026-12-11/manifest.json"
-	}
-	if err := runCapture(context.Background(), captureOptions{APIKey: os.Getenv("NEWRELIC_API_KEY"), Endpoint: endpoint}, manifestPath, region, time.Now()); err != nil {
+	client := &http.Client{Timeout: 30 * time.Second}
+	if err := runCapture(context.Background(), captureOptions{APIKey: os.Getenv("NEWRELIC_API_KEY"), Endpoint: endpoint, Client: client}, manifestPath, region, time.Now()); err != nil {
 		fmt.Fprintln(os.Stderr, redactErrorString(err.Error(), os.Getenv("NEWRELIC_API_KEY")))
 		os.Exit(1)
 	}
+}
+
+func validateCLIPath(path string) error {
+	cwd, err := os.Getwd()
+	if err != nil {
+		return err
+	}
+	absolute, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	rel, err := filepath.Rel(cwd, absolute)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) || filepath.IsAbs(rel) {
+		return errors.New("NEWRELIC_MANIFEST must be beneath the current repository directory")
+	}
+	return rejectSymlinkComponents(cwd, filepath.Dir(absolute))
 }

@@ -39,6 +39,15 @@ DOCS_COMMIT="$commit" BASELINE_ID=fixture OUTPUT_DIR="$second" SOURCE_BASE_URL="
   BASELINE_FILES="src/content/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.mdx" \
   RETRIEVED_AT=2026-12-11T00:00:00Z "$script" >/dev/null
 cmp "$manifest" "$second/fixture/manifest.json"
+
+if DOCS_COMMIT="$commit" BASELINE_ID=unsafe BASELINE_FILES='../escape.mdx' OUTPUT_DIR="$output" SOURCE_BASE_URL="$fixture" "$script" >/dev/null 2>&1; then
+  echo "path traversal in BASELINE_FILES was accepted" >&2
+  exit 1
+fi
+if DOCS_COMMIT="$commit" BASELINE_ID=unsafe-absolute BASELINE_FILES='/tmp/escape.mdx' OUTPUT_DIR="$output" SOURCE_BASE_URL="$fixture" "$script" >/dev/null 2>&1; then
+  echo "absolute BASELINE_FILES path was accepted" >&2
+  exit 1
+fi
 cmp "$artifact" "$second/fixture/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md"
 
 echo "newrelic-api-baseline_test.sh: PASS"
