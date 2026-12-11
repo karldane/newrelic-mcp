@@ -70,6 +70,13 @@
     {
       "path": "docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md",
       "sha256": "1fe59ea6bf2a36f109abe474e170ac95c036d62f3f08dcd8c0dde56e88c9e4bd"
+    },
+    {
+      "path": "schema/introspection.json",
+      "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec"
     }
-  ]
+  ],
+  "schema_endpoint": "https://api.eu.newrelic.com/graphql",
+  "region": "eu",
+  "captured_at": "2026-12-11T14:51:50.527210017Z"
 }
