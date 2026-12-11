@@ -343,6 +343,8 @@ func newServerWithClient(client *Client, writeEnabled bool) *Server {
 
 func (s *Server) registerTools() {
 	s.RegisterTool(&NRQLQueryTool{client: s.client})
+	s.RegisterTool(&NRQLAsyncQueryTool{client: s.client})
+	s.RegisterTool(&NRQLQueryProgressTool{client: s.client})
 	s.RegisterTool(&ListAlertsTool{client: s.client})
 	s.RegisterTool(&GetAPMMetricsTool{client: s.client})
 	s.RegisterTool(&SearchLogsTool{client: s.client})

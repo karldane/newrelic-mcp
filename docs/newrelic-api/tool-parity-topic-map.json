@@ -2,19 +2,38 @@
   "baseline_id": "newrelic-api-2026-12-11",
   "description": "Reviewed category-to-artifact map for the pinned official New Relic documentation baseline.",
   "categories": {
-    "alerting": ["docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md"],
-    "dashboards": ["docs/apis/nerdgraph/examples/nerdgraph-dashboards.md"],
-    "entities": ["docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.md"],
-    "notifications": ["docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md"],
-    "querying": ["docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md"],
-    "service-levels": ["docs/apis/nerdgraph/examples/nerdgraph-slm.md"],
+    "alerting": [
+      "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md"
+    ],
+    "dashboards": [
+      "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md"
+    ],
+    "entities": [
+      "docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.md"
+    ],
+    "notifications": [
+      "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md"
+    ],
+    "querying": [
+      "docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md",
+      "docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md"
+    ],
+    "service-levels": [
+      "docs/apis/nerdgraph/examples/nerdgraph-slm.md"
+    ],
     "synthetics": [
       "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
       "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
       "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md"
     ],
-    "tags": ["docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md"],
-    "workflows": ["docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md"],
-    "workloads": ["docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md"]
+    "tags": [
+      "docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md"
+    ],
+    "workflows": [
+      "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md"
+    ],
+    "workloads": [
+      "docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md"
+    ]
   }
 }

@@ -26,7 +26,7 @@ python3 - "$json1" <<'PY'
 import json, sys
 
 data = json.load(open(sys.argv[1], encoding="utf-8"))
-assert data["registeredCount"] == 54, data["registeredCount"]
+assert data["registeredCount"] == 56, data["registeredCount"]
 entries = data["entries"]
 assert len({entry["name"] for entry in entries}) == len(entries)
 assert all(set(("name", "status", "category", "registered", "schemaEvidence", "documentation", "parameters", "safety", "notes")) <= set(entry) for entry in entries)

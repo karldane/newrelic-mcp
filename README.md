@@ -58,6 +58,8 @@ Internal query helpers determine the response-scope:
 | Tool | Description | GraphQL Operation | Risk | Impact |
 |------|-------------|-------------------|------|--------|
 | `nrql_query` | Execute arbitrary NRQL queries | `actor.account.nrql` | Med | Read |
+| `nrql_async_query` | Execute an asynchronous NRQL query | `actor.account.nrql` (async) | Low | Read |
+| `nrql_query_progress` | Retrieve asynchronous NRQL query progress/results | `actor.account.nrqlQueryProgress` | Low | Read |
 
 ### APM & Applications
 

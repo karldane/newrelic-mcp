@@ -678,6 +678,13 @@
       "documentation": [
         {
           "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md",
+          "sha256": "3c1311420ba2bd807a2cd98ba184966d585c7bac848ef56eba297307a640ffbb",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.mdx"
+        },
+        {
+          "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md",
           "sha256": "753df898c9d415912d1a1bc147a2e7818bcf2f246fa8fd5e819bd1dfc49c48ee",
           "source": "pinned official New Relic docs",
@@ -1178,7 +1185,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 571,
+          "line": 573,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -1603,7 +1610,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 481,
+          "line": 483,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -2087,8 +2094,48 @@
       "status": "documented-but-missing"
     },
     {
+      "category": "other",
+      "documentation": [],
+      "name": "nrql_async_query",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
+          "kind": "implementation-source",
+          "line": 81,
+          "source": "newrelic/async_nrql_tools.go"
+        }
+      ],
+      "status": "partial"
+    },
+    {
       "category": "querying",
       "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md",
+          "sha256": "3c1311420ba2bd807a2cd98ba184966d585c7bac848ef56eba297307a640ffbb",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.mdx"
+        },
         {
           "baseline": "newrelic-api-2026-12-11",
           "path": "docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md",
@@ -2121,11 +2168,44 @@
         },
         {
           "kind": "implementation-source",
-          "line": 423,
+          "line": 425,
           "source": "newrelic/newrelic.go"
         }
       ],
       "status": "implemented"
+    },
+    {
+      "category": "other",
+      "documentation": [],
+      "name": "nrql_query_progress",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
+          "kind": "implementation-source",
+          "line": 120,
+          "source": "newrelic/async_nrql_tools.go"
+        }
+      ],
+      "status": "partial"
     },
     {
       "category": "traces",
@@ -2320,7 +2400,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 640,
+          "line": 642,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -2641,7 +2721,7 @@
     "Tool implementation changes"
   ],
   "region": "eu",
-  "registeredCount": 54,
+  "registeredCount": 56,
   "registeredTools": [
     "acknowledge_alert_violation",
     "add_dashboard_widget",
@@ -2686,7 +2766,9 @@
     "list_synthetic_monitors",
     "list_workflows",
     "list_workloads",
+    "nrql_async_query",
     "nrql_query",
+    "nrql_query_progress",
     "query_traces",
     "remove_entity_tags",
     "replace_entity_tags",

@@ -1,0 +1,185 @@
+package newrelic
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func asyncNRQLServer(t *testing.T, response map[string]interface{}, requests *int) *Server {
+	t.Helper()
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		*requests++
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(response)
+	}))
+	t.Cleanup(api.Close)
+	return NewServerWithEndpoint("test-key", api.URL)
+}
+
+func asyncResponse(nrql map[string]interface{}) map[string]interface{} {
+	return map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"account": map[string]interface{}{"nrql": nrql}}}}
+}
+
+func TestNRQLAsyncQueryReturnsCompleteResults(t *testing.T) {
+	requests := 0
+	server := asyncNRQLServer(t, asyncResponse(map[string]interface{}{"results": []map[string]interface{}{{"count": 42}}}), &requests)
+	result, err := server.ExecuteTool(context.Background(), "nrql_async_query", map[string]interface{}{"account_id": "123", "query": "SELECT \"x\" FROM Transaction"})
+	if err != nil {
+		t.Fatalf("async query failed: %v", err)
+	}
+	if !strings.Contains(result.RawText, "42") {
+		t.Fatalf("result does not contain complete row: %s", result.RawText)
+	}
+	if requests != 1 {
+		t.Fatalf("got %d requests, want 1", requests)
+	}
+}
+
+func TestNRQLAsyncQueryReturnsPendingProgress(t *testing.T) {
+	requests := 0
+	server := asyncNRQLServer(t, asyncResponse(map[string]interface{}{"queryProgress": map[string]interface{}{"queryId": "q-1", "completed": false, "retryAfter": 2.0}}), &requests)
+	result, err := server.ExecuteTool(context.Background(), "nrql_async_query", map[string]interface{}{"account_id": "123", "query": "SELECT count(*) FROM Transaction"})
+	if err != nil {
+		t.Fatalf("async query failed: %v", err)
+	}
+	if !strings.Contains(result.RawText, "q-1") || !strings.Contains(result.RawText, "completed: false") {
+		t.Fatalf("missing progress metadata: %s", result.RawText)
+	}
+}
+
+func TestNRQLAsyncQueryHandlesEmptyAndNullContainers(t *testing.T) {
+	for name, nrql := range map[string]map[string]interface{}{
+		"empty": {},
+		"null":  {"results": nil, "queryProgress": nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			requests := 0
+			server := asyncNRQLServer(t, asyncResponse(nrql), &requests)
+			result, err := server.ExecuteTool(context.Background(), "nrql_async_query", map[string]interface{}{"account_id": "123", "query": "SELECT count(*) FROM Transaction"})
+			if err != nil {
+				t.Fatalf("async query failed: %v", err)
+			}
+			if result.RawText != "No results found" {
+				t.Fatalf("got %q, want empty result message", result.RawText)
+			}
+		})
+	}
+}
+
+func TestNRQLAsyncQueryRejectsMissingQueryBeforeNetwork(t *testing.T) {
+	requests := 0
+	server := asyncNRQLServer(t, asyncResponse(map[string]interface{}{}), &requests)
+	_, err := server.ExecuteTool(context.Background(), "nrql_async_query", map[string]interface{}{"account_id": "123"})
+	if err == nil || !strings.Contains(err.Error(), "query") {
+		t.Fatalf("got error %v, want missing query", err)
+	}
+	if requests != 0 {
+		t.Fatalf("made %d requests for invalid input", requests)
+	}
+}
+
+func TestNRQLQueryProgressRejectsMissingQueryIDBeforeNetwork(t *testing.T) {
+	requests := 0
+	server := asyncNRQLServer(t, asyncResponse(map[string]interface{}{}), &requests)
+	_, err := server.ExecuteTool(context.Background(), "nrql_query_progress", map[string]interface{}{"account_id": "123"})
+	if err == nil || !strings.Contains(err.Error(), "query_id") {
+		t.Fatalf("got error %v, want missing query_id", err)
+	}
+	if requests != 0 {
+		t.Fatalf("made %d requests for invalid input", requests)
+	}
+}
+
+func TestNRQLQueryProgressReturnsResults(t *testing.T) {
+	requests := 0
+	response := map[string]interface{}{
+		"data": map[string]interface{}{
+			"actor": map[string]interface{}{
+				"account": map[string]interface{}{
+					"nrqlQueryProgress": map[string]interface{}{
+						"results":       []map[string]interface{}{{"count": 7}},
+						"queryProgress": map[string]interface{}{"queryId": "q-2", "completed": true},
+					},
+				},
+			},
+		},
+	}
+	server := asyncNRQLServer(t, response, &requests)
+	result, err := server.ExecuteTool(context.Background(), "nrql_query_progress", map[string]interface{}{"account_id": "123", "query_id": "q-2"})
+	if err != nil {
+		t.Fatalf("progress query failed: %v", err)
+	}
+	if !strings.Contains(result.RawText, "7") {
+		t.Fatalf("result does not contain row: %s", result.RawText)
+	}
+}
+
+func TestNRQLAsyncQueryAutoDetectsAccountAndEscapesQuery(t *testing.T) {
+	requests := 0
+	response := map[string]interface{}{
+		"data": map[string]interface{}{
+			"actor": map[string]interface{}{
+				"accounts": []map[string]interface{}{{"id": 456}},
+				"account":  map[string]interface{}{"nrql": map[string]interface{}{"results": []map[string]interface{}{{"ok": true}}}},
+			},
+		},
+	}
+	server := asyncNRQLServer(t, response, &requests)
+	result, err := server.ExecuteTool(context.Background(), "nrql_async_query", map[string]interface{}{"query": `SELECT 'quoted' FROM Transaction`})
+	if err != nil {
+		t.Fatalf("auto-detected query failed: %v", err)
+	}
+	if !strings.Contains(result.RawText, "true") {
+		t.Fatalf("unexpected result: %s", result.RawText)
+	}
+	if requests != 2 {
+		t.Fatalf("got %d requests, want account detection plus query", requests)
+	}
+}
+
+func TestNRQLAsyncQueryAccountDetectionFailure(t *testing.T) {
+	requests := 0
+	server := asyncNRQLServer(t, map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"accounts": []interface{}{}}}}, &requests)
+	_, err := server.ExecuteTool(context.Background(), "nrql_async_query", map[string]interface{}{"query": "SELECT 1"})
+	if err == nil || !strings.Contains(err.Error(), "no accounts found") {
+		t.Fatalf("got error %v, want account detection failure", err)
+	}
+	if requests != 1 {
+		t.Fatalf("got %d requests, want only account detection", requests)
+	}
+}
+
+func TestNRQLAsyncQueryEscapesGraphQLQueryString(t *testing.T) {
+	var graphql string
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body map[string]interface{}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			t.Fatalf("decode request: %v", err)
+		}
+		graphql, _ = body["query"].(string)
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(asyncResponse(map[string]interface{}{"results": []map[string]interface{}{{"ok": true}}}))
+	}))
+	defer api.Close()
+	server := NewServerWithEndpoint("test-key", api.URL)
+	_, err := server.ExecuteTool(context.Background(), "nrql_async_query", map[string]interface{}{"account_id": "123", "query": `SELECT "x", 'y' FROM Transaction`})
+	if err != nil {
+		t.Fatalf("escaped query failed: %v", err)
+	}
+	if !strings.Contains(graphql, `SELECT \"x\", 'y' FROM Transaction`) {
+		t.Fatalf("GraphQL query did not preserve query string: %s", graphql)
+	}
+}
+
+func TestNRQLAsyncQueryPropagatesGraphQLErrors(t *testing.T) {
+	requests := 0
+	server := asyncNRQLServer(t, map[string]interface{}{"errors": []map[string]interface{}{{"message": "bad async query"}}}, &requests)
+	_, err := server.ExecuteTool(context.Background(), "nrql_async_query", map[string]interface{}{"account_id": "123", "query": "SELECT count(*) FROM Transaction"})
+	if err == nil || !strings.Contains(err.Error(), "bad async query") {
+		t.Fatalf("got error %v, want GraphQL error", err)
+	}
+}
