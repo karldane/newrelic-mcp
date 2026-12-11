@@ -80,3 +80,32 @@ Recorded in the implementation commit produced for this task.
 - The shared helper correction affects other read-only and mutation callers by
   making partial-data GraphQL responses fail consistently; this is the
   intended safety behavior and existing full tests remain green.
+
+## Round 1 review fix
+
+The review identified that the original fixture matrix did not exercise
+account auto-detection failure through each selected tool; it only supplied
+`account_id` in tool tests and covered the helper separately. This fix adds
+one direct httptest per selected tool:
+
+- `TestListSyntheticMonitorsToolAccountDetectionFailure`
+- `TestGetSyntheticMonitorToolAccountDetectionFailure`
+- `TestGetAlertPolicyToolAccountDetectionFailure`
+- `TestListWorkflowsToolAccountDetectionFailure`
+- `TestGetWorkflowToolAccountDetectionFailure`
+- `TestListNotificationChannelsToolAccountDetectionFailure`
+
+Each omits `account_id`, returns `actor.accounts: []`, and asserts the
+handler-level `failed to get account ID` error. No production code, deferred
+tool, mutation, registration, inventory, or EU artifact was modified.
+
+### Round 1 verification
+
+- Focused six-test command — passed
+- `go test ./...` — passed
+- `go test ./... -cover` — passed; `newrelic` package coverage: **75.7%**
+- `go vet ./...` — passed
+- `gofmt` — run on the four changed test files
+- `git diff --check` — passed
+
+Round 1 fix commit is recorded after this report update.

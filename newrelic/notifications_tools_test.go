@@ -35,6 +35,22 @@ func TestListNotificationChannelsToolEmptyResponse(t *testing.T) {
 	}
 }
 
+func TestListNotificationChannelsToolAccountDetectionFailure(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+			"actor": map[string]interface{}{"accounts": []interface{}{}},
+		}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "list_notification_channels", nil)
+	if err == nil || !contains(err.Error(), "failed to get account ID") {
+		t.Fatalf("expected account detection failure, got %v", err)
+	}
+}
+
 func TestListNotificationChannelsTool(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		response := map[string]interface{}{

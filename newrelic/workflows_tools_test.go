@@ -82,6 +82,22 @@ func TestListWorkflowsToolNoResults(t *testing.T) {
 	}
 }
 
+func TestListWorkflowsToolAccountDetectionFailure(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+			"actor": map[string]interface{}{"accounts": []interface{}{}},
+		}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "list_workflows", nil)
+	if err == nil || !contains(err.Error(), "failed to get account ID") {
+		t.Fatalf("expected account detection failure, got %v", err)
+	}
+}
+
 func TestGetWorkflowTool(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		response := map[string]interface{}{
@@ -189,6 +205,22 @@ func TestGetWorkflowToolMissingID(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("Expected error for missing workflow_id")
+	}
+}
+
+func TestGetWorkflowToolAccountDetectionFailure(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+			"actor": map[string]interface{}{"accounts": []interface{}{}},
+		}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "get_workflow", map[string]interface{}{"workflow_id": "w1"})
+	if err == nil || !contains(err.Error(), "failed to get account ID") {
+		t.Fatalf("expected account detection failure, got %v", err)
 	}
 }
 

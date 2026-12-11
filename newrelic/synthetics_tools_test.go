@@ -91,6 +91,22 @@ func TestListSyntheticMonitorsToolNoResults(t *testing.T) {
 	}
 }
 
+func TestListSyntheticMonitorsToolAccountDetectionFailure(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+			"actor": map[string]interface{}{"accounts": []interface{}{}},
+		}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "list_synthetic_monitors", nil)
+	if err == nil || !contains(err.Error(), "failed to get account ID") {
+		t.Fatalf("expected account detection failure, got %v", err)
+	}
+}
+
 func TestGetSyntheticMonitorTool(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		response := map[string]interface{}{
@@ -165,6 +181,22 @@ func TestGetSyntheticMonitorToolMissingGUID(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("Expected error for missing monitor_guid")
+	}
+}
+
+func TestGetSyntheticMonitorToolAccountDetectionFailure(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+			"actor": map[string]interface{}{"accounts": []interface{}{}},
+		}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "get_synthetic_monitor", map[string]interface{}{"monitor_guid": "g1"})
+	if err == nil || !contains(err.Error(), "failed to get account ID") {
+		t.Fatalf("expected account detection failure, got %v", err)
 	}
 }
 
