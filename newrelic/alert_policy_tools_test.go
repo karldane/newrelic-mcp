@@ -447,6 +447,41 @@ func TestListNRQLAlertConditionsToolMissingPolicyID(t *testing.T) {
 	}
 }
 
+func TestListNRQLAlertConditionsToolDoesNotRequestCritical(t *testing.T) {
+	var query string
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request map[string]string
+		json.NewDecoder(r.Body).Decode(&request)
+		query = request["query"]
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+			"actor": map[string]interface{}{"account": map[string]interface{}{"alerts": map[string]interface{}{
+				"nrqlConditionsSearch": map[string]interface{}{"nrqlConditions": []interface{}{}},
+			}}},
+		}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "list_nrql_alert_conditions", map[string]interface{}{
+		"policy_id": "123", "account_id": "456",
+	})
+	if err != nil {
+		t.Fatalf("list_nrql_alert_conditions failed: %v", err)
+	}
+	if contains(query, "critical") {
+		t.Fatalf("schema-invalid critical selection remains in query: %s", query)
+	}
+}
+
+func TestListNRQLAlertConditionsOutputSchemaOmitsCritical(t *testing.T) {
+	properties := (&ListNRQLAlertConditionsTool{}).OutputSchema().Properties
+	condition := properties["nrqlConditions"].(map[string]interface{})["items"].(map[string]interface{})
+	if _, ok := condition["properties"].(map[string]interface{})["critical"]; ok {
+		t.Fatal("output schema still advertises unsupported critical field")
+	}
+}
+
 func TestRealCreateAlertConditionWriteEnabled(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

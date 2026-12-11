@@ -394,7 +394,6 @@ func (t *ListNRQLAlertConditionsTool) Handle(ctx framework.CallContext, args map
 				name
 				enabled
 				nrql { query }
-				critical { thresholdDuration duration }
 			  }
 			}
 		  }
@@ -466,20 +465,6 @@ func (t *ListNRQLAlertConditionsTool) OutputSchema() *mcp.ToolOutputSchema {
 								"query": map[string]interface{}{
 									"type":        "string",
 									"description": "NRQL query string",
-								},
-							},
-						},
-						"critical": map[string]interface{}{
-							"type":        "object",
-							"description": "Critical threshold settings",
-							"properties": map[string]interface{}{
-								"thresholdDuration": map[string]interface{}{
-									"type":        "number",
-									"description": "Threshold duration in seconds",
-								},
-								"duration": map[string]interface{}{
-									"type":        "number",
-									"description": "Duration value",
 								},
 							},
 						},

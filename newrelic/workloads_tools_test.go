@@ -15,10 +15,8 @@ func TestListWorkloadsTool(t *testing.T) {
 				"actor": map[string]interface{}{
 					"account": map[string]interface{}{
 						"workload": map[string]interface{}{
-							"workloads": []map[string]interface{}{
-								{"guid": "wl-1", "name": "Production Stack"},
-								{"guid": "wl-2", "name": "Staging Stack"},
-							},
+							"collection":  map[string]interface{}{"guid": "wl-1", "name": "Production Stack", "status": map[string]interface{}{"value": "HEALTHY", "summary": "Operational"}},
+							"collections": []map[string]interface{}{{"guid": "wl-2", "name": "Staging Stack"}},
 						},
 					},
 				},
@@ -50,7 +48,7 @@ func TestListWorkloadsToolNoResults(t *testing.T) {
 				"actor": map[string]interface{}{
 					"account": map[string]interface{}{
 						"workload": map[string]interface{}{
-							"workloads": []interface{}{},
+							"collections": []interface{}{},
 						},
 					},
 				},
@@ -71,6 +69,45 @@ func TestListWorkloadsToolNoResults(t *testing.T) {
 	}
 	if !contains(result.RawText, "No workloads found") {
 		t.Errorf("Expected 'No workloads found', got: %s", result.RawText)
+	}
+}
+
+func TestListWorkloadsToolUsesSchemaBackedCollections(t *testing.T) {
+	var query string
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request map[string]string
+		json.NewDecoder(r.Body).Decode(&request)
+		query = request["query"]
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+			"actor": map[string]interface{}{"account": map[string]interface{}{"workload": map[string]interface{}{
+				"collection":  map[string]interface{}{"guid": "wl-1", "name": "Production Stack", "status": map[string]interface{}{"value": "HEALTHY", "summary": "All systems operational"}},
+				"collections": []interface{}{map[string]interface{}{"guid": "wl-2", "name": "Staging Stack"}},
+			}}},
+		}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	result, err := server.ExecuteTool(context.Background(), "list_workloads", map[string]interface{}{"account_id": "12345"})
+	if err != nil {
+		t.Fatalf("list_workloads failed: %v", err)
+	}
+	if !contains(result.RawText, "Production Stack") || !contains(result.RawText, "HEALTHY") {
+		t.Fatalf("expected schema-backed collection fields, got: %s", result.RawText)
+	}
+	if contains(query, "workloads") || !contains(query, "collection") || !contains(query, "collections") {
+		t.Fatalf("query does not use schema-backed collection fields: %s", query)
+	}
+}
+
+func TestListWorkloadsOutputSchemaUsesCollections(t *testing.T) {
+	properties := (&ListWorkloadsTool{}).OutputSchema().Properties
+	if _, ok := properties["workloads"]; ok {
+		t.Fatal("output schema still advertises unproven workloads field")
+	}
+	if _, ok := properties["collections"]; !ok {
+		t.Fatal("output schema does not advertise collections")
 	}
 }
 

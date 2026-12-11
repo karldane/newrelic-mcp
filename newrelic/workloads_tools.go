@@ -33,10 +33,17 @@ func (t *ListWorkloadsTool) Handle(ctx framework.CallContext, args map[string]in
 	  actor {
 		account(id: %s) {
 		  workload {
-			workloads {
+			collection {
 			  guid
 			  name
-			  workloadStatus
+			  status {
+				value
+				summary
+			  }
+			}
+			collections {
+			  guid
+			  name
 			}
 		  }
 		}
@@ -50,17 +57,12 @@ func (t *ListWorkloadsTool) Handle(ctx framework.CallContext, args map[string]in
 	if workload == nil {
 		return framework.TextResult("No workloads found"), nil
 	}
-	rawWorkloads, _ := workload["workloads"].([]interface{})
-	var items []map[string]interface{}
-	for _, w := range rawWorkloads {
-		if m, ok := w.(map[string]interface{}); ok {
-			items = append(items, m)
-		}
-	}
-	if len(items) == 0 {
+	collection, _ := workload["collection"].(map[string]interface{})
+	collections, _ := workload["collections"].([]interface{})
+	if collection == nil && len(collections) == 0 {
 		return framework.TextResult("No workloads found"), nil
 	}
-	return framework.TextResult(formatResults(items)), nil
+	return framework.TextResult(formatSingleResult(workload)), nil
 }
 func (t *ListWorkloadsTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(
@@ -74,24 +76,35 @@ func (t *ListWorkloadsTool) OutputSchema() *mcp.ToolOutputSchema {
 	return &mcp.ToolOutputSchema{
 		Type: "object",
 		Properties: map[string]interface{}{
-			"workloads": map[string]interface{}{
+			"collection": map[string]interface{}{
+				"type":        "object",
+				"description": "The account's workload collection",
+				"properties": map[string]interface{}{
+					"guid": map[string]interface{}{
+						"type":        "string",
+						"description": "Unique identifier for the workload",
+					},
+					"name": map[string]interface{}{
+						"type":        "string",
+						"description": "Name of the workload",
+					},
+					"status": map[string]interface{}{
+						"type": "object",
+						"properties": map[string]interface{}{
+							"value":   map[string]interface{}{"type": "string"},
+							"summary": map[string]interface{}{"type": "string"},
+						},
+					},
+				},
+			},
+			"collections": map[string]interface{}{
 				"type":        "array",
-				"description": "List of workloads in the account",
+				"description": "Workload collections without status",
 				"items": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
-						"guid": map[string]interface{}{
-							"type":        "string",
-							"description": "Unique identifier for the workload",
-						},
-						"name": map[string]interface{}{
-							"type":        "string",
-							"description": "Name of the workload",
-						},
-						"workloadStatus": map[string]interface{}{
-							"type":        "string",
-							"description": "Current status of the workload",
-						},
+						"guid": map[string]interface{}{"type": "string"},
+						"name": map[string]interface{}{"type": "string"},
 					},
 				},
 			},
