@@ -85,15 +85,17 @@ func graphQLError(result map[string]interface{}) string {
 	return strings.Join(msgs, "; ")
 }
 
-// rawGraphQuery sends a query and returns the "data" object directly.
-// Useful for mutations where the response field name varies.
+// rawGraphQuery sends a mutation and returns the "data" object directly.
+// A response containing both data and top-level GraphQL errors is rejected:
+// the server may have applied the mutation before reporting the error, so the
+// outcome is uncertain and callers must not retry automatically.
 func (c *Client) rawGraphQuery(ctx context.Context, gql string) (map[string]interface{}, error) {
 	result, err := c.Query(ctx, gql, nil)
 	if err != nil {
 		return nil, err
 	}
 	if errMsg := graphQLError(result); errMsg != "" {
-		return nil, fmt.Errorf("GraphQL error: %s", errMsg)
+		return nil, fmt.Errorf("GraphQL error: %s (mutation outcome is uncertain; do not retry automatically)", errMsg)
 	}
 	data, _ := result["data"].(map[string]interface{})
 	if data == nil {

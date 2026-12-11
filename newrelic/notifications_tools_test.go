@@ -227,11 +227,11 @@ func TestCreateSlackChannelWriteEnabled(t *testing.T) {
 	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
 	ctx := context.Background()
 	result, err := server.ExecuteTool(ctx, "create_slack_channel", map[string]interface{}{
-		"name":           "Slack Channel",
-		"destination_id": "dest-1",
+		"name":             "Slack Channel",
+		"destination_id":   "dest-1",
 		"slack_channel_id": "C12345",
-		"product":        "ALERTS",
-		"account_id":     "12345",
+		"product":          "ALERTS",
+		"account_id":       "12345",
 	})
 
 	if err != nil {
@@ -246,11 +246,11 @@ func TestCreateSlackChannelWriteDisabled(t *testing.T) {
 	server := NewServer("test-key")
 	ctx := context.Background()
 	_, err := server.ExecuteTool(ctx, "create_slack_channel", map[string]interface{}{
-		"name":           "Slack Channel",
-		"destination_id": "dest-1",
+		"name":             "Slack Channel",
+		"destination_id":   "dest-1",
 		"slack_channel_id": "C12345",
-		"product":        "ALERTS",
-		"account_id":     "12345",
+		"product":          "ALERTS",
+		"account_id":       "12345",
 	})
 	if err == nil {
 		t.Fatal("Expected error for write tool with writeEnabled=false")
@@ -395,6 +395,28 @@ func TestCreateSlackChannelAPIError(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("Expected error for API error response")
+	}
+}
+
+func TestCreateSlackChannelTopLevelGraphQLErrorHasUncertainOutcome(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"data": map[string]interface{}{
+				"aiNotificationsCreateChannel": map[string]interface{}{"channel": map[string]interface{}{"id": "chan-1"}},
+			},
+			"errors": []map[string]interface{}{{"message": "response transport failure after mutation"}},
+		})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	_, err := server.ExecuteTool(context.Background(), "create_slack_channel", map[string]interface{}{
+		"name": "Slack Channel", "destination_id": "dest-1", "slack_channel_id": "C12345",
+		"product": "ALERTS", "account_id": "12345",
+	})
+	if err == nil || !contains(err.Error(), "outcome is uncertain") || !contains(err.Error(), "do not retry") {
+		t.Fatalf("expected explicit uncertain mutation outcome, got %v", err)
 	}
 }
 

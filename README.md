@@ -10,7 +10,7 @@ A Go-native MCP (Model Context Protocol) server for the New Relic observability 
 - **Safety-first design**: every tool carries `EnforcerProfile` metadata (risk, impact, resource cost, PII flag, idempotency) for automated policy enforcement via MCP Bridge
 - **Write protection**: all mutation tools gated behind a `-write-enabled` flag; disabled by default
 - **Multi-region**: US, EU, and JP data center support (`NEWRELIC_REGION=us|eu|jp`)
-- **TDD-built**: 80%+ test coverage across all tools
+- **TDD-built**: current measured `newrelic` package coverage is 76.3%; the 80% project target remains pending.
 
 ## Registries
 
@@ -174,12 +174,22 @@ Internal query helpers determine the response-scope:
 
 | Tool | Description | GraphQL Operation | Risk | Impact |
 |------|-------------|-------------------|------|--------|
-| `list_workloads` | List all workloads for an account | `actor.account.workload.workloads` | Low | Read |
+| `list_workloads` | List all workloads for an account | `actor.account.workload.collection` / `collections` (schema-backed; legacy workload fields remain deprecated) | Low | Read |
 | `get_workload` | Get a workload by GUID | `actor.entity` (WorkloadEntity) | Low | Read |
 
 ## NerdGraph Reference
 
 All tools access the [New Relic NerdGraph API](https://docs.newrelic.com/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph/). The following NerdGraph query/mutation names are used:
+
+GraphQL mutations that return both partial data and top-level errors are treated as
+errors. Because the server may have applied the mutation before reporting the
+error, the outcome is uncertain; callers must inspect the account and must not
+blindly retry the operation.
+
+`list_synthetic_monitors` accepts `limit` for compatibility with the published
+tool contract, but the current NerdGraph query does not apply that value. It is
+currently a compatibility no-op; pagination/filter behavior requires a separately
+schema-backed contract and follow-up implementation.
 
 | GraphQL Operation | Documentation |
 |-------------------|---------------|

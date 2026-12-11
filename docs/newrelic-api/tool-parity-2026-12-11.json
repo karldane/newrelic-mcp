@@ -13,7 +13,7 @@
         }
       ],
       "name": "acknowledge_alert_violation",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "write",
@@ -30,7 +30,7 @@
           "source": "README.md"
         }
       ],
-      "status": "implemented"
+      "status": "partial"
     },
     {
       "category": "dashboards",
@@ -44,7 +44,7 @@
         }
       ],
       "name": "add_dashboard_widget",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "write",
@@ -53,6 +53,17 @@
           "kind": "exact-operation-name",
           "name": "dashboardUpdate",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "dashboardUpdate",
+          "path": "__schema.mutationType.fields[name=dashboardUpdate]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "DashboardUpdateResult",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -74,7 +85,7 @@
         }
       ],
       "name": "add_entity_tags",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "entity_guid",
         "tags` (key-value map)"
@@ -86,6 +97,17 @@
           "kind": "exact-operation-name",
           "name": "taggingAddTagsToEntity",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "taggingAddTagsToEntity",
+          "path": "__schema.mutationType.fields[name=taggingAddTagsToEntity]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "TaggingMutationResult",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -107,14 +129,14 @@
         }
       ],
       "name": "create_alert_condition",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "write",
       "schemaEvidence": [
         {
           "kind": "implementation-source",
-          "line": 501,
+          "line": 486,
           "source": "newrelic/alert_policy_tools.go"
         },
         {
@@ -124,7 +146,7 @@
           "source": "README.md"
         }
       ],
-      "status": "implemented"
+      "status": "partial"
     },
     {
       "category": "alerting",
@@ -138,7 +160,7 @@
         }
       ],
       "name": "create_alert_policy",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "name",
         "incident_preference",
@@ -151,6 +173,17 @@
           "kind": "exact-operation-name",
           "name": "alertsPolicyCreate",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "alertsPolicyCreate",
+          "path": "__schema.mutationType.fields[name=alertsPolicyCreate]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "AlertsPolicy",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -172,7 +205,7 @@
         }
       ],
       "name": "create_dashboard",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "name",
         "description",
@@ -189,6 +222,17 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "dashboardCreate",
+          "path": "__schema.mutationType.fields[name=dashboardCreate]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "DashboardCreateResult",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
           "line": 151,
           "source": "newrelic/dashboard_crud_tools.go"
@@ -197,10 +241,18 @@
       "status": "implemented"
     },
     {
-      "category": "other",
-      "documentation": [],
+      "category": "notifications",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
+          "sha256": "736de4bf8db5cc9490f8536295957dfb14f46e5f1fe38a97cd3c0573305bf1b6",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-workflows.mdx"
+        }
+      ],
       "name": "create_email_channel",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "name",
         "destination_id",
@@ -214,6 +266,21 @@
           "kind": "exact-operation-name",
           "name": "aiNotificationsCreateChannel",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "aiNotificationsCreateChannel",
+          "path": "__schema.mutationType.fields[name=aiNotificationsCreateChannel]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "NON_NULL",
+            "name": null,
+            "ofType": {
+              "kind": "OBJECT",
+              "name": "AiNotificationsChannelResponse",
+              "ofType": null
+            }
+          }
         },
         {
           "kind": "implementation-source",
@@ -249,7 +316,7 @@
         }
       ],
       "name": "create_ping_monitor",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "name",
         "url",
@@ -266,8 +333,19 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "syntheticsCreateSimpleMonitor",
+          "path": "__schema.mutationType.fields[name=syntheticsCreateSimpleMonitor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "SyntheticsSimpleBrowserMonitorCreateMutationResult",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
-          "line": 271,
+          "line": 266,
           "source": "newrelic/synthetics_tools.go"
         }
       ],
@@ -400,7 +478,7 @@
         }
       ],
       "name": "create_service_level",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "entity_guid",
         "name",
@@ -418,6 +496,17 @@
           "kind": "exact-operation-name",
           "name": "serviceLevelCreate",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "serviceLevelCreate",
+          "path": "__schema.mutationType.fields[name=serviceLevelCreate]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "ServiceLevelIndicator",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -467,10 +556,18 @@
       "status": "documented-but-missing"
     },
     {
-      "category": "other",
-      "documentation": [],
+      "category": "notifications",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
+          "sha256": "736de4bf8db5cc9490f8536295957dfb14f46e5f1fe38a97cd3c0573305bf1b6",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-api-workflows.mdx"
+        }
+      ],
       "name": "create_slack_channel",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "name",
         "destination_id",
@@ -485,6 +582,21 @@
           "kind": "exact-operation-name",
           "name": "aiNotificationsCreateChannel",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "aiNotificationsCreateChannel",
+          "path": "__schema.mutationType.fields[name=aiNotificationsCreateChannel]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "NON_NULL",
+            "name": null,
+            "ofType": {
+              "kind": "OBJECT",
+              "name": "AiNotificationsChannelResponse",
+              "ofType": null
+            }
+          }
         },
         {
           "kind": "implementation-source",
@@ -523,7 +635,7 @@
         }
       ],
       "name": "create_workflow",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "name",
         "channel_ids",
@@ -537,6 +649,21 @@
           "kind": "exact-operation-name",
           "name": "aiWorkflowsCreateWorkflow",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "aiWorkflowsCreateWorkflow",
+          "path": "__schema.mutationType.fields[name=aiWorkflowsCreateWorkflow]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "NON_NULL",
+            "name": null,
+            "ofType": {
+              "kind": "OBJECT",
+              "name": "AiWorkflowsCreateWorkflowResponse",
+              "ofType": null
+            }
+          }
         },
         {
           "kind": "implementation-source",
@@ -558,7 +685,7 @@
         }
       ],
       "name": "cross_account_nrql",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "query",
         "account_ids` (list)",
@@ -571,6 +698,17 @@
           "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -615,7 +753,7 @@
         }
       ],
       "name": "delete_alert_policy",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "policy_id",
         "account_id"
@@ -627,6 +765,17 @@
           "kind": "exact-operation-name",
           "name": "alertsPolicyDelete",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "alertsPolicyDelete",
+          "path": "__schema.mutationType.fields[name=alertsPolicyDelete]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "AlertsPolicyDeleteResponse",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -648,7 +797,7 @@
         }
       ],
       "name": "delete_dashboard",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "guid"
       ],
@@ -659,6 +808,17 @@
           "kind": "exact-operation-name",
           "name": "dashboardDelete",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "dashboardDelete",
+          "path": "__schema.mutationType.fields[name=dashboardDelete]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "DashboardDeleteResult",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -680,7 +840,7 @@
         }
       ],
       "name": "delete_entity",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "guids` (list)"
       ],
@@ -691,6 +851,17 @@
           "kind": "exact-operation-name",
           "name": "entityDelete",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "entityDelete",
+          "path": "__schema.mutationType.fields[name=entityDelete]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "EntityDeleteResult",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -712,7 +883,7 @@
         }
       ],
       "name": "delete_notification_channel",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "channel_id",
         "account_id"
@@ -724,6 +895,21 @@
           "kind": "exact-operation-name",
           "name": "aiNotificationsDeleteChannel",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "aiNotificationsDeleteChannel",
+          "path": "__schema.mutationType.fields[name=aiNotificationsDeleteChannel]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "NON_NULL",
+            "name": null,
+            "ofType": {
+              "kind": "OBJECT",
+              "name": "AiNotificationsDeleteResponse",
+              "ofType": null
+            }
+          }
         },
         {
           "kind": "implementation-source",
@@ -759,7 +945,7 @@
         }
       ],
       "name": "delete_synthetic_monitor",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "monitor_guid",
         "account_id"
@@ -773,8 +959,19 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "syntheticsDeleteMonitor",
+          "path": "__schema.mutationType.fields[name=syntheticsDeleteMonitor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "SyntheticsMonitorDeleteMutationResult",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
-          "line": 387,
+          "line": 382,
           "source": "newrelic/synthetics_tools.go"
         }
       ],
@@ -792,7 +989,7 @@
         }
       ],
       "name": "delete_workflow",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "workflow_id",
         "account_id"
@@ -804,6 +1001,21 @@
           "kind": "exact-operation-name",
           "name": "aiWorkflowsDeleteWorkflow",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "aiWorkflowsDeleteWorkflow",
+          "path": "__schema.mutationType.fields[name=aiWorkflowsDeleteWorkflow]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "NON_NULL",
+            "name": null,
+            "ofType": {
+              "kind": "OBJECT",
+              "name": "AiWorkflowsDeleteWorkflowResponse",
+              "ofType": null
+            }
+          }
         },
         {
           "kind": "implementation-source",
@@ -825,7 +1037,7 @@
         }
       ],
       "name": "get_alert_conditions",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -834,6 +1046,17 @@
           "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -855,7 +1078,7 @@
         }
       ],
       "name": "get_alert_policy",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "policy_id",
         "account_id"
@@ -869,63 +1092,20 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/alert_policy_tools.go"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "Actor.account",
-          "type": "Account",
-          "note": "account(id:) field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "Account.alerts",
-          "type": "AlertsAccountStitchedFields",
-          "note": "alerts field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsAccountStitchedFields.policy",
-          "type": "AlertsPolicy",
-          "note": "policy(id:) field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsPolicy.id",
-          "type": "ID!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsPolicy.name",
-          "type": "String!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsPolicy.incidentPreference",
-          "type": "AlertsIncidentPreference!",
-          "note": "selected field"
         }
       ],
       "status": "implemented"
@@ -942,7 +1122,7 @@
         }
       ],
       "name": "get_alert_violations",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -951,6 +1131,17 @@
           "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -964,7 +1155,7 @@
       "category": "apm",
       "documentation": [],
       "name": "get_apm_metrics",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -975,18 +1166,29 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
-          "line": 566,
+          "line": 571,
           "source": "newrelic/newrelic.go"
         }
       ],
-      "status": "implemented"
+      "status": "partial"
     },
     {
       "category": "apm",
       "documentation": [],
       "name": "get_application_metrics",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -995,6 +1197,17 @@
           "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -1002,7 +1215,7 @@
           "source": "newrelic/newrelic_tools.go"
         }
       ],
-      "status": "implemented"
+      "status": "partial"
     },
     {
       "category": "dashboards",
@@ -1016,7 +1229,7 @@
         }
       ],
       "name": "get_dashboard",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "guid"
       ],
@@ -1027,6 +1240,17 @@
           "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -1048,7 +1272,7 @@
         }
       ],
       "name": "get_dashboard_data",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -1057,6 +1281,17 @@
           "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -1078,7 +1313,7 @@
         }
       ],
       "name": "get_entity_tags",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "entity_guid"
       ],
@@ -1089,6 +1324,17 @@
           "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -1102,7 +1348,7 @@
       "category": "infrastructure",
       "documentation": [],
       "name": "get_infrastructure_metrics",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -1113,12 +1359,23 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
           "line": 684,
           "source": "newrelic/newrelic_tools.go"
         }
       ],
-      "status": "implemented"
+      "status": "partial"
     },
     {
       "category": "synthetics",
@@ -1146,7 +1403,7 @@
         }
       ],
       "name": "get_synthetic_monitor",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "monitor_guid",
         "account_id"
@@ -1160,54 +1417,20 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
-          "line": 113,
+          "line": 108,
           "source": "newrelic/synthetics_tools.go"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "Actor.entity",
-          "type": "Entity",
-          "note": "entity(guid:) field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "SyntheticMonitorEntityOutline.guid",
-          "type": "EntityGuid",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "SyntheticMonitorEntityOutline.name",
-          "type": "String",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "SyntheticMonitorEntityOutline.accountId",
-          "type": "Int",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "SyntheticMonitorEntityOutline.monitorType",
-          "type": "SyntheticMonitorType",
-          "note": "selected field"
         }
       ],
       "status": "implemented"
@@ -1216,7 +1439,7 @@
       "category": "traces",
       "documentation": [],
       "name": "get_trace_details",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -1233,13 +1456,13 @@
           "source": "README.md"
         }
       ],
-      "status": "implemented"
+      "status": "partial"
     },
     {
       "category": "traces",
       "documentation": [],
       "name": "get_transaction_traces",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -1256,7 +1479,7 @@
           "source": "README.md"
         }
       ],
-      "status": "implemented"
+      "status": "partial"
     },
     {
       "category": "workflows",
@@ -1270,7 +1493,7 @@
         }
       ],
       "name": "get_workflow",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "workflow_id",
         "account_id"
@@ -1284,63 +1507,20 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
           "line": 119,
           "source": "newrelic/workflows_tools.go"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "Account.aiWorkflows",
-          "type": "AiWorkflowsAccountStitchedFields",
-          "note": "aiWorkflows field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiWorkflowsAccountStitchedFields.workflows",
-          "type": "AiWorkflowsWorkflows",
-          "note": "filtered workflows field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiWorkflowsWorkflows.entities",
-          "type": "[AiWorkflowsWorkflow!]!",
-          "note": "selected list"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiWorkflowsWorkflow.id",
-          "type": "ID!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiWorkflowsWorkflow.name",
-          "type": "String!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiWorkflowsWorkflow.workflowEnabled",
-          "type": "Boolean!",
-          "note": "selected field"
         }
       ],
       "status": "implemented"
@@ -1357,7 +1537,7 @@
         }
       ],
       "name": "get_workload",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "workload_guid"
       ],
@@ -1370,8 +1550,19 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
-          "line": 107,
+          "line": 120,
           "source": "newrelic/workloads_tools.go"
         }
       ],
@@ -1389,7 +1580,7 @@
         }
       ],
       "name": "list_alerts",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -1400,8 +1591,19 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
-          "line": 476,
+          "line": 481,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -1411,7 +1613,7 @@
       "category": "apm",
       "documentation": [],
       "name": "list_applications",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -1422,12 +1624,23 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
           "line": 17,
           "source": "newrelic/newrelic_tools.go"
         }
       ],
-      "status": "implemented"
+      "status": "partial"
     },
     {
       "category": "dashboards",
@@ -1441,7 +1654,7 @@
         }
       ],
       "name": "list_dashboards",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -1450,6 +1663,17 @@
           "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -1471,7 +1695,7 @@
         }
       ],
       "name": "list_destinations",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "account_id",
         "limit"
@@ -1483,6 +1707,17 @@
           "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -1504,9 +1739,10 @@
         }
       ],
       "name": "list_notification_channels",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
-        "account_id"
+        "account_id",
+        "limit"
       ],
       "registered": true,
       "safety": "read",
@@ -1517,81 +1753,20 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
           "line": 15,
           "source": "newrelic/notifications_tools.go"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "Account.aiNotifications",
-          "type": "AiNotificationsAccountStitchedFields",
-          "note": "aiNotifications field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiNotificationsAccountStitchedFields.channels",
-          "type": "AiNotificationsChannelsResponse",
-          "note": "channels field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiNotificationsChannelsResponse.entities",
-          "type": "[AiNotificationsChannel!]!",
-          "note": "selected list"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiNotificationsChannelsResponse.totalCount",
-          "type": "Int!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiNotificationsChannelsResponse.errors",
-          "type": "[AiNotificationsResponseError!]!",
-          "note": "available field; not selected"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiNotificationsChannel.id",
-          "type": "ID!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiNotificationsChannel.name",
-          "type": "String!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiNotificationsChannel.type",
-          "type": "AiNotificationsChannelType!",
-          "note": "selected field"
         }
       ],
       "status": "implemented"
@@ -1608,7 +1783,7 @@
         }
       ],
       "name": "list_nrql_alert_conditions",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "policy_id",
         "account_id"
@@ -1622,108 +1797,20 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
           "line": 364,
           "source": "newrelic/alert_policy_tools.go"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "Account.alerts",
-          "type": "AlertsAccountStitchedFields",
-          "note": "alerts field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsAccountStitchedFields.nrqlConditionsSearch",
-          "type": "AlertsNrqlConditionsSearchResultSet",
-          "note": "search field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsNrqlConditionsSearchResultSet.nrqlConditions",
-          "type": "[AlertsNrqlCondition!]!",
-          "note": "selected result list"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsNrqlConditionsSearchResultSet.totalCount",
-          "type": "Int!",
-          "note": "available field; not selected"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsNrqlConditionsSearchResultSet.nextCursor",
-          "type": "String",
-          "note": "available nullable field; not selected"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsNrqlCondition.id",
-          "type": "ID!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsNrqlCondition.name",
-          "type": "String!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsNrqlCondition.enabled",
-          "type": "Boolean!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsNrqlCondition.nrql",
-          "type": "AlertsNrqlConditionQuery!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsNrqlConditionQuery.query",
-          "type": "Nrql!",
-          "note": "selected nested field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AlertsNrqlCondition.critical",
-          "type": "MISSING",
-          "note": "current selection is not present in captured schema"
         }
       ],
       "status": "implemented"
@@ -1754,7 +1841,7 @@
         }
       ],
       "name": "list_private_locations",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "account_id",
         "limit"
@@ -1768,8 +1855,19 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
-          "line": 183,
+          "line": 178,
           "source": "newrelic/synthetics_tools.go"
         }
       ],
@@ -1787,7 +1885,7 @@
         }
       ],
       "name": "list_service_levels",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "entity_guid"
       ],
@@ -1798,6 +1896,17 @@
           "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -1833,10 +1942,11 @@
         }
       ],
       "name": "list_synthetic_monitors",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "account_id",
-        "limit"
+        "limit",
+        "type"
       ],
       "registered": true,
       "safety": "read",
@@ -1847,72 +1957,20 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/synthetics_tools.go"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "Actor.entitySearch",
-          "type": "EntitySearch",
-          "note": "actor.entitySearch field; queryBuilder domain SYNTH/type MONITOR"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "EntitySearch.results",
-          "type": "EntitySearchResult",
-          "note": "results field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "EntitySearchResult.entities",
-          "type": "[EntityOutline]",
-          "note": "entities field; inline SyntheticMonitorEntityOutline selection"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "SyntheticMonitorEntityOutline.guid",
-          "type": "EntityGuid",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "SyntheticMonitorEntityOutline.name",
-          "type": "String",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "SyntheticMonitorEntityOutline.accountId",
-          "type": "Int",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "SyntheticMonitorEntityOutline.monitorType",
-          "type": "SyntheticMonitorType",
-          "note": "selected field"
         }
       ],
       "status": "implemented"
@@ -1929,9 +1987,10 @@
         }
       ],
       "name": "list_workflows",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
-        "account_id"
+        "account_id",
+        "limit"
       ],
       "registered": true,
       "safety": "read",
@@ -1942,81 +2001,20 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/workflows_tools.go"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "Account.aiWorkflows",
-          "type": "AiWorkflowsAccountStitchedFields",
-          "note": "aiWorkflows field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiWorkflowsAccountStitchedFields.workflows",
-          "type": "AiWorkflowsWorkflows",
-          "note": "workflows field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiWorkflowsWorkflows.entities",
-          "type": "[AiWorkflowsWorkflow!]!",
-          "note": "selected list"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiWorkflowsWorkflows.totalCount",
-          "type": "Int!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiWorkflowsWorkflow.id",
-          "type": "ID!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiWorkflowsWorkflow.name",
-          "type": "String!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiWorkflowsWorkflow.workflowEnabled",
-          "type": "Boolean!",
-          "note": "selected field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "AiWorkflowsWorkflows.nextCursor",
-          "type": "String",
-          "note": "available nullable field; not selected"
         }
       ],
       "status": "implemented"
@@ -2033,9 +2031,10 @@
         }
       ],
       "name": "list_workloads",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence. Known EU schema mismatch: current workload fields are deprecated/unproven; follow up by validating collection/collections against a refreshed contract before changing the tool.",
       "parameters": [
-        "account_id"
+        "account_id",
+        "limit"
       ],
       "registered": true,
       "safety": "read",
@@ -2046,93 +2045,23 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
           "line": 15,
           "source": "newrelic/workloads_tools.go"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "Account.workload",
-          "type": "WorkloadAccountStitchedFields",
-          "note": "workload field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "WorkloadAccountStitchedFields.collection",
-          "type": "WorkloadCollection",
-          "note": "schema-backed singular field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "WorkloadAccountStitchedFields.collections",
-          "type": "[WorkloadCollectionWithoutStatus!]",
-          "note": "schema-backed list field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "WorkloadCollection.guid",
-          "type": "EntityGuid!",
-          "note": "schema-backed field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "WorkloadCollection.name",
-          "type": "String!",
-          "note": "schema-backed field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "WorkloadCollection.status",
-          "type": "WorkloadWorkloadStatus!",
-          "note": "schema-backed status field"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "WorkloadWorkloadStatus.value",
-          "type": "WorkloadStatusValue!",
-          "note": "schema-backed status value"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "WorkloadWorkloadStatus.summary",
-          "type": "String",
-          "note": "schema-backed nullable summary"
-        },
-        {
-          "kind": "schema-field-evidence",
-          "baseline": "newrelic-api-2026-12-11",
-          "artifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-          "sha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-          "path": "WorkloadAccountStitchedFields.workloads",
-          "type": "MISSING",
-          "note": "current implementation query is not present in captured schema"
         }
       ],
-      "status": "implemented"
+      "status": "partial"
     },
     {
       "category": "alerting",
@@ -2169,7 +2098,7 @@
         }
       ],
       "name": "nrql_query",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -2180,8 +2109,19 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
-          "line": 418,
+          "line": 423,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -2191,7 +2131,7 @@
       "category": "traces",
       "documentation": [],
       "name": "query_traces",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -2202,12 +2142,23 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
           "line": 224,
           "source": "newrelic/newrelic_tools.go"
         }
       ],
-      "status": "implemented"
+      "status": "partial"
     },
     {
       "category": "tags",
@@ -2221,7 +2172,7 @@
         }
       ],
       "name": "remove_entity_tags",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "entity_guid",
         "tag_keys"
@@ -2233,6 +2184,17 @@
           "kind": "exact-operation-name",
           "name": "taggingDeleteTagFromEntity",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "taggingDeleteTagFromEntity",
+          "path": "__schema.mutationType.fields[name=taggingDeleteTagFromEntity]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "TaggingMutationResult",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -2254,7 +2216,7 @@
         }
       ],
       "name": "replace_entity_tags",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "entity_guid",
         "tags` (key-value map)"
@@ -2268,6 +2230,17 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "taggingReplaceTagsOnEntity",
+          "path": "__schema.mutationType.fields[name=taggingReplaceTagsOnEntity]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "TaggingMutationResult",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
           "line": 321,
           "source": "newrelic/tags_tools.go"
@@ -2276,10 +2249,18 @@
       "status": "implemented"
     },
     {
-      "category": "other",
-      "documentation": [],
+      "category": "entities",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.md",
+          "sha256": "c937011ace871e5daa0728341da31fe6505a5307d51d3fd2d50c41e199d7fb03",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.mdx"
+        }
+      ],
       "name": "search_entities",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "query",
         "limit",
@@ -2294,6 +2275,17 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
           "line": 16,
           "source": "newrelic/entity_ops_tools.go"
@@ -2305,7 +2297,7 @@
       "category": "logs",
       "documentation": [],
       "name": "search_logs",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -2316,18 +2308,29 @@
           "source": "schema/introspection.json"
         },
         {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
           "kind": "implementation-source",
-          "line": 635,
+          "line": 640,
           "source": "newrelic/newrelic.go"
         }
       ],
-      "status": "implemented"
+      "status": "partial"
     },
     {
       "category": "logs",
       "documentation": [],
       "name": "tail_logs",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [],
       "registered": true,
       "safety": "read",
@@ -2336,6 +2339,17 @@
           "kind": "exact-operation-name",
           "name": "actor",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -2343,7 +2357,7 @@
           "source": "newrelic/newrelic_tools.go"
         }
       ],
-      "status": "implemented"
+      "status": "partial"
     },
     {
       "category": "workflows",
@@ -2404,7 +2418,7 @@
         }
       ],
       "name": "update_alert_policy",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "policy_id",
         "name",
@@ -2418,6 +2432,17 @@
           "kind": "exact-operation-name",
           "name": "alertsPolicyUpdate",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "alertsPolicyUpdate",
+          "path": "__schema.mutationType.fields[name=alertsPolicyUpdate]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "AlertsPolicy",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -2439,7 +2464,7 @@
         }
       ],
       "name": "update_dashboard",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "guid",
         "name",
@@ -2455,6 +2480,17 @@
           "kind": "exact-operation-name",
           "name": "dashboardUpdate",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "dashboardUpdate",
+          "path": "__schema.mutationType.fields[name=dashboardUpdate]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "DashboardUpdateResult",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -2476,7 +2512,7 @@
         }
       ],
       "name": "update_service_level",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "sli_id",
         "target",
@@ -2489,6 +2525,17 @@
           "kind": "exact-operation-name",
           "name": "serviceLevelUpdate",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "serviceLevelUpdate",
+          "path": "__schema.mutationType.fields[name=serviceLevelUpdate]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "ServiceLevelIndicator",
+            "ofType": null
+          }
         },
         {
           "kind": "implementation-source",
@@ -2550,7 +2597,7 @@
         }
       ],
       "name": "update_workflow",
-      "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose.",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
         "workflow_id",
         "name",
@@ -2563,6 +2610,21 @@
           "kind": "exact-operation-name",
           "name": "aiWorkflowsUpdateWorkflow",
           "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "aiWorkflowsUpdateWorkflow",
+          "path": "__schema.mutationType.fields[name=aiWorkflowsUpdateWorkflow]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "NON_NULL",
+            "name": null,
+            "ofType": {
+              "kind": "OBJECT",
+              "name": "AiWorkflowsUpdateWorkflowResponse",
+              "ofType": null
+            }
+          }
         },
         {
           "kind": "implementation-source",
@@ -2635,29 +2697,5 @@
     "update_dashboard",
     "update_service_level",
     "update_workflow"
-  ],
-  "nextBatchSpec": {
-    "path": "devdocs/SPEC_NERDGRAPH_TOOLS_NEXT.md",
-    "status": "authoritative-bounded-read-only-refinement-batch",
-    "schemaArtifact": "docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json",
-    "schemaSha256": "57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec",
-    "selectedTools": [
-      "get_alert_policy",
-      "get_synthetic_monitor",
-      "list_synthetic_monitors",
-      "list_nrql_alert_conditions",
-      "get_workflow",
-      "list_notification_channels",
-      "list_workflows",
-      "list_workloads"
-    ],
-    "parameterReconciliation": {
-      "list_synthetic_monitors": "current interface: account_id, limit; inventory-only type removed",
-      "list_workflows": "current interface: account_id; inventory-only limit removed",
-      "list_notification_channels": "current interface: account_id; inventory-only limit removed",
-      "list_workloads": "current interface: account_id; inventory-only limit removed"
-    },
-    "readOnly": true,
-    "productionChanges": false
-  }
+  ]
 }

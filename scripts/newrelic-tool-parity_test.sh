@@ -16,6 +16,12 @@ bash "$script" "$baseline" >"$json1"
 bash "$script" "$baseline" >"$json2"
 cmp "$json1" "$json2"
 
+# Checked-in inventory artifacts must be reproducible from the current source.
+cmp "$json1" "$repo_root/docs/newrelic-api/tool-parity-2026-12-11.json"
+markdown="$tmp/inventory.md"
+bash "$script" --markdown "$baseline" >"$markdown"
+cmp "$markdown" "$repo_root/docs/newrelic-api/tool-parity-2026-12-11.md"
+
 python3 - "$json1" <<'PY'
 import json, sys
 
@@ -31,6 +37,14 @@ assert not exact_names.intersection({"account", "nrql"}), exact_names
 alert_create = next(entry for entry in entries if entry["name"] == "create_alert_policy")
 alert_exact = {item["name"] for item in alert_create["schemaEvidence"] if item["kind"] == "exact-operation-name"}
 assert "alertsPolicyCreate" in alert_exact, alert_exact
+for name in ("create_email_channel", "create_slack_channel", "delete_notification_channel"):
+    entry = next(entry for entry in entries if entry["name"] == name)
+    assert entry["category"] == "notifications", entry
+    assert entry["documentation"], entry
+search = next(entry for entry in entries if entry["name"] == "search_entities")
+assert search["category"] == "entities" and search["documentation"], search
+workloads = next(entry for entry in entries if entry["name"] == "list_workloads")
+assert workloads["status"] == "partial" and "deprecated" in workloads["notes"].lower(), workloads
 missing = next(entry for entry in entries if entry["name"] == "create_simple_browser_monitor")
 assert missing["status"] == "documented-but-missing" and missing["registered"] is False
 assert missing["documentation"], missing

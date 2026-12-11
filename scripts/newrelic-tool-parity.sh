@@ -1,6 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+markdown=false
+if [[ "${1:-}" == "--markdown" ]]; then
+    markdown=true
+    shift
+fi
 baseline=${1:-}
 if [[ -z "$baseline" || ! -d "$baseline" ]]; then
   echo "usage: $0 BASELINE_DIRECTORY" >&2
@@ -8,7 +13,7 @@ if [[ -z "$baseline" || ! -d "$baseline" ]]; then
 fi
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-python3 - "$repo_root" "$baseline" <<'PY'
+python3 - "$repo_root" "$baseline" "$markdown" <<'PY'
 import json
 import re
 import sys
@@ -18,6 +23,7 @@ from pathlib import Path
 
 repo = Path(sys.argv[1])
 baseline = Path(sys.argv[2]).resolve()
+render_markdown = sys.argv[3] == "true"
 manifest = json.loads((baseline / "manifest.json").read_text(encoding="utf-8"))
 source_root = Path(os.environ.get("NEWRELIC_PARITY_SOURCE_ROOT", str(repo / "newrelic")))
 source = (source_root / "newrelic.go").read_text(encoding="utf-8")
@@ -80,6 +86,8 @@ prefix_categories = {
 }
 schema = json.loads((baseline / "schema" / "introspection.json").read_text(encoding="utf-8"))
 schema_root_names = set()
+schema_root_fields = {}
+schema_root_field_paths = {}
 schema_definition = schema.get("data", {}).get("__schema", {})
 schema_types = {item.get("name"): item for item in schema_definition.get("types", [])
                 if isinstance(item, dict) and isinstance(item.get("name"), str)}
@@ -89,6 +97,8 @@ for root_kind in ("queryType", "mutationType"):
     for field in root.get("fields", []) or []:
         if isinstance(field, dict) and isinstance(field.get("name"), str):
             schema_root_names.add(field["name"])
+            schema_root_fields[field["name"]] = field
+            schema_root_field_paths[field["name"]] = f"__schema.{root_kind}.fields[name={field['name']}]"
 
 readme = (repo / "README.md").read_text(encoding="utf-8")
 operations = {}
@@ -110,6 +120,12 @@ for path in sorted(source_root.glob("*.go")):
                 break
 
 def category(name):
+    explicit = {
+        "create_email_channel": "notifications", "create_slack_channel": "notifications",
+        "delete_notification_channel": "notifications", "list_notification_channels": "notifications",
+        "list_destinations": "notifications", "search_entities": "entities",
+    }
+    if name in explicit: return explicit[name]
     if name in section_categories: return section_categories[name]
     for prefix, value in prefix_categories.items():
         if prefix in name: return value
@@ -121,11 +137,24 @@ def evidence(name, typ):
     tokens = re.findall(r"[A-Za-z_][A-Za-z0-9_]*", operation)
     exact = [token for token in tokens if token in schema_root_names]
     result = [{"source": "schema/introspection.json", "kind": "exact-operation-name", "name": token} for token in sorted(set(exact))]
+    for token in sorted(set(exact)):
+        result.append({"source": "schema/introspection.json", "kind": "schema-field",
+                       "path": schema_root_field_paths.get(token, f"__schema.root.fields[name={token}]"), "name": token,
+                       "type": schema_root_fields.get(token, {}).get("type", {})})
     if typ in implementation_lines:
         result.append({"source": implementation_files[typ], "line": implementation_lines[typ], "kind": "implementation-source"})
     if not exact and tokens:
         result.append({"source": "README.md", "kind": "generic-operation-token", "name": tokens[0], "cautious": True})
     return result
+
+def status_for(name, exact, docs, registered):
+    if not registered:
+        return "documented-but-missing"
+    if name == "list_workloads":
+        return "partial"
+    if exact and docs:
+        return "implemented"
+    return "partial"
 
 def docs_for(cat):
     return [{"path": path, "baseline": manifest["baseline_id"], "source": "pinned official New Relic docs",
@@ -136,11 +165,17 @@ entries = []
 for name in registered:
     cat = category(name)
     info = candidate_info.get(name, {})
-    entries.append({"name": name, "status": "implemented", "category": cat, "registered": True,
-                   "schemaEvidence": evidence(name, registered_types[registered.index(name)]), "documentation": docs_for(cat),
+    tool_evidence = evidence(name, registered_types[registered.index(name)])
+    docs = docs_for(cat)
+    exact = [item for item in tool_evidence if item["kind"] == "exact-operation-name"]
+    notes = "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence."
+    if name == "list_workloads":
+        notes += " Known EU schema mismatch: current workload fields are deprecated/unproven; follow up by validating collection/collections against a refreshed contract before changing the tool."
+    entries.append({"name": name, "status": status_for(name, exact, docs, True), "category": cat, "registered": True,
+                   "schemaEvidence": tool_evidence, "documentation": docs,
                    "parameters": info.get("parameters", []),
                    "safety": "write" if name.startswith(("create_", "update_", "delete_", "add_", "remove_", "replace_", "acknowledge_")) else "read",
-                   "notes": "Registered by newrelic.Server.registerTools; implementation status is based on registration, not prose."})
+                   "notes": notes})
 for name in sorted(candidate_info):
     if name in registered: continue
     cat = category(name)
@@ -152,5 +187,14 @@ entries.sort(key=lambda item: item["name"])
 result = {"baseline": manifest["baseline_id"], "region": manifest.get("region"), "registeredCount": len(registered),
           "registeredTools": sorted(registered), "entries": entries,
           "outOfScope": ["Live API calls and credential validation", "Capabilities not represented by the pinned schema or official-doc snapshot", "Tool implementation changes"]}
-print(json.dumps(result, indent=2, sort_keys=True) + "\n")
+if not render_markdown:
+    print(json.dumps(result, indent=2, sort_keys=True), end="\n")
+else:
+    print(f"# New Relic NerdGraph tool parity inventory (2026-12-11)\n\nBaseline: `{result['baseline']}` (`{result['region']}` schema). Registered tools measured from `newrelic/newrelic.go`: **{result['registeredCount']}**.\n\nThe JSON file is the canonical deterministic record; this table is rendered from the same generated entries. Registration is separate from semantic status: registered tools require schema and documentation evidence. Schema evidence includes exact root operation, schema-field, and implementation source line when available. Documentation evidence is fail-closed against the checked-in topic map, baseline filesystem, manifest paths, source URLs, and checksums.\n\n| Name | Status | Category | Registered | Schema/implementation evidence | Documentation | Safety |\n|---|---|---|---:|---|---|---|")
+    for entry in result["entries"]:
+        evidence_text = ", ".join((item.get("name") or item.get("path") or item.get("source", "")) + (f":{item['line']}" if "line" in item else "") for item in entry["schemaEvidence"]) or "none recorded"
+        docs_text = ", ".join(f"{doc['path']} ({doc['sha256'][:12]})" for doc in entry["documentation"]) or "none recorded"
+        registered_text = "yes" if entry["registered"] else "no"
+        print(f"| `{entry['name']}` | {entry['status']} | {entry['category']} | {registered_text} | {evidence_text} | {docs_text} | {entry['safety']} |")
+    print(f"\n## Evidence and scope\n\n- **Registered:** {result['registeredCount']} unique tool names extracted from Go registration calls; the count is independent of README prose.\n- **Status:** `implemented` requires schema and documentation evidence; `partial` identifies registered tools lacking one or more evidence dimensions; `documented-but-missing` identifies specification candidates without a registration.\n- **Out of scope:** live API calls, credential validation, undocumented capabilities outside the pinned schema/docs snapshot, and tool implementation changes.")
 PY

@@ -1,4 +1,8 @@
-# Task 2 — bounded read-only NerdGraph batch
+# Task 2 — bounded read-only NerdGraph batch (historical/reference)
+
+> Historical planning report. The generated parity inventory and the
+> authoritative `SPEC_NERDGRAPH_TOOLS_NEXT.md` supersede its ranking table;
+> consult those artifacts for current status and ordering.
 
 ## Decision
 
