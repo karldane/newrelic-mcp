@@ -44,6 +44,17 @@ build-windows:
 test:
 	go test ./newrelic -v
 
+# Capture the pinned official NerdGraph documentation snapshot.
+.PHONY: newrelic-api-baseline
+newrelic-api-baseline:
+	@test -n "$(DOCS_COMMIT)" || (echo "DOCS_COMMIT is required; use the full 40-character commit" >&2; exit 2)
+	@test -n "$(BASELINE_ID)" || (echo "BASELINE_ID is required" >&2; exit 2)
+	DOCS_COMMIT="$(DOCS_COMMIT)" BASELINE_ID="$(BASELINE_ID)" OUTPUT_DIR="$(or $(OUTPUT_DIR),docs/newrelic-api)" ./scripts/newrelic-api-baseline.sh
+
+.PHONY: test-newrelic-api-baseline
+test-newrelic-api-baseline:
+	./scripts/newrelic-api-baseline_test.sh
+
 # Generate manifest.json from scan + template
 .PHONY: generate-manifest
 generate-manifest: build-linux
