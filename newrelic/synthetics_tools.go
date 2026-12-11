@@ -31,14 +31,9 @@ func (t *ListSyntheticMonitorsTool) Handle(ctx framework.CallContext, args map[s
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	limit, _ := args["limit"].(float64)
-	limitStr := ""
-	if limit > 0 {
-		limitStr = fmt.Sprintf(", limit: %.0f", limit)
-	}
 	gql := fmt.Sprintf(`{
 	  actor {
-		entitySearch(queryBuilder: {domain: SYNTH, type: MONITOR%s}) {
+		entitySearch(queryBuilder: {domain: SYNTH, type: MONITOR}) {
 		  results {
 			entities {
 			  ... on SyntheticMonitorEntityOutline {
@@ -51,7 +46,7 @@ func (t *ListSyntheticMonitorsTool) Handle(ctx framework.CallContext, args map[s
 		  }
 		}
 	  }
-	}`, limitStr)
+	}`)
 	actor, err := t.client.actorGraphQuery(ctx, gql)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query synthetic monitors: %w", err)

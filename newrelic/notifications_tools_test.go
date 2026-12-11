@@ -109,6 +109,23 @@ func TestListNotificationChannelsToolNoResults(t *testing.T) {
 	}
 }
 
+func TestListNotificationChannelsReturnsGraphQLErrorWhenResponseHasData(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"data":   map[string]interface{}{"actor": map[string]interface{}{"account": map[string]interface{}{}}},
+			"errors": []map[string]interface{}{{"message": "channel failure"}},
+		})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "list_notification_channels", map[string]interface{}{"account_id": "12345"})
+	if err == nil || !contains(err.Error(), "channel failure") {
+		t.Fatalf("expected GraphQL error, got %v", err)
+	}
+}
+
 func TestListDestinationsTool(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		response := map[string]interface{}{

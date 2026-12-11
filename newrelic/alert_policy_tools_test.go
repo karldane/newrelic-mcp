@@ -86,6 +86,23 @@ func TestGetAlertPolicyToolNotFound(t *testing.T) {
 	}
 }
 
+func TestGetAlertPolicyToolReturnsGraphQLErrorWhenResponseHasData(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{
+			"data":   map[string]interface{}{"actor": map[string]interface{}{"account": map[string]interface{}{}}},
+			"errors": []map[string]interface{}{{"message": "policy failure"}},
+		})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "get_alert_policy", map[string]interface{}{"policy_id": "1", "account_id": "12345"})
+	if err == nil || !contains(err.Error(), "policy failure") {
+		t.Fatalf("expected GraphQL error, got %v", err)
+	}
+}
+
 func TestCreateAlertPolicyWriteEnabled(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

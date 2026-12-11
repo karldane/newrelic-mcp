@@ -456,6 +456,61 @@ func TestListSyntheticMonitorsWithLimit(t *testing.T) {
 	}
 }
 
+func TestListSyntheticMonitorsDoesNotSendUnsupportedLimitToEntitySearch(t *testing.T) {
+	var query string
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request map[string]string
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Fatalf("decode request: %v", err)
+		}
+		query = request["query"]
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+			"actor": map[string]interface{}{"entitySearch": map[string]interface{}{"results": map[string]interface{}{"entities": []interface{}{}}}},
+		}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	if _, err := server.ExecuteTool(context.Background(), "list_synthetic_monitors", map[string]interface{}{
+		"account_id": "12345",
+		"limit":      float64(10),
+	}); err != nil {
+		t.Fatalf("list_synthetic_monitors failed: %v", err)
+	}
+	if contains(query, "limit:") {
+		t.Fatalf("entitySearch query must not include unsupported limit argument: %s", query)
+	}
+}
+
+func TestSelectedReadToolsReturnGraphQLErrorsWhenResponseHasData(t *testing.T) {
+	tests := []struct {
+		name string
+		tool string
+		args map[string]interface{}
+	}{
+		{"synthetic list", "list_synthetic_monitors", map[string]interface{}{"account_id": "12345"}},
+		{"synthetic get", "get_synthetic_monitor", map[string]interface{}{"monitor_guid": "g1", "account_id": "12345"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(w).Encode(map[string]interface{}{
+					"data":   map[string]interface{}{"actor": map[string]interface{}{}},
+					"errors": []map[string]interface{}{{"message": "synthetic failure"}},
+				})
+			}))
+			defer mockNR.Close()
+			server := NewServerWithEndpoint("test-key", mockNR.URL)
+			_, err := server.ExecuteTool(context.Background(), tt.tool, tt.args)
+			if err == nil || !contains(err.Error(), "synthetic failure") {
+				t.Fatalf("expected GraphQL error, got %v", err)
+			}
+		})
+	}
+}
+
 func TestDeleteSyntheticMonitorWriteEnabled(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

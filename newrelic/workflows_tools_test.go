@@ -153,6 +153,34 @@ func TestGetWorkflowToolNotFound(t *testing.T) {
 	}
 }
 
+func TestSelectedWorkflowToolsReturnGraphQLErrorsWhenResponseHasData(t *testing.T) {
+	tests := []struct {
+		name string
+		tool string
+		args map[string]interface{}
+	}{
+		{"list", "list_workflows", map[string]interface{}{"account_id": "12345"}},
+		{"get", "get_workflow", map[string]interface{}{"workflow_id": "w1", "account_id": "12345"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(w).Encode(map[string]interface{}{
+					"data":   map[string]interface{}{"actor": map[string]interface{}{"account": map[string]interface{}{}}},
+					"errors": []map[string]interface{}{{"message": "workflow failure"}},
+				})
+			}))
+			defer mockNR.Close()
+			server := NewServerWithEndpoint("test-key", mockNR.URL)
+			_, err := server.ExecuteTool(context.Background(), tt.tool, tt.args)
+			if err == nil || !contains(err.Error(), "workflow failure") {
+				t.Fatalf("expected GraphQL error, got %v", err)
+			}
+		})
+	}
+}
+
 func TestGetWorkflowToolMissingID(t *testing.T) {
 	server := NewServer("test-key")
 	ctx := context.Background()

@@ -92,11 +92,11 @@ func (c *Client) rawGraphQuery(ctx context.Context, gql string) (map[string]inte
 	if err != nil {
 		return nil, err
 	}
+	if errMsg := graphQLError(result); errMsg != "" {
+		return nil, fmt.Errorf("GraphQL error: %s", errMsg)
+	}
 	data, _ := result["data"].(map[string]interface{})
 	if data == nil {
-		if errMsg := graphQLError(result); errMsg != "" {
-			return nil, fmt.Errorf("GraphQL error: %s", errMsg)
-		}
 		return nil, fmt.Errorf("no data in response")
 	}
 	return data, nil
@@ -107,11 +107,11 @@ func (c *Client) actorGraphQuery(ctx context.Context, gql string) (map[string]in
 	if err != nil {
 		return nil, err
 	}
+	if errMsg := graphQLError(result); errMsg != "" {
+		return nil, fmt.Errorf("GraphQL error: %s", errMsg)
+	}
 	data, _ := result["data"].(map[string]interface{})
 	if data == nil {
-		if errMsg := graphQLError(result); errMsg != "" {
-			return nil, fmt.Errorf("GraphQL error: %s", errMsg)
-		}
 		return nil, fmt.Errorf("no data in response")
 	}
 	actor, _ := data["actor"].(map[string]interface{})
@@ -126,11 +126,11 @@ func (c *Client) nerdGraphQuery(ctx context.Context, gql string) (map[string]int
 	if err != nil {
 		return nil, err
 	}
+	if errMsg := graphQLError(result); errMsg != "" {
+		return nil, fmt.Errorf("GraphQL error: %s", errMsg)
+	}
 	data, _ := result["data"].(map[string]interface{})
 	if data == nil {
-		if errMsg := graphQLError(result); errMsg != "" {
-			return nil, fmt.Errorf("GraphQL error: %s", errMsg)
-		}
 		return nil, fmt.Errorf("no data in response")
 	}
 	actor, _ := data["actor"].(map[string]interface{})
@@ -152,6 +152,9 @@ func (c *Client) GetAccountID(ctx context.Context) (string, error) {
 	result, err := c.Query(ctx, query, nil)
 	if err != nil {
 		return "", err
+	}
+	if errMsg := graphQLError(result); errMsg != "" {
+		return "", fmt.Errorf("GraphQL error: %s", errMsg)
 	}
 	data, _ := result["data"].(map[string]interface{})
 	actor, _ := data["actor"].(map[string]interface{})
