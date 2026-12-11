@@ -54,7 +54,7 @@ if schema_count not in (0, 3):
 if schema_count == 3:
     endpoint, region, captured = schema_fields
     parsed = urlparse(endpoint)
-    if not parsed.scheme or not parsed.netloc:
+    if parsed.scheme not in ("http", "https") or not parsed.netloc or parsed.username or parsed.password or parsed.query or parsed.fragment:
         raise SystemExit("manifest metadata: schema_endpoint must be an absolute URL")
     if region not in ("us", "eu", "jp"):
         raise SystemExit("manifest metadata: region must be us, eu, or jp")

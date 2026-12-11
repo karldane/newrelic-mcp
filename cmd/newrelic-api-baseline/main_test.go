@@ -1,8 +1,11 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -129,6 +132,20 @@ func TestCaptureSchemaRejectsSuccessfulResponseWithoutSchema(t *testing.T) {
 	defer server.Close()
 	if _, err := captureSchema(context.Background(), captureOptions{APIKey: "key", Endpoint: server.URL}); err == nil {
 		t.Fatal("captureSchema accepted response without data.__schema")
+	}
+}
+
+func TestCaptureSchemaRejectsNonObjectOrEmptySchema(t *testing.T) {
+	for _, schema := range []string{`[]`, `"schema"`, `42`, `true`, `{}`} {
+		t.Run(schema, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				fmt.Fprintf(w, `{"data":{"__schema":%s}}`, schema)
+			}))
+			defer server.Close()
+			if _, err := captureSchema(context.Background(), captureOptions{APIKey: "key", Endpoint: server.URL}); err == nil {
+				t.Fatalf("captureSchema accepted invalid __schema %s", schema)
+			}
+		})
 	}
 }
 
@@ -261,5 +278,52 @@ func TestRunCaptureUsesAtomicPreparationWhenManifestCannotBeReplaced(t *testing.
 	}
 	if _, err := os.Stat(filepath.Join(root, "schema", "introspection.json")); !os.IsNotExist(err) {
 		t.Fatalf("schema was written despite manifest failure: %v", err)
+	}
+}
+
+func TestRunCaptureRestoresSchemaWhenManifestReplacementFails(t *testing.T) {
+	root := t.TempDir()
+	manifestPath := filepath.Join(root, "manifest.json")
+	schemaDir := filepath.Join(root, "schema")
+	if err := os.MkdirAll(schemaDir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	oldSchema := []byte(`{"data":{"__schema":{"types":[{"name":"OLD"}]}}}`)
+	if err := os.WriteFile(filepath.Join(schemaDir, "introspection.json"), oldSchema, 0600); err != nil {
+		t.Fatal(err)
+	}
+	oldHash := sha256.Sum256(oldSchema)
+	manifest := fmt.Sprintf(`{"baseline_id":"baseline","docs_repository":"https://example.test/docs","docs_commit":"0123456789abcdef0123456789abcdef01234567","retrieved_at":"2026-12-11T00:00:00Z","source_urls":["https://example.test/docs/0123456789abcdef0123456789abcdef01234567"],"artifacts":[{"path":"schema/introspection.json","sha256":"%x"}],"schema_endpoint":"https://api.newrelic.com/graphql","region":"eu","captured_at":"2026-12-11T00:00:00Z"}`, oldHash)
+	if err := os.WriteFile(manifestPath, []byte(manifest), 0600); err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write([]byte(`{"data":{"__schema":{"types":[{"name":"NEW"}]}}}`))
+	}))
+	defer server.Close()
+	oldRename := renameCaptureFile
+	defer func() { renameCaptureFile = oldRename }()
+	renameCaptureFile = func(old, new string) error {
+		if new == manifestPath {
+			return errors.New("forced manifest replacement failure")
+		}
+		return os.Rename(old, new)
+	}
+	if err := runCapture(context.Background(), captureOptions{APIKey: "key", Endpoint: server.URL}, manifestPath, "eu", time.Now()); err == nil {
+		t.Fatal("runCapture unexpectedly succeeded")
+	}
+	gotSchema, err := os.ReadFile(filepath.Join(schemaDir, "introspection.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(gotSchema, oldSchema) {
+		t.Fatalf("schema was not restored: %s", gotSchema)
+	}
+	gotManifest, err := os.ReadFile(manifestPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(gotManifest) != manifest {
+		t.Fatal("manifest changed after failed replacement")
 	}
 }

@@ -1,11 +1,38 @@
 package apibaseline
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func TestPublishedManifestSchemaDeclaresHardeningContract(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "docs", "newrelic-api", "schema", "manifest.schema.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var schema map[string]any
+	if err := json.Unmarshal(data, &schema); err != nil {
+		t.Fatal(err)
+	}
+	properties := schema["properties"].(map[string]any)
+	if got := properties["region"].(map[string]any)["enum"].([]any); len(got) != 3 {
+		t.Fatalf("region enum = %v", got)
+	}
+	endpoint := properties["schema_endpoint"].(map[string]any)["pattern"].(string)
+	if endpoint == "" || !strings.Contains(endpoint, "[^@?#]") {
+		t.Fatalf("schema endpoint pattern is not restrictive: %q", endpoint)
+	}
+	if len(schema["allOf"].([]any)) < 4 {
+		t.Fatal("published schema does not declare metadata/artifact conditional rules")
+	}
+	sourcePattern := properties["source_urls"].(map[string]any)["items"].(map[string]any)["pattern"].(string)
+	if !strings.Contains(sourcePattern, "40") {
+		t.Fatalf("source URL commit pattern missing: %q", sourcePattern)
+	}
+}
 
 const validManifest = `{
   "baseline_id": "newrelic-api-2026-12-11",

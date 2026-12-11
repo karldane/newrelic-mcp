@@ -50,6 +50,8 @@ type captureOptions struct {
 	Client   *http.Client
 }
 
+var renameCaptureFile = os.Rename
+
 func endpointForRegion(region, override string) (string, error) {
 	var endpoint string
 	switch strings.ToLower(strings.TrimSpace(region)) {
@@ -133,7 +135,8 @@ func captureSchema(ctx context.Context, options captureOptions) ([]byte, error) 
 			Schema json.RawMessage `json:"__schema"`
 		} `json:"data"`
 	}
-	if err := json.Unmarshal(responseBody, &envelope); err != nil || len(envelope.Data.Schema) == 0 || string(envelope.Data.Schema) == "null" || string(envelope.Data.Schema) == "{}" {
+	var schemaObject map[string]json.RawMessage
+	if err := json.Unmarshal(responseBody, &envelope); err != nil || len(envelope.Data.Schema) == 0 || string(envelope.Data.Schema) == "null" || json.Unmarshal(envelope.Data.Schema, &schemaObject) != nil || len(schemaObject) == 0 {
 		return nil, errors.New("schema response did not contain a non-null data.__schema object")
 	}
 	var value any
@@ -259,13 +262,44 @@ func runCapture(ctx context.Context, options captureOptions, manifestPath, regio
 	if err := schemaTemp.Close(); err != nil {
 		return fmt.Errorf("stage schema: %w", err)
 	}
-	if err := os.Rename(schemaTempPath, artifactPath); err != nil {
+	oldSchema, oldSchemaErr := os.ReadFile(artifactPath)
+	oldSchemaExists := oldSchemaErr == nil
+	if oldSchemaErr != nil && !os.IsNotExist(oldSchemaErr) {
+		return fmt.Errorf("preserve schema: %w", oldSchemaErr)
+	}
+	if err := renameCaptureFile(schemaTempPath, artifactPath); err != nil {
 		return fmt.Errorf("replace schema: %w", err)
 	}
-	if err := os.Rename(manifestTempPath, manifestPath); err != nil {
+	if err := renameCaptureFile(manifestTempPath, manifestPath); err != nil {
+		if restoreErr := restoreSchema(artifactPath, oldSchema, oldSchemaExists); restoreErr != nil {
+			return fmt.Errorf("replace manifest: %w; restore schema: %v", err, restoreErr)
+		}
 		return fmt.Errorf("replace manifest: %w", err)
 	}
 	return nil
+}
+
+func restoreSchema(path string, old []byte, existed bool) error {
+	if !existed {
+		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+			return err
+		}
+		return nil
+	}
+	temp, err := os.CreateTemp(filepath.Dir(path), ".schema-restore-*.tmp")
+	if err != nil {
+		return err
+	}
+	tempPath := temp.Name()
+	defer os.Remove(tempPath)
+	if _, err := temp.Write(old); err != nil {
+		temp.Close()
+		return err
+	}
+	if err := temp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tempPath, path)
 }
 
 func rejectSymlinkComponents(base, target string) error {

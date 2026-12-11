@@ -60,3 +60,30 @@ The requested implementation is complete. No security or contract finding was
 deferred. Existing package-level coverage remains below 80%; raising that
 baseline would require a separate broad test-coverage task beyond this
 hardening change.
+
+## Final hardening fix wave
+
+The follow-up review identified three Important findings and all three were
+addressed:
+
+1. `data.__schema` is now decoded as a JSON object and must be non-empty.
+   Arrays, strings, numbers, booleans, null, and `{}` are rejected before
+   capture loads or writes any files. Table-driven regression tests cover each
+   invalid JSON type.
+2. Capture now preserves the prior schema bytes before replacement. If the
+   manifest replacement fails after the schema replacement, the old schema is
+   staged and restored (or the newly-created schema is removed when there was
+   no prior schema). A forced second-replacement failure test verifies the old
+   manifest/schema pair remains unchanged and consistent.
+3. The published JSON Schema now declares the region enum, metadata coupling,
+   exact schema artifact requirements for schema-inclusive manifests, the
+   prohibition on that artifact for docs-only manifests, source URL commit
+   shape, artifact traversal restrictions, and endpoint URL exclusions for
+   credentials/query/fragment data. The shell verifier applies the same
+   endpoint exclusions. Exact equality between a source URL's commit and the
+   `docs_commit` field remains enforced by Go/shell because standard JSON
+   Schema has no cross-field-value equality operator; the schema requires a
+   40-character hexadecimal commit-shaped URL component.
+
+The EU schema artifact remains byte-for-byte unchanged with checksum
+`57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec`.
