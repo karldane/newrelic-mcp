@@ -335,7 +335,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 441,
+          "line": 492,
           "source": "newrelic/dashboard_crud_tools.go"
         }
       ],
@@ -399,7 +399,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 352,
+          "line": 397,
           "source": "newrelic/notifications_tools.go"
         }
       ],
@@ -648,7 +648,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 401,
+          "line": 404,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -775,7 +775,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 347,
+          "line": 350,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -905,7 +905,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 374,
+          "line": 377,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -955,7 +955,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 147,
+          "line": 162,
           "source": "newrelic/service_levels_tools.go"
         }
       ],
@@ -1082,7 +1082,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 320,
+          "line": 323,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -1147,7 +1147,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 271,
+          "line": 316,
           "source": "newrelic/notifications_tools.go"
         }
       ],
@@ -1212,7 +1212,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 431,
+          "line": 476,
           "source": "newrelic/notifications_tools.go"
         }
       ],
@@ -1262,7 +1262,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 259,
+          "line": 231,
           "source": "newrelic/workflows_tools.go"
         }
       ],
@@ -1502,7 +1502,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 701,
+          "line": 752,
           "source": "newrelic/dashboard_crud_tools.go"
         }
       ],
@@ -1608,7 +1608,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 489,
+          "line": 534,
           "source": "newrelic/notifications_tools.go"
         }
       ],
@@ -1778,7 +1778,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 617,
+          "line": 560,
           "source": "newrelic/workflows_tools.go"
         }
       ],
@@ -2100,7 +2100,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 306,
+          "line": 357,
           "source": "newrelic/dashboard_crud_tools.go"
         }
       ],
@@ -2508,7 +2508,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 165,
+          "line": 137,
           "source": "newrelic/workflows_tools.go"
         }
       ],
@@ -2702,7 +2702,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 17,
+          "line": 16,
           "source": "newrelic/cloud_tools.go"
         },
         {
@@ -2935,7 +2935,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 178,
+          "line": 223,
           "source": "newrelic/notifications_tools.go"
         }
       ],
@@ -3042,7 +3042,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 87,
+          "line": 132,
           "source": "newrelic/notifications_tools.go"
         }
       ],
@@ -3471,7 +3471,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 62,
+          "line": 34,
           "source": "newrelic/workflows_tools.go"
         }
       ],
@@ -4148,7 +4148,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 531,
+          "line": 474,
           "source": "newrelic/workflows_tools.go"
         }
       ],
@@ -4333,7 +4333,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 595,
+          "line": 646,
           "source": "newrelic/dashboard_crud_tools.go"
         }
       ],
@@ -4456,7 +4456,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 545,
+          "line": 548,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -4583,7 +4583,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 491,
+          "line": 494,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -4713,7 +4713,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 518,
+          "line": 521,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -4733,7 +4733,7 @@
       "name": "update_service_level",
       "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
       "parameters": [
-        "account_id",
+        "entity_guid",
         "sli_id",
         "target",
         "time_window"
@@ -4759,7 +4759,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 276,
+          "line": 291,
           "source": "newrelic/service_levels_tools.go"
         }
       ],
@@ -4886,7 +4886,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 464,
+          "line": 467,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -5049,7 +5049,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 392,
+          "line": 364,
           "source": "newrelic/workflows_tools.go"
         }
       ],
@@ -5138,11 +5138,11 @@
     "update_workflow"
   ],
   "toolContractSnapshot": {
-    "capturedAt": "2026-12-12T11:44:20.110283Z",
+    "capturedAt": "2026-12-12T13:17:19.730768Z",
     "path": "docs/newrelic-api/tool-list-contracts-2026-12-12.json",
     "registrationCount": 72,
-    "sha256": "643f8dc2f04afaded39f2ce454ff385785d9a9b2cc7fab47d87857d41ae01428",
+    "sha256": "b18e257bd9108a1f2fd1bafdacd8472a0e6288f2f5fec3fc53d828e5eed87287",
     "snapshotId": "newrelic-tools-list-2026-12-12",
-    "sourceCommit": "c35d78b3c265d42351bea356a033804b5ec76927"
+    "sourceCommit": "b3308d4ed7fe994ad06c37f24619906d0e7e84dc"
   }
 }

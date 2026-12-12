@@ -240,8 +240,12 @@ func TestNRQLQueryToolMissingAccountID(t *testing.T) {
 }
 
 func TestListAlertsTool(t *testing.T) {
+	var captured capturedGraphQLRequest
 	// Create a mock New Relic server
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Fatalf("decode request: %v", err)
+		}
 		response := map[string]interface{}{
 			"data": map[string]interface{}{
 				"actor": map[string]interface{}{
@@ -284,6 +288,12 @@ func TestListAlertsTool(t *testing.T) {
 
 	if !contains(result.RawText, "Test Policy") {
 		t.Errorf("Expected result to contain 'Test Policy', got: %s", result.RawText)
+	}
+	if !contains(captured.Query, "account(id: $accountId)") || contains(captured.Query, "account(id: 12345)") {
+		t.Fatalf("list_alerts did not bind account ID as a GraphQL variable: %s", captured.Query)
+	}
+	if captured.Variables["accountId"] != float64(12345) {
+		t.Fatalf("accountId variable = %#v, want numeric account ID", captured.Variables["accountId"])
 	}
 }
 

@@ -1,9 +1,9 @@
 {
   "capture_kind": "Local stdio MCP tools/list response; no New Relic API call",
-  "captured_at": "2026-12-12T11:44:20.110283Z",
+  "captured_at": "2026-12-12T13:17:19.730768Z",
   "registration_count": 72,
   "snapshot_id": "newrelic-tools-list-2026-12-12",
-  "source_commit": "c35d78b3c265d42351bea356a033804b5ec76927",
+  "source_commit": "b3308d4ed7fe994ad06c37f24619906d0e7e84dc",
   "tools": [
     {
       "_meta": {
@@ -3010,11 +3010,20 @@
                 "description": "Name of the workload",
                 "type": "string"
               },
-              "workload": {
-                "description": "Workload-specific details",
+              "workloadStatus": {
+                "description": "Current workload status",
                 "properties": {
-                  "status": {
+                  "description": {
+                    "type": "string"
+                  },
+                  "statusSource": {
+                    "type": "string"
+                  },
+                  "statusValue": {
                     "description": "Current operational status of the workload",
+                    "type": "string"
+                  },
+                  "summary": {
                     "type": "string"
                   }
                 },
@@ -3742,9 +3751,39 @@
                   "description": "Name of the service level indicator",
                   "type": "string"
                 },
-                "sli": {
-                  "description": "Service level indicator configuration and metrics",
-                  "type": "object"
+                "objectives": {
+                  "description": "SLO objectives for the service level indicator",
+                  "items": {
+                    "properties": {
+                      "description": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "target": {
+                        "type": "number"
+                      },
+                      "timeWindow": {
+                        "properties": {
+                          "rolling": {
+                            "properties": {
+                              "count": {
+                                "type": "integer"
+                              },
+                              "unit": {
+                                "type": "string"
+                              }
+                            },
+                            "type": "object"
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "type": "array"
                 }
               },
               "type": "object"
@@ -5252,8 +5291,8 @@
       "description": "Update a service level SLO target (requires --write-enabled)",
       "inputSchema": {
         "properties": {
-          "account_id": {
-            "description": "Account ID (optional)",
+          "entity_guid": {
+            "description": "Entity GUID that owns the SLI",
             "type": "string"
           },
           "sli_id": {
@@ -5265,11 +5304,12 @@
             "type": "number"
           },
           "time_window": {
-            "description": "WEEK or MONTH (optional)",
+            "description": "Optional WEEK or MONTH objective selector; required when the SLI has multiple rolling objectives",
             "type": "string"
           }
         },
         "required": [
+          "entity_guid",
           "sli_id",
           "target"
         ],

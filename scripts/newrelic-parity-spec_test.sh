@@ -66,6 +66,15 @@ delete_entity = by_name["delete_entity"]
 if "forceDelete: Boolean!" not in delete_entity or "default `false`" not in delete_entity:
     raise SystemExit("delete_entity contract must document the schema default and the explicit MCP confirmation input")
 
+get_workload = by_name["get_workload"]
+if "WorkloadEntity.workloadStatus: WorkloadStatus" not in get_workload or "not schema-valid" in get_workload:
+    raise SystemExit("get_workload schema evidence must follow the WorkloadEntity inline fragment")
+
+for name in ("list_alerts", "list_cloud_providers", "create_workflow", "get_alert_policy"):
+    account_tool = by_name[name]
+    if "Optional `account_id` is used when supplied" not in account_tool:
+        raise SystemExit(f"{name} must document the handler's account selection behavior")
+
 if len(registered) != inventory.get("registeredCount"):
     raise SystemExit(f"inventory registration count is inconsistent: {inventory.get('registeredCount')} vs {len(registered)}")
 if not registered.issubset(names):

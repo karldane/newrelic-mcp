@@ -88,12 +88,25 @@ def path_evidence(operation: str) -> str:
     if not resolved:
         return "No concrete GraphQL field path recorded in README; see the handler audit below."
     root_kind, raw = resolved
+    type_hints = re.findall(r"\(([A-Za-z_][A-Za-z0-9_]*)\)", operation)
     root_name = schema.get("queryType" if root_kind == "query" else "mutationType", {}).get("name", "?")
     current_type = root_name
     chain = []
     for component in raw.split("."):
         current = schema_types.get(current_type, {})
         field = next((item for item in current.get("fields", []) or [] if item.get("name") == component), None)
+        if not field:
+            for hinted_type in type_hints:
+                hinted = schema_types.get(hinted_type, {})
+                implements = {item.get("name") for item in hinted.get("interfaces", []) or []}
+                possible_types = {item.get("name") for item in current.get("possibleTypes", []) or []}
+                hinted_field = next((item for item in hinted.get("fields", []) or [] if item.get("name") == component), None)
+                if hinted_field and (current_type in implements or hinted_type in possible_types):
+                    chain.append(f"`... on {hinted_type}`")
+                    current_type = hinted_type
+                    current = hinted
+                    field = hinted_field
+                    break
         if not field:
             attempted = " -> ".join(chain + [f"{current_type}.{component} (NOT IN PINNED SCHEMA)"])
             return f"`{raw}` is **not schema-valid**: {attempted}."
@@ -213,7 +226,10 @@ def account_region_behavior(name: str, tool: dict | None, entry: dict) -> str:
     body = handler_body(name)
     has_single_account = "account_id" in properties
     has_multiple_accounts = "account_ids" in properties
-    runtime_detection = "getOrDetectAccountID(ctx, accountID)" in body
+    account_helper = r"(?:getOrDetectAccountID(?:Int32)?|resolveAccountIDInt32|alertAccountID)"
+    runtime_detection = bool(re.search(
+        rf"\b{account_helper}\s*\(\s*ctx\s*,(?:\s*(?:t\.)?client\s*,)?\s*accountID\s*\)", body
+    ))
     if has_multiple_accounts:
         behavior = "`account_ids` is the declared cross-account selector; no single-account autodetection is implied."
     elif has_single_account and runtime_detection:

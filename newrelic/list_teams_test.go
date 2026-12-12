@@ -32,8 +32,8 @@ func teamData(entities interface{}) map[string]interface{} {
 func TestListTeamsReturnsCapturedFields(t *testing.T) {
 	response := teamData([]map[string]interface{}{{"id": "team-1", "name": "Platform", "description": "Core team", "aliases": []interface{}{"platform"}, "hierarchyLevelId": "level-1", "parentId": "parent-1", "type": "TEAM"}})
 	server := teamServer(t, response, func(query string) {
-		if !strings.Contains(query, `query: "type = ''TEAM''"`) {
-			t.Errorf("default query not present: %s", query)
+		if !strings.Contains(query, "entitySearch(query: $query)") {
+			t.Errorf("default entity query is not bound as a variable: %s", query)
 		}
 	})
 	result, err := server.ExecuteTool(context.Background(), "list_teams", nil)
@@ -87,13 +87,37 @@ func TestListTeamsGraphQLError(t *testing.T) {
 }
 func TestListTeamsCustomQueryEscapes(t *testing.T) {
 	server := teamServer(t, teamData([]interface{}{}), func(query string) {
-		if !strings.Contains(query, `name = ''A\"B''`) {
-			t.Errorf("custom query was not escaped: %s", query)
+		if !strings.Contains(query, "entitySearch(query: $query)") {
+			t.Errorf("custom query is not bound as a variable: %s", query)
 		}
 	})
 	_, err := server.ExecuteTool(context.Background(), "list_teams", map[string]interface{}{"query": `name = 'A"B'`})
 	if err != nil {
 		t.Fatalf("custom query failed: %v", err)
+	}
+}
+
+func TestListTeamsBindsCustomQueryAsVariable(t *testing.T) {
+	var captured capturedGraphQLRequest
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(teamData([]interface{}{}))
+	}))
+	defer api.Close()
+
+	query := `name = 'A"B' AND description = 'C\\D'`
+	server := NewServerWithEndpoint("test-key", api.URL)
+	if _, err := server.ExecuteTool(context.Background(), "list_teams", map[string]interface{}{"query": query}); err != nil {
+		t.Fatalf("list_teams failed: %v", err)
+	}
+	if !strings.Contains(captured.Query, "query ListTeams($query: String!)") || !strings.Contains(captured.Query, "entitySearch(query: $query)") || strings.Contains(captured.Query, query) {
+		t.Fatalf("team query did not isolate caller text in variables: %s", captured.Query)
+	}
+	if captured.Variables["query"] != query {
+		t.Fatalf("query variable = %#v, want exact caller filter %q", captured.Variables["query"], query)
 	}
 }
 func TestListTeamsRejectsNonStringQuery(t *testing.T) {

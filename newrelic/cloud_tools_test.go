@@ -10,15 +10,11 @@ import (
 )
 
 func TestListCloudProvidersToolReturnsProviders(t *testing.T) {
-	var query string
+	var captured capturedGraphQLRequest
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var request struct {
-			Query string `json:"query"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
 			t.Fatalf("decode request: %v", err)
 		}
-		query = request.Query
 		json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
 			"actor": map[string]interface{}{"account": map[string]interface{}{"cloud": map[string]interface{}{
 				"providers": []map[string]interface{}{
@@ -37,8 +33,11 @@ func TestListCloudProvidersToolReturnsProviders(t *testing.T) {
 	if !strings.Contains(result.RawText, "Amazon Web Services") || !strings.Contains(result.RawText, "gcp") {
 		t.Fatalf("expected provider names and slugs, got %q", result.RawText)
 	}
-	if !strings.Contains(query, "account(id: 123)") || !strings.Contains(query, "cloud") || !strings.Contains(query, "providers") {
-		t.Fatalf("query did not select account cloud providers: %q", query)
+	if !strings.Contains(captured.Query, "account(id: $accountId)") || contains(captured.Query, "account(id: 123)") || !strings.Contains(captured.Query, "cloud") || !strings.Contains(captured.Query, "providers") {
+		t.Fatalf("query did not bind account and select cloud providers: %q", captured.Query)
+	}
+	if captured.Variables["accountId"] != float64(123) {
+		t.Fatalf("accountId variable = %#v, want numeric account ID", captured.Variables["accountId"])
 	}
 }
 
@@ -74,7 +73,7 @@ func TestListCloudProvidersToolRejectsInvalidAccountIDBeforeNetwork(t *testing.T
 	}))
 	defer api.Close()
 
-	for _, accountID := range []string{"12abc", "123) { cloud { providers { id } } }", "-1", "1.5", " 123"} {
+	for _, accountID := range []string{"12abc", "123) { cloud { providers { id } } }", "-1", "1.5", " 123", "2147483648"} {
 		_, err := NewServerWithEndpoint("test-key", api.URL).ExecuteTool(context.Background(), "list_cloud_providers", map[string]interface{}{"account_id": accountID})
 		if err == nil || !strings.Contains(err.Error(), "invalid account_id") {
 			t.Errorf("account_id %q: expected validation error, got %v", accountID, err)

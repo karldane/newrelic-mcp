@@ -543,13 +543,13 @@ func (t *ListAlertsTool) Schema() mcp.ToolInputSchema {
 }
 func (t *ListAlertsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := t.client.getOrDetectAccountIDInt32(ctx, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`{
+	gql := `query ListAlertPolicies($accountId: Int!) {
 	  actor {
-		account(id: %s) {
+		account(id: $accountId) {
 		  alerts {
 			policiesSearch {
 			  policies {
@@ -561,8 +561,8 @@ func (t *ListAlertsTool) Handle(ctx framework.CallContext, args map[string]inter
 		  }
 		}
 	  }
-	}`, aid)
-	acct, err := t.client.nerdGraphQuery(ctx, gql)
+	}`
+	acct, err := t.client.nerdGraphQueryWithVariables(ctx, gql, map[string]interface{}{"accountId": aid})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query alerts: %w", err)
 	}

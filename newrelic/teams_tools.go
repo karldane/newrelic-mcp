@@ -34,14 +34,10 @@ func (t *ListTeamsTool) Handle(ctx framework.CallContext, args map[string]interf
 			return framework.TextResult(""), fmt.Errorf("query must not be blank")
 		}
 	}
-	// escapeString applies NRQL escaping; the additional GraphQL escaping protects
-	// the enclosing quoted GraphQL argument.
-	safeQuery := strings.ReplaceAll(escapeString(query), `\`, `\\`)
-	safeQuery = strings.ReplaceAll(safeQuery, `"`, `\"`)
-	gql := fmt.Sprintf(`{
+	gql := `query ListTeams($query: String!) {
   actor {
     entityManagement {
-      entitySearch(query: "%s") {
+      entitySearch(query: $query) {
         entities {
           ... on EntityManagementTeamEntity {
             id
@@ -56,8 +52,8 @@ func (t *ListTeamsTool) Handle(ctx framework.CallContext, args map[string]interf
       }
     }
   }
-}`, safeQuery)
-	actor, err := t.client.actorGraphQuery(ctx, gql)
+	}`
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{"query": query})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query teams: %w", err)
 	}
