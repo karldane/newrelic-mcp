@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/mark3labs/mcp-go/mcp"
 )
 
 func TestListSyntheticMonitorsAppliesLimit(t *testing.T) {
@@ -647,6 +649,266 @@ func TestCreatePingMonitorUnexpectedResponse(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("Expected error for unexpected response")
+	}
+}
+
+func TestTypedSyntheticMonitorCreateMutations(t *testing.T) {
+	cases := []struct {
+		name       string
+		tool       string
+		root       string
+		args       map[string]interface{}
+		inputKey   string
+		checkInput func(*testing.T, map[string]interface{})
+	}{
+		{
+			name: "private location", tool: "create_private_location", root: "syntheticsCreatePrivateLocation", inputKey: "variables",
+			args: map[string]interface{}{"name": "Private location", "description": "Runner", "account_id": "12345"},
+			checkInput: func(t *testing.T, variables map[string]interface{}) {
+				if variables["accountId"] != float64(12345) || variables["name"] != "Private location" || variables["verifiedScriptExecution"] != false {
+					t.Fatalf("private location variables = %#v", variables)
+				}
+			},
+		},
+		{
+			name: "simple browser", tool: "create_simple_browser_monitor", root: "syntheticsCreateSimpleBrowserMonitor", inputKey: "monitor",
+			args: map[string]interface{}{"name": "Browser", "uri": "https://example.test", "locations": "US_EAST_1", "account_id": "12345"},
+			checkInput: func(t *testing.T, variables map[string]interface{}) {
+				monitor, _ := variables["monitor"].(map[string]interface{})
+				locations, _ := monitor["locations"].(map[string]interface{})
+				public, _ := locations["public"].([]interface{})
+				browsers, _ := monitor["browsers"].([]interface{})
+				devices, _ := monitor["devices"].([]interface{})
+				if variables["accountId"] != float64(12345) || monitor["uri"] != "https://example.test" || len(public) != 1 || len(browsers) == 0 || len(devices) == 0 || monitor["period"] != "EVERY_5_MINUTES" {
+					t.Fatalf("simple browser monitor = %#v", monitor)
+				}
+			},
+		},
+		{
+			name: "scripted API", tool: "create_scripted_api_monitor", root: "syntheticsCreateScriptApiMonitor", inputKey: "monitor",
+			args: map[string]interface{}{"name": "API", "script": `const response = await fetch("https://example.test");`, "locations": "US_EAST_1", "account_id": "12345"},
+			checkInput: func(t *testing.T, variables map[string]interface{}) {
+				monitor, _ := variables["monitor"].(map[string]interface{})
+				if monitor["script"] != `const response = await fetch("https://example.test");` || monitor["status"] != "ENABLED" {
+					t.Fatalf("scripted API monitor = %#v", monitor)
+				}
+			},
+		},
+		{
+			name: "scripted browser", tool: "create_scripted_browser_monitor", root: "syntheticsCreateScriptBrowserMonitor", inputKey: "monitor",
+			args: map[string]interface{}{"name": "Browser script", "script": `await $webDriver.get("https://example.test");`, "locations": "US_EAST_1", "account_id": "12345"},
+			checkInput: func(t *testing.T, variables map[string]interface{}) {
+				monitor, _ := variables["monitor"].(map[string]interface{})
+				if monitor["script"] != `await $webDriver.get("https://example.test");` || monitor["scriptType"] != "SCRIPTED_BROWSER" {
+					t.Fatalf("scripted browser monitor = %#v", monitor)
+				}
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var captured capturedGraphQLRequest
+			mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+					t.Errorf("decode GraphQL request: %v", err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				response := map[string]interface{}{"errors": []interface{}{}}
+				if tc.root == "syntheticsCreatePrivateLocation" {
+					response["guid"], response["name"] = "private-guid", "Private location"
+				} else {
+					response["monitor"] = map[string]interface{}{"guid": "monitor-guid", "name": "monitor"}
+				}
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{tc.root: response}})
+			}))
+			defer mockNR.Close()
+
+			server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+			result, err := server.ExecuteTool(context.Background(), tc.tool, tc.args)
+			if err != nil {
+				t.Fatalf("%s failed: %v", tc.tool, err)
+			}
+			if !contains(captured.Query, tc.root) || !contains(result.RawText, "guid") {
+				t.Fatalf("output=%q query=%s", result.RawText, captured.Query)
+			}
+			if script, ok := tc.args["script"].(string); ok && contains(result.RawText, script) {
+				t.Fatalf("script source was exposed in the tool result: %q", result.RawText)
+			}
+			tc.checkInput(t, captured.Variables)
+		})
+	}
+}
+
+func TestTypedSyntheticMonitorToolsRemainWriteGated(t *testing.T) {
+	cases := []struct {
+		tool string
+		args map[string]interface{}
+	}{
+		{"create_private_location", map[string]interface{}{"name": "Private location", "account_id": "12345"}},
+		{"create_simple_browser_monitor", map[string]interface{}{"name": "Browser", "uri": "https://example.test", "account_id": "12345"}},
+		{"create_scripted_api_monitor", map[string]interface{}{"name": "API", "script": "return true", "account_id": "12345"}},
+		{"create_scripted_browser_monitor", map[string]interface{}{"name": "Browser script", "script": "return true", "account_id": "12345"}},
+		{"update_private_location", map[string]interface{}{"monitor_guid": "private-guid", "description": "Updated"}},
+		{"update_simple_browser_monitor", map[string]interface{}{"monitor_guid": "monitor-guid", "name": "Updated"}},
+		{"update_scripted_api_monitor", map[string]interface{}{"monitor_guid": "monitor-guid", "name": "Updated"}},
+		{"update_scripted_browser_monitor", map[string]interface{}{"monitor_guid": "monitor-guid", "name": "Updated"}},
+	}
+	server := NewServer("test-key")
+	for _, tc := range cases {
+		t.Run(tc.tool, func(t *testing.T) {
+			_, err := server.ExecuteTool(context.Background(), tc.tool, tc.args)
+			if err == nil || !contains(err.Error(), "write tools are disabled") {
+				t.Fatalf("%s error = %v, want readonly write-gate error", tc.tool, err)
+			}
+		})
+	}
+}
+
+func TestTypedSyntheticMonitorMutationErrorsAreReturned(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"syntheticsCreateSimpleBrowserMonitor": map[string]interface{}{
+			"monitor": nil, "errors": []interface{}{map[string]interface{}{"type": "VALIDATION_ERROR", "description": "invalid browser configuration"}},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	_, err := server.ExecuteTool(context.Background(), "create_simple_browser_monitor", map[string]interface{}{
+		"name": "Browser", "uri": "https://example.test", "account_id": "12345",
+	})
+	if err == nil || !contains(err.Error(), "invalid browser configuration") {
+		t.Fatalf("create_simple_browser_monitor error = %v, want API error", err)
+	}
+}
+
+func TestScriptedMonitorSchemasDoNotExposeCredentialFields(t *testing.T) {
+	schemas := []mcp.ToolInputSchema{
+		(&CreateScriptedAPIMonitorTool{}).Schema(),
+		(&CreateScriptedBrowserMonitorTool{}).Schema(),
+		(&UpdateScriptedAPIMonitorTool{}).Schema(),
+		(&UpdateScriptedBrowserMonitorTool{}).Schema(),
+	}
+	for _, schema := range schemas {
+		for _, field := range []string{"password", "api_key", "token", "credential_value", "vse_password"} {
+			if _, present := schema.Properties[field]; present {
+				t.Fatalf("scripted monitor schema exposes raw credential field %q", field)
+			}
+		}
+	}
+}
+
+func TestSyntheticMonitorFieldsRejectFieldsForWrongMonitorType(t *testing.T) {
+	cases := []struct {
+		name     string
+		typeName string
+		args     map[string]interface{}
+	}{
+		{"script on simple browser", "SIMPLE_BROWSER", map[string]interface{}{"script": "return true"}},
+		{"uri on scripted API", "SCRIPT_API", map[string]interface{}{"uri": "https://example.test"}},
+		{"script type on scripted API", "SCRIPT_API", map[string]interface{}{"script_type": "SCRIPTED_BROWSER"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if _, err := syntheticMonitorFields(tc.args, tc.typeName, false); err == nil {
+				t.Fatalf("expected mismatched %s input to be rejected", tc.name)
+			}
+		})
+	}
+}
+
+func TestTypedSyntheticMonitorUpdateMutations(t *testing.T) {
+	schemas := []struct {
+		name       string
+		properties map[string]interface{}
+	}{
+		{"update_simple_browser_monitor", (&UpdateSimpleBrowserMonitorTool{}).Schema().Properties},
+		{"update_scripted_api_monitor", (&UpdateScriptedAPIMonitorTool{}).Schema().Properties},
+		{"update_scripted_browser_monitor", (&UpdateScriptedBrowserMonitorTool{}).Schema().Properties},
+	}
+	for _, schema := range schemas {
+		for _, field := range []string{"period", "status"} {
+			property, _ := schema.properties[field].(map[string]interface{})
+			if _, hasDefault := property["default"]; hasDefault {
+				t.Errorf("%s %s schema has an implicit update default: %#v", schema.name, field, property["default"])
+			}
+		}
+	}
+	cases := []struct {
+		name  string
+		tool  string
+		root  string
+		args  map[string]interface{}
+		check func(*testing.T, map[string]interface{})
+	}{
+		{
+			name: "private location", tool: "update_private_location", root: "syntheticsUpdatePrivateLocation",
+			args: map[string]interface{}{"monitor_guid": "private-guid", "description": "Updated"},
+			check: func(t *testing.T, variables map[string]interface{}) {
+				if variables["guid"] != "private-guid" || variables["description"] != "Updated" {
+					t.Fatalf("private location update variables = %#v", variables)
+				}
+			},
+		},
+		{
+			name: "simple browser", tool: "update_simple_browser_monitor", root: "syntheticsUpdateSimpleBrowserMonitor",
+			args: map[string]interface{}{"monitor_guid": "monitor-guid", "name": "Updated", "status": "DISABLED"},
+			check: func(t *testing.T, variables map[string]interface{}) {
+				monitor, _ := variables["monitor"].(map[string]interface{})
+				if variables["guid"] != "monitor-guid" || monitor["name"] != "Updated" || monitor["status"] != "DISABLED" {
+					t.Fatalf("simple browser update variables = %#v", variables)
+				}
+			},
+		},
+		{
+			name: "scripted API", tool: "update_scripted_api_monitor", root: "syntheticsUpdateScriptApiMonitor",
+			args: map[string]interface{}{"monitor_guid": "monitor-guid", "script": `return await fetch("https://example.test");`},
+			check: func(t *testing.T, variables map[string]interface{}) {
+				monitor, _ := variables["monitor"].(map[string]interface{})
+				if monitor["script"] != `return await fetch("https://example.test");` {
+					t.Fatalf("scripted API update variables = %#v", variables)
+				}
+			},
+		},
+		{
+			name: "scripted browser", tool: "update_scripted_browser_monitor", root: "syntheticsUpdateScriptBrowserMonitor",
+			args: map[string]interface{}{"monitor_guid": "monitor-guid", "name": "Updated script"},
+			check: func(t *testing.T, variables map[string]interface{}) {
+				monitor, _ := variables["monitor"].(map[string]interface{})
+				if monitor["name"] != "Updated script" || variables["guid"] != "monitor-guid" {
+					t.Fatalf("scripted browser update variables = %#v", variables)
+				}
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			var captured capturedGraphQLRequest
+			mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+					t.Errorf("decode GraphQL request: %v", err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				response := map[string]interface{}{"errors": []interface{}{}}
+				if tc.root == "syntheticsUpdatePrivateLocation" {
+					response["guid"], response["name"] = "private-guid", "Updated"
+				} else {
+					response["monitor"] = map[string]interface{}{"guid": "monitor-guid", "name": "Updated"}
+				}
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{tc.root: response}})
+			}))
+			defer mockNR.Close()
+
+			server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+			result, err := server.ExecuteTool(context.Background(), tc.tool, tc.args)
+			if err != nil {
+				t.Fatalf("%s failed: %v", tc.tool, err)
+			}
+			if !contains(captured.Query, tc.root) || !contains(result.RawText, "Updated") {
+				t.Fatalf("output=%q query=%s", result.RawText, captured.Query)
+			}
+			tc.check(t, captured.Variables)
+		})
 	}
 }
 

@@ -37,7 +37,7 @@
 - `newrelic/alert_policy_tools.go`, `newrelic/newrelic_tools.go`, `newrelic/alert_policy_tools_test.go`, `newrelic/write_tools_test.go`: alert condition/violation contracts and explicit unsupported behavior.
 - `newrelic/service_levels_tools.go`, `newrelic/service_levels_tools_test.go`: service-level input mapping.
 - `newrelic/notifications_tools.go`, `newrelic/notifications_tools_test.go`, `newrelic/workflows_tools.go`, `newrelic/workflows_tools_test.go`: typed notification/workflow mutations and output metadata.
-- `newrelic/synthetics_tools.go`, `newrelic/synthetics_tools_test.go`: typed monitor/private-location operations.
+- `newrelic/synthetics_tools.go`, `newrelic/synthetic_monitor_crud_tools.go`, `newrelic/synthetics_tools_test.go`: typed monitor/private-location operations.
 - `newrelic/async_nrql_tools.go`, `newrelic/newrelic.go`, `newrelic/log_query.go`, and corresponding `_test.go` files: safe NRQL/trace/log/APM/infrastructure behavior.
 - New `newrelic/log_configuration_tools.go` and `newrelic/log_configuration_tools_test.go`: read-only log parsing/data partition inspection.
 - `newrelic/workloads_tools.go`, `newrelic/workloads_tools_test.go`: supported workload list behavior or explicit unsupported/deprecated handling.
@@ -105,7 +105,7 @@
 
 ### Task 5: Service levels and synthetic monitor operations
 
-**Files:** `newrelic/service_levels_tools.go`, `newrelic/service_levels_tools_test.go`, `newrelic/synthetics_tools.go`, `newrelic/synthetics_tools_test.go`, `newrelic/newrelic.go` registration.
+**Files:** `newrelic/service_levels_tools.go`, `newrelic/service_levels_tools_test.go`, `newrelic/synthetics_tools.go`, `newrelic/synthetic_monitor_crud_tools.go`, `newrelic/synthetics_tools_test.go`, `newrelic/newrelic.go` registration.
 
 **Interfaces:** Consumes `ServiceLevelIndicator*Input` and type-specific `synthetics*` mutations from the pinned schema. Produces corrected SLI create/update and registered typed missing synthetic create/update tools.
 

@@ -2,10 +2,37 @@ package newrelic
 
 import (
 	"fmt"
+	"regexp"
+	"strings"
 
 	"github.com/karldane/mcp-framework/framework"
 	"github.com/mark3labs/mcp-go/mcp"
 )
+
+var serviceLevelEventQueryPattern = regexp.MustCompile(`(?i)^\s*SELECT\s+count\(\*\)\s+FROM\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:WHERE\s+(.+?))?\s*;?\s*$`)
+
+func serviceLevelEventInput(query string) (map[string]interface{}, error) {
+	matches := serviceLevelEventQueryPattern.FindStringSubmatch(strings.TrimSpace(query))
+	if len(matches) != 3 {
+		return nil, fmt.Errorf("event query must use SELECT count(*) FROM <event> with an optional WHERE clause")
+	}
+	input := map[string]interface{}{"from": matches[1]}
+	if where := strings.TrimSpace(matches[2]); where != "" {
+		input["where"] = where
+	}
+	return input, nil
+}
+
+func serviceLevelWindow(value string) (int, error) {
+	switch strings.ToUpper(strings.TrimSpace(value)) {
+	case "", "WEEK":
+		return 7, nil
+	case "MONTH":
+		return 30, nil
+	default:
+		return 0, fmt.Errorf("time_window must be WEEK or MONTH")
+	}
+}
 
 type ListServiceLevelsTool struct {
 	framework.BaseTool
@@ -14,7 +41,7 @@ type ListServiceLevelsTool struct {
 
 func (t *ListServiceLevelsTool) Name() string        { return "list_service_levels" }
 func (t *ListServiceLevelsTool) Description() string { return "List service levels for an entity" }
-func (t *ListServiceLevelsTool) Title() string        { return "Service Levels" }
+func (t *ListServiceLevelsTool) Title() string       { return "Service Levels" }
 func (t *ListServiceLevelsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -117,9 +144,11 @@ type CreateServiceLevelTool struct {
 	client *Client
 }
 
-func (t *CreateServiceLevelTool) Name() string        { return "create_service_level" }
-func (t *CreateServiceLevelTool) Description() string { return "Create a service level indicator with SLO (requires --write-enabled)" }
-func (t *CreateServiceLevelTool) Title() string        { return "Create Service Level" }
+func (t *CreateServiceLevelTool) Name() string { return "create_service_level" }
+func (t *CreateServiceLevelTool) Description() string {
+	return "Create a service level indicator with SLO (requires --write-enabled)"
+}
+func (t *CreateServiceLevelTool) Title() string { return "Create Service Level" }
 func (t *CreateServiceLevelTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -142,48 +171,41 @@ func (t *CreateServiceLevelTool) Handle(ctx framework.CallContext, args map[stri
 	validEvents, _ := args["valid_events"].(string)
 	goodEvents, _ := args["good_events"].(string)
 	target, _ := args["target"].(float64)
-	if entityGUID == "" || name == "" || validEvents == "" || goodEvents == "" || target <= 0 {
+	if strings.TrimSpace(entityGUID) == "" || strings.TrimSpace(name) == "" || strings.TrimSpace(validEvents) == "" || strings.TrimSpace(goodEvents) == "" || target <= 0 || target > 100 {
 		return framework.TextResult(""), fmt.Errorf("entity_guid, name, valid_events, good_events, and target are required")
 	}
+	validInput, err := serviceLevelEventInput(validEvents)
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("invalid valid_events: %w", err)
+	}
+	goodInput, err := serviceLevelEventInput(goodEvents)
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("invalid good_events: %w", err)
+	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := resolveAccountIDInt32(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	desc, _ := args["description"].(string)
 	timeWindow, _ := args["time_window"].(string)
-	if timeWindow == "" {
-		timeWindow = "WEEK"
+	windowCount, err := serviceLevelWindow(timeWindow)
+	if err != nil {
+		return framework.TextResult(""), err
 	}
-	safeName := escapeString(name)
-	safeDesc := escapeString(desc)
-	safeValid := escapeString(validEvents)
-	safeGood := escapeString(goodEvents)
-	gql := fmt.Sprintf(`mutation {
-	  serviceLevelCreate(
-		accountId: %s
-		createSliInput: {
-		  name: "%s"
-		  description: "%s"
-		  entityGuid: "%s"
-		  events: {
-			validEvents: { where: { query: "%s" } }
-			goodEvents: { where: { query: "%s" } }
-		  }
-		  objective: { target: %v, timeWindow: %s }
-		}
-	  ) {
-		indicator {
-		  id
-		  name
-		}
-		errors {
-		  type
-		  description
-		}
-	  }
-	}`, aid, safeName, safeDesc, entityGUID, safeValid, safeGood, target, timeWindow)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+	indicator := map[string]interface{}{
+		"name":   strings.TrimSpace(name),
+		"events": map[string]interface{}{"accountId": aid, "validEvents": validInput, "goodEvents": goodInput},
+		"objectives": []interface{}{map[string]interface{}{
+			"target": target, "timeWindow": map[string]interface{}{"rolling": map[string]interface{}{"count": windowCount, "unit": "DAY"}},
+		}},
+	}
+	if description, ok := args["description"].(string); ok && strings.TrimSpace(description) != "" {
+		indicator["description"] = description
+	}
+	gql := `mutation CreateServiceLevel($entityGuid: EntityGuid!, $indicator: ServiceLevelIndicatorCreateInput!) {
+	  serviceLevelCreate(entityGuid: $entityGuid, indicator: $indicator) { id name }
+}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"entityGuid": strings.TrimSpace(entityGUID), "indicator": indicator})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to create service level: %w", err)
 	}
@@ -191,17 +213,11 @@ func (t *CreateServiceLevelTool) Handle(ctx framework.CallContext, args map[stri
 	if result == nil {
 		return framework.TextResult(""), fmt.Errorf("unexpected response format")
 	}
-	errs, _ := result["errors"].([]interface{})
-	if len(errs) > 0 {
-		desc := "unknown"
-		if errObj, ok := errs[0].(map[string]interface{}); ok {
-			if d, ok2 := errObj["description"].(string); ok2 {
-				desc = d
-			}
-		}
-		return framework.TextResult(""), fmt.Errorf("API error: %s", desc)
+	id, _ := result["id"].(string)
+	if id == "" {
+		return framework.TextResult(""), fmt.Errorf("service level creation returned no indicator ID")
 	}
-	return framework.TextResult(fmt.Sprintf("Created service level: %s", name)), nil
+	return framework.TextResult(fmt.Sprintf("Created service level: %s (ID: %s)", name, id)), nil
 }
 func (t *CreateServiceLevelTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(
@@ -257,9 +273,11 @@ type UpdateServiceLevelTool struct {
 	client *Client
 }
 
-func (t *UpdateServiceLevelTool) Name() string        { return "update_service_level" }
-func (t *UpdateServiceLevelTool) Description() string { return "Update a service level SLO target (requires --write-enabled)" }
-func (t *UpdateServiceLevelTool) Title() string        { return "Update Service Level" }
+func (t *UpdateServiceLevelTool) Name() string { return "update_service_level" }
+func (t *UpdateServiceLevelTool) Description() string {
+	return "Update a service level SLO target (requires --write-enabled)"
+}
+func (t *UpdateServiceLevelTool) Title() string { return "Update Service Level" }
 func (t *UpdateServiceLevelTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -275,38 +293,21 @@ func (t *UpdateServiceLevelTool) Schema() mcp.ToolInputSchema {
 func (t *UpdateServiceLevelTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	sliID, _ := args["sli_id"].(string)
 	target, _ := args["target"].(float64)
-	if sliID == "" || target <= 0 {
+	if strings.TrimSpace(sliID) == "" || target <= 0 || target > 100 {
 		return framework.TextResult(""), fmt.Errorf("sli_id and target are required")
 	}
-	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
-	if err != nil {
-		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
-	}
 	timeWindow, _ := args["time_window"].(string)
-	var twPart string
-	if timeWindow != "" {
-		twPart = fmt.Sprintf(", timeWindow: %s", timeWindow)
+	windowCount, err := serviceLevelWindow(timeWindow)
+	if err != nil {
+		return framework.TextResult(""), err
 	}
-	gql := fmt.Sprintf(`mutation {
-	  serviceLevelUpdate(
-		accountId: %s
-		updateSliInput: {
-		  sliId: "%s"
-		  objective: { target: %v%s }
-		}
-	  ) {
-		indicator {
-		  id
-		  name
-		}
-		errors {
-		  type
-		  description
-		}
-	  }
-	}`, aid, sliID, target, twPart)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+	indicator := map[string]interface{}{"objectives": []interface{}{map[string]interface{}{
+		"target": target, "timeWindow": map[string]interface{}{"rolling": map[string]interface{}{"count": windowCount, "unit": "DAY"}},
+	}}}
+	gql := `mutation UpdateServiceLevel($id: ID!, $indicator: ServiceLevelIndicatorUpdateInput!) {
+	  serviceLevelUpdate(id: $id, indicator: $indicator) { id name }
+}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"id": strings.TrimSpace(sliID), "indicator": indicator})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to update service level: %w", err)
 	}
@@ -314,17 +315,11 @@ func (t *UpdateServiceLevelTool) Handle(ctx framework.CallContext, args map[stri
 	if result == nil {
 		return framework.TextResult(""), fmt.Errorf("unexpected response format")
 	}
-	errs, _ := result["errors"].([]interface{})
-	if len(errs) > 0 {
-		desc := "unknown"
-		if errObj, ok := errs[0].(map[string]interface{}); ok {
-			if d, ok2 := errObj["description"].(string); ok2 {
-				desc = d
-			}
-		}
-		return framework.TextResult(""), fmt.Errorf("API error: %s", desc)
+	id, _ := result["id"].(string)
+	if id == "" {
+		return framework.TextResult(""), fmt.Errorf("service level update returned no indicator ID")
 	}
-	return framework.TextResult(fmt.Sprintf("Updated service level: %s", sliID)), nil
+	return framework.TextResult(fmt.Sprintf("Updated service level: %s", id)), nil
 }
 func (t *UpdateServiceLevelTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(

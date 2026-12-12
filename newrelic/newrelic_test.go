@@ -22,8 +22,8 @@ func TestNewRelicServerCreation(t *testing.T) {
 
 func TestServerInitializesMetadataForAllRegisteredTools(t *testing.T) {
 	server := NewServer("test-api-key")
-	if got := len(server.ListTools()); got != 62 {
-		t.Fatalf("registered tool count = %d, want 62", got)
+	if got := len(server.ListTools()); got != 70 {
+		t.Fatalf("registered tool count = %d, want 70", got)
 	}
 
 	server.Initialize()
