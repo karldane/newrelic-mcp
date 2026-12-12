@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -158,9 +159,19 @@ func TestGetAlertConditionsToolMissingPolicyID(t *testing.T) {
 		t.Fatal("Expected error for missing policy_id")
 	}
 
-	if err.Error() != "tool get_alert_conditions: missing required parameter: policy_id" {
+	if !strings.Contains(err.Error(), `input validation: jsonschema validation failed`) || !strings.Contains(err.Error(), "missing property 'policy_id'") {
 		t.Errorf("Unexpected error message: %v", err)
 	}
+}
+
+func TestGetAlertConditionsSchemaRequiresPolicyID(t *testing.T) {
+	schema := (&GetAlertConditionsTool{}).Schema()
+	for _, required := range schema.Required {
+		if required == "policy_id" {
+			return
+		}
+	}
+	t.Fatal("get_alert_conditions schema must require policy_id because Handle rejects an empty value")
 }
 
 func TestQueryTracesTool(t *testing.T) {

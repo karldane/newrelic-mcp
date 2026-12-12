@@ -122,6 +122,7 @@ func (t *GetAlertConditionsTool) Schema() mcp.ToolInputSchema {
 			"policy_id":  map[string]interface{}{"type": "string", "description": "Policy ID"},
 			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
+		Required: []string{"policy_id"},
 	}
 }
 func (t *GetAlertConditionsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
