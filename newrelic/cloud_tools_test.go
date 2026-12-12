@@ -67,6 +67,24 @@ func TestListCloudProvidersToolAccountDetectionFailure(t *testing.T) {
 	}
 }
 
+func TestListCloudProvidersToolRejectsInvalidAccountIDBeforeNetwork(t *testing.T) {
+	called := false
+	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+	}))
+	defer api.Close()
+
+	for _, accountID := range []string{"12abc", "123) { cloud { providers { id } } }", "-1", "1.5", " 123"} {
+		_, err := NewServerWithEndpoint("test-key", api.URL).ExecuteTool(context.Background(), "list_cloud_providers", map[string]interface{}{"account_id": accountID})
+		if err == nil || !strings.Contains(err.Error(), "invalid account_id") {
+			t.Errorf("account_id %q: expected validation error, got %v", accountID, err)
+		}
+	}
+	if called {
+		t.Fatal("invalid account IDs must be rejected before network access")
+	}
+}
+
 func TestListCloudProvidersToolGraphQLError(t *testing.T) {
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		json.NewEncoder(w).Encode(map[string]interface{}{"errors": []map[string]string{{"message": "cloud unavailable"}}})

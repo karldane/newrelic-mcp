@@ -1686,8 +1686,90 @@
         },
         {
           "kind": "implementation-source",
-          "line": 16,
+          "line": 17,
           "source": "newrelic/cloud_tools.go"
+        },
+        {
+          "kind": "nested-schema-field",
+          "name": "account",
+          "path": "__schema.types[name=Actor].fields[name=account]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Account",
+            "ofType": null
+          }
+        },
+        {
+          "kind": "nested-schema-field",
+          "name": "cloud",
+          "path": "__schema.types[name=Account].fields[name=cloud]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "CloudAccountFields",
+            "ofType": null
+          }
+        },
+        {
+          "kind": "nested-schema-field",
+          "name": "providers",
+          "path": "__schema.types[name=CloudAccountFields].fields[name=providers]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "LIST",
+            "name": null,
+            "ofType": {
+              "kind": "INTERFACE",
+              "name": "CloudProvider",
+              "ofType": null
+            }
+          }
+        },
+        {
+          "kind": "nested-schema-field",
+          "name": "id",
+          "path": "__schema.types[name=CloudProvider].fields[name=id]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "NON_NULL",
+            "name": null,
+            "ofType": {
+              "kind": "SCALAR",
+              "name": "Int",
+              "ofType": null
+            }
+          }
+        },
+        {
+          "kind": "nested-schema-field",
+          "name": "name",
+          "path": "__schema.types[name=CloudProvider].fields[name=name]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "NON_NULL",
+            "name": null,
+            "ofType": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            }
+          }
+        },
+        {
+          "kind": "nested-schema-field",
+          "name": "slug",
+          "path": "__schema.types[name=CloudProvider].fields[name=slug]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "NON_NULL",
+            "name": null,
+            "ofType": {
+              "kind": "SCALAR",
+              "name": "String",
+              "ofType": null
+            }
+          }
         }
       ],
       "status": "implemented"

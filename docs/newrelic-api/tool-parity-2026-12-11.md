@@ -48,7 +48,7 @@ The JSON file is the canonical deterministic record; this table is rendered from
 | `get_workload` | implemented | workloads | yes | actor, actor, newrelic/workloads_tools.go:120 | docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md (1fe59ea6bf2a) | read |
 | `list_alerts` | implemented | alerting | yes | actor, actor, newrelic/newrelic.go:485 | docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md (a6d00751d655) | read |
 | `list_applications` | partial | apm | yes | actor, actor, newrelic/newrelic_tools.go:17 | none recorded | read |
-| `list_cloud_providers` | implemented | cloud-integrations | yes | actor, actor, newrelic/cloud_tools.go:16 | docs/apis/nerdgraph/examples/nerdgraph-cloud-integrations-api-tutorial.md (a8b4711ee332) | read |
+| `list_cloud_providers` | implemented | cloud-integrations | yes | actor, actor, newrelic/cloud_tools.go:17, account, cloud, providers, id, name, slug | docs/apis/nerdgraph/examples/nerdgraph-cloud-integrations-api-tutorial.md (a8b4711ee332) | read |
 | `list_dashboards` | implemented | dashboards | yes | actor, actor, newrelic/newrelic_tools.go:809 | docs/apis/nerdgraph/examples/nerdgraph-dashboards.md (81803e0cd2c4) | read |
 | `list_destinations` | implemented | notifications | yes | actor, actor, newrelic/notifications_tools.go:106 | docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md (736de4bf8db5) | read |
 | `list_notification_channels` | implemented | notifications | yes | actor, actor, newrelic/notifications_tools.go:15 | docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md (736de4bf8db5) | read |

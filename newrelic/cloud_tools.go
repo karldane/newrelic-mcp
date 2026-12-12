@@ -2,6 +2,7 @@ package newrelic
 
 import (
 	"fmt"
+	"strconv"
 
 	"github.com/karldane/mcp-framework/framework"
 	"github.com/mark3labs/mcp-go/mcp"
@@ -30,6 +31,11 @@ func (t *ListCloudProvidersTool) Schema() mcp.ToolInputSchema {
 
 func (t *ListCloudProvidersTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	accountID, _ := args["account_id"].(string)
+	if accountID != "" {
+		if _, err := strconv.ParseUint(accountID, 10, 64); err != nil {
+			return framework.TextResult(""), fmt.Errorf("invalid account_id: must be a decimal integer")
+		}
+	}
 	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)

@@ -46,6 +46,21 @@ assert search["category"] == "entities" and search["documentation"], search
 cloud = next(entry for entry in entries if entry["name"] == "list_cloud_providers")
 assert cloud["status"] == "implemented" and cloud["category"] == "cloud-integrations", cloud
 assert cloud["documentation"] and cloud["safety"] == "read", cloud
+contract = {item["path"]: item for item in cloud["schemaEvidence"] if item["kind"] == "nested-schema-field"}
+expected_paths = {
+    "__schema.types[name=Actor].fields[name=account]": "Account",
+    "__schema.types[name=Account].fields[name=cloud]": "CloudAccountFields",
+    "__schema.types[name=CloudAccountFields].fields[name=providers]": "CloudProvider",
+    "__schema.types[name=CloudProvider].fields[name=id]": "Int",
+    "__schema.types[name=CloudProvider].fields[name=name]": "String",
+    "__schema.types[name=CloudProvider].fields[name=slug]": "String",
+}
+assert set(contract) == set(expected_paths), contract
+for path, type_name in expected_paths.items():
+    type_ref = contract[path]["type"]
+    while type_ref.get("ofType"):
+        type_ref = type_ref["ofType"]
+    assert type_ref.get("name") == type_name, (path, contract[path])
 workloads = next(entry for entry in entries if entry["name"] == "list_workloads")
 assert workloads["status"] == "partial" and "deprecated" in workloads["notes"].lower(), workloads
 missing = next(entry for entry in entries if entry["name"] == "create_simple_browser_monitor")

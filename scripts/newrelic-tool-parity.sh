@@ -91,7 +91,35 @@ schema_root_fields = {}
 schema_root_field_paths = {}
 schema_definition = schema.get("data", {}).get("__schema", {})
 schema_types = {item.get("name"): item for item in schema_definition.get("types", [])
-                if isinstance(item, dict) and isinstance(item.get("name"), str)}
+                 if isinstance(item, dict) and isinstance(item.get("name"), str)}
+
+def schema_field(type_name, field_name):
+    type_definition = schema_types.get(type_name)
+    if not type_definition:
+        raise SystemExit(f"schema type missing for cloud provider contract: {type_name}")
+    for field in type_definition.get("fields", []) or []:
+        if isinstance(field, dict) and field.get("name") == field_name:
+            return field
+    raise SystemExit(f"schema field missing for cloud provider contract: {type_name}.{field_name}")
+
+def cloud_provider_contract_evidence():
+    chain = [
+        ("Actor", "account"),
+        ("Account", "cloud"),
+        ("CloudAccountFields", "providers"),
+    ]
+    result = []
+    for type_name, field_name in chain:
+        field = schema_field(type_name, field_name)
+        result.append({"source": "schema/introspection.json", "kind": "nested-schema-field",
+                       "name": field_name, "path": f"__schema.types[name={type_name}].fields[name={field_name}]",
+                       "type": field.get("type", {})})
+    for field_name in ("id", "name", "slug"):
+        field = schema_field("CloudProvider", field_name)
+        result.append({"source": "schema/introspection.json", "kind": "nested-schema-field",
+                       "name": field_name, "path": f"__schema.types[name=CloudProvider].fields[name={field_name}]",
+                       "type": field.get("type", {})})
+    return result
 for root_kind in ("queryType", "mutationType"):
     root = schema_definition.get(root_kind) or {}
     root = schema_types.get(root.get("name"), root)
@@ -144,6 +172,8 @@ def evidence(name, typ):
                        "type": schema_root_fields.get(token, {}).get("type", {})})
     if typ in implementation_lines:
         result.append({"source": implementation_files[typ], "line": implementation_lines[typ], "kind": "implementation-source"})
+    if name == "list_cloud_providers":
+        result.extend(cloud_provider_contract_evidence())
     if not exact and tokens:
         result.append({"source": "README.md", "kind": "generic-operation-token", "name": tokens[0], "cautious": True})
     return result
