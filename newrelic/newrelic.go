@@ -447,12 +447,14 @@ func (s *Server) registerTools() {
 	s.RegisterTool(&CreateWorkflowTool{client: s.client})
 	s.RegisterTool(&UpdateWorkflowTool{client: s.client})
 	s.RegisterTool(&DeleteWorkflowTool{client: s.client})
+	s.RegisterTool(&TestWorkflowTool{client: s.client})
 	// Notification tools
 	s.RegisterTool(&ListNotificationChannelsTool{client: s.client})
 	s.RegisterTool(&ListDestinationsTool{client: s.client})
 	// Notification write tools
 	s.RegisterTool(&CreateSlackChannelTool{client: s.client})
 	s.RegisterTool(&CreateEmailChannelTool{client: s.client})
+	s.RegisterTool(&CreateWebhookChannelTool{client: s.client})
 	s.RegisterTool(&DeleteNotificationChannelTool{client: s.client})
 	// Tier 3: Service Level tools
 	s.RegisterTool(&ListServiceLevelsTool{client: s.client})

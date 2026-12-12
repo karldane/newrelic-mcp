@@ -486,3 +486,149 @@ func TestDeleteNotificationChannelMissingID(t *testing.T) {
 		t.Fatal("Expected error for missing channel_id")
 	}
 }
+
+func TestCreateSlackChannelUsesChannelInput(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"aiNotificationsCreateChannel": map[string]interface{}{
+			"channel": map[string]interface{}{"id": "slack-channel", "name": "Ops \"critical\""}, "errors": []interface{}{},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	result, err := server.ExecuteTool(context.Background(), "create_slack_channel", map[string]interface{}{
+		"name": "Ops \"critical\"", "destination_id": "dest-1", "slack_channel_id": "C123", "account_id": "12345",
+	})
+	if err != nil {
+		t.Fatalf("create_slack_channel failed: %v", err)
+	}
+	if !contains(result.RawText, "slack-channel") || !contains(captured.Query, "aiNotificationsCreateChannel(accountId: $accountId, channel: $channel)") {
+		t.Fatalf("output=%q query=%s", result.RawText, captured.Query)
+	}
+	channel, _ := captured.Variables["channel"].(map[string]interface{})
+	properties, _ := channel["properties"].([]interface{})
+	if channel["name"] != "Ops \"critical\"" || channel["destinationId"] != "dest-1" || channel["type"] != "SLACK" || len(properties) != 1 {
+		t.Fatalf("channel variable = %#v, want typed Slack channel input", channel)
+	}
+	property, _ := properties[0].(map[string]interface{})
+	if property["key"] != "channel_id" || property["value"] != "C123" {
+		t.Fatalf("channel properties = %#v", properties)
+	}
+}
+
+func TestCreateEmailChannelUsesChannelInput(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"aiNotificationsCreateChannel": map[string]interface{}{
+			"channel": map[string]interface{}{"id": "email-channel", "name": "On call"}, "errors": []interface{}{},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	result, err := server.ExecuteTool(context.Background(), "create_email_channel", map[string]interface{}{
+		"name": "On call", "destination_id": "dest-2", "account_id": "12345",
+	})
+	if err != nil {
+		t.Fatalf("create_email_channel failed: %v", err)
+	}
+	if !contains(result.RawText, "email-channel") || !contains(captured.Query, "aiNotificationsCreateChannel(accountId: $accountId, channel: $channel)") {
+		t.Fatalf("output=%q query=%s", result.RawText, captured.Query)
+	}
+	channel, _ := captured.Variables["channel"].(map[string]interface{})
+	if channel["type"] != "EMAIL" || channel["destinationId"] != "dest-2" || channel["properties"] == nil {
+		t.Fatalf("channel variable = %#v, want typed Email channel input", channel)
+	}
+}
+
+func TestCreateWebhookChannelUsesTypedChannelInput(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"aiNotificationsCreateChannel": map[string]interface{}{
+			"channel": map[string]interface{}{"id": "webhook-channel", "name": "Webhook"}, "errors": []interface{}{},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	result, err := server.ExecuteTool(context.Background(), "create_webhook_channel", map[string]interface{}{
+		"name": "Webhook", "destination_id": "dest-3", "payload": `{"message":"{{issueTitle}}"}`, "account_id": "12345",
+	})
+	if err != nil {
+		t.Fatalf("create_webhook_channel failed: %v", err)
+	}
+	if !contains(result.RawText, "webhook-channel") || !contains(captured.Query, "aiNotificationsCreateChannel(accountId: $accountId, channel: $channel)") {
+		t.Fatalf("output=%q query=%s", result.RawText, captured.Query)
+	}
+	channel, _ := captured.Variables["channel"].(map[string]interface{})
+	properties, _ := channel["properties"].([]interface{})
+	if channel["type"] != "WEBHOOK" || len(properties) != 1 {
+		t.Fatalf("channel variable = %#v, want typed webhook channel input", channel)
+	}
+	property, _ := properties[0].(map[string]interface{})
+	if property["key"] != "payload" || property["value"] != `{"message":"{{issueTitle}}"}` {
+		t.Fatalf("webhook properties = %#v", properties)
+	}
+}
+
+func TestDeleteNotificationChannelUsesChannelId(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"aiNotificationsDeleteChannel": map[string]interface{}{
+			"ids": []interface{}{"channel-1"}, "errors": []interface{}{},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	result, err := server.ExecuteTool(context.Background(), "delete_notification_channel", map[string]interface{}{
+		"channel_id": "channel-1", "account_id": "12345",
+	})
+	if err != nil {
+		t.Fatalf("delete_notification_channel failed: %v", err)
+	}
+	if !contains(result.RawText, "channel-1") || !contains(captured.Query, "aiNotificationsDeleteChannel(accountId: $accountId, channelId: $channelId)") {
+		t.Fatalf("output=%q query=%s", result.RawText, captured.Query)
+	}
+	if captured.Variables["channelId"] != "channel-1" {
+		t.Fatalf("channelId variable = %#v", captured.Variables["channelId"])
+	}
+}
+
+func TestListNotificationChannelsExposesTotalCount(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{
+			"account": map[string]interface{}{"aiNotifications": map[string]interface{}{"channels": map[string]interface{}{
+				"entities": []interface{}{map[string]interface{}{"id": "channel-1", "name": "Ops", "type": "SLACK"}}, "totalCount": float64(7),
+			}}},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	result, err := server.ExecuteTool(context.Background(), "list_notification_channels", map[string]interface{}{"account_id": "12345"})
+	if err != nil {
+		t.Fatalf("list_notification_channels failed: %v", err)
+	}
+	if !contains(result.RawText, "Total count: 7") {
+		t.Fatalf("output = %q, want advertised total count", result.RawText)
+	}
+}

@@ -49,6 +49,18 @@ func resolveEntitySearchAccountID(ctx framework.CallContext, client *Client, pro
 	return strconv.FormatUint(parsed, 10), nil
 }
 
+func resolveAccountIDInt32(ctx framework.CallContext, client *Client, providedID string) (int64, error) {
+	accountID, err := resolveEntitySearchAccountID(ctx, client, providedID)
+	if err != nil {
+		return 0, err
+	}
+	parsed, err := strconv.ParseInt(accountID, 10, 32)
+	if err != nil || parsed <= 0 {
+		return 0, fmt.Errorf("invalid account_id: must be a positive 32-bit integer")
+	}
+	return parsed, nil
+}
+
 func scopedEntitySearchQuery(filter, accountID string) string {
 	return filter + " AND accountId = " + accountID
 }

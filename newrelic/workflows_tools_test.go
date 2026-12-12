@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -284,17 +285,34 @@ func TestCreateWorkflowMissingName(t *testing.T) {
 
 func TestUpdateWorkflowWriteEnabled(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var captured capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"data": map[string]interface{}{
-				"aiWorkflowsUpdateWorkflow": map[string]interface{}{
-					"workflow": map[string]interface{}{
-						"id":   "w1",
-						"name": "Updated Workflow",
+		if strings.Contains(captured.Query, "aiWorkflowsUpdateWorkflow(") {
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"data": map[string]interface{}{
+					"aiWorkflowsUpdateWorkflow": map[string]interface{}{
+						"workflow": map[string]interface{}{
+							"id":   "w1",
+							"name": "Updated Workflow",
+						},
 					},
 				},
-			},
-		})
+			})
+			return
+		}
+		entity := map[string]interface{}{
+			"id": "w1", "name": "Original",
+			"destinationConfigurations": []interface{}{map[string]interface{}{
+				"channelId": "channel-1", "notificationTriggers": []interface{}{"ACTIVATED"}, "updateOriginalMessage": false,
+			}},
+		}
+		response := map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"account": map[string]interface{}{
+			"aiWorkflows": map[string]interface{}{"workflows": map[string]interface{}{"entities": []interface{}{entity}}},
+		}}}}
+		_ = json.NewEncoder(w).Encode(response)
 	}))
 	defer mockNR.Close()
 
@@ -354,8 +372,9 @@ func TestDeleteWorkflowWriteEnabled(t *testing.T) {
 	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
 	ctx := context.Background()
 	result, err := server.ExecuteTool(ctx, "delete_workflow", map[string]interface{}{
-		"workflow_id": "w1",
-		"account_id":  "12345",
+		"workflow_id":     "w1",
+		"account_id":      "12345",
+		"delete_channels": false,
 	})
 
 	if err != nil {
@@ -370,8 +389,9 @@ func TestDeleteWorkflowWriteDisabled(t *testing.T) {
 	server := NewServer("test-key")
 	ctx := context.Background()
 	_, err := server.ExecuteTool(ctx, "delete_workflow", map[string]interface{}{
-		"workflow_id": "w1",
-		"account_id":  "12345",
+		"workflow_id":     "w1",
+		"account_id":      "12345",
+		"delete_channels": false,
 	})
 	if err == nil {
 		t.Fatal("Expected error for write tool with writeEnabled=false")
@@ -408,7 +428,19 @@ func TestCreateWorkflowAPIError(t *testing.T) {
 
 func TestUpdateWorkflowAPIError(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var captured capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
 		w.Header().Set("Content-Type", "application/json")
+		if !strings.Contains(captured.Query, "aiWorkflowsUpdateWorkflow(") {
+			entity := map[string]interface{}{"id": "bad-id", "name": "Existing", "destinationConfigurations": []interface{}{}}
+			response := map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"account": map[string]interface{}{
+				"aiWorkflows": map[string]interface{}{"workflows": map[string]interface{}{"entities": []interface{}{entity}}},
+			}}}}
+			_ = json.NewEncoder(w).Encode(response)
+			return
+		}
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"data": map[string]interface{}{
 				"aiWorkflowsUpdateWorkflow": map[string]interface{}{
@@ -429,8 +461,8 @@ func TestUpdateWorkflowAPIError(t *testing.T) {
 		"name":        "Updated",
 		"account_id":  "12345",
 	})
-	if err == nil {
-		t.Fatal("Expected error for API error response")
+	if err == nil || !strings.Contains(err.Error(), "API error: Workflow not found") {
+		t.Fatalf("Expected workflow API error, got %v", err)
 	}
 }
 
@@ -453,8 +485,9 @@ func TestDeleteWorkflowAPIError(t *testing.T) {
 	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
 	ctx := context.Background()
 	_, err := server.ExecuteTool(ctx, "delete_workflow", map[string]interface{}{
-		"workflow_id": "bad-id",
-		"account_id":  "12345",
+		"workflow_id":     "bad-id",
+		"account_id":      "12345",
+		"delete_channels": false,
 	})
 	if err == nil {
 		t.Fatal("Expected error for API error response")
@@ -492,5 +525,177 @@ func TestDeleteWorkflowMissingID(t *testing.T) {
 	})
 	if err == nil {
 		t.Fatal("Expected error for missing workflow_id")
+	}
+}
+
+func TestCreateWorkflowUsesRealDestinationsAndMutingHandling(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"aiWorkflowsCreateWorkflow": map[string]interface{}{
+			"workflow": map[string]interface{}{"id": "workflow-1", "name": "Escalations"}, "errors": []interface{}{},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	result, err := server.ExecuteTool(context.Background(), "create_workflow", map[string]interface{}{
+		"name": "Escalations", "channel_ids": "channel-1, channel-2", "account_id": "12345",
+		"muting_rules_handling": "NOTIFY_ALL_ISSUES",
+	})
+	if err != nil {
+		t.Fatalf("create_workflow failed: %v", err)
+	}
+	if !contains(result.RawText, "workflow-1") || !contains(captured.Query, "aiWorkflowsCreateWorkflow(accountId: $accountId, createWorkflowData: $createWorkflowData)") {
+		t.Fatalf("output=%q query=%s", result.RawText, captured.Query)
+	}
+	workflow, _ := captured.Variables["createWorkflowData"].(map[string]interface{})
+	destinations, _ := workflow["destinationConfigurations"].([]interface{})
+	if len(destinations) != 2 || workflow["mutingRulesHandling"] != "NOTIFY_ALL_ISSUES" {
+		t.Fatalf("createWorkflowData = %#v, want real destinations and muting handling", workflow)
+	}
+	first, _ := destinations[0].(map[string]interface{})
+	if first["channelId"] != "channel-1" {
+		t.Fatalf("destination configuration = %#v", first)
+	}
+}
+
+func TestUpdateWorkflowPreservesDestinations(t *testing.T) {
+	requests := make([]capturedGraphQLRequest, 0, 2)
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var captured capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		requests = append(requests, captured)
+		w.Header().Set("Content-Type", "application/json")
+		if contains(captured.Query, "aiWorkflowsUpdateWorkflow(") {
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"aiWorkflowsUpdateWorkflow": map[string]interface{}{
+				"workflow": map[string]interface{}{"id": "workflow-1", "name": "Renamed"}, "errors": []interface{}{},
+			}}})
+			return
+		}
+		entity := map[string]interface{}{
+			"id": "workflow-1", "name": "Original",
+			"destinationConfigurations": []interface{}{
+				map[string]interface{}{"channelId": "channel-1", "notificationTriggers": []interface{}{"ACTIVATED", "CLOSED"}, "updateOriginalMessage": true},
+				map[string]interface{}{"channelId": "channel-2", "notificationTriggers": []interface{}{"ACKNOWLEDGED"}, "updateOriginalMessage": false},
+			},
+		}
+		response := map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"account": map[string]interface{}{
+			"aiWorkflows": map[string]interface{}{"workflows": map[string]interface{}{"entities": []interface{}{entity}}},
+		}}}}
+		_ = json.NewEncoder(w).Encode(response)
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	result, err := server.ExecuteTool(context.Background(), "update_workflow", map[string]interface{}{
+		"workflow_id": "workflow-1", "name": "Renamed", "account_id": "12345",
+	})
+	if err != nil {
+		t.Fatalf("update_workflow failed: %v", err)
+	}
+	if len(requests) != 2 || !contains(result.RawText, "workflow-1") {
+		t.Fatalf("requests=%d output=%q, want read then update and identity", len(requests), result.RawText)
+	}
+	if !contains(requests[1].Query, "aiWorkflowsUpdateWorkflow(accountId: $accountId, deleteUnusedChannels: $deleteUnusedChannels, updateWorkflowData: $updateWorkflowData)") {
+		t.Fatalf("update query = %s", requests[1].Query)
+	}
+	update, _ := requests[1].Variables["updateWorkflowData"].(map[string]interface{})
+	destinations, _ := update["destinationConfigurations"].([]interface{})
+	if update["name"] != "Renamed" || len(destinations) != 2 {
+		t.Fatalf("updateWorkflowData = %#v, want renamed workflow and both destinations", update)
+	}
+	first, _ := destinations[0].(map[string]interface{})
+	if first["channelId"] != "channel-1" || first["updateOriginalMessage"] != true {
+		t.Fatalf("first preserved destination = %#v", first)
+	}
+}
+
+func TestDeleteWorkflowRequiresDeleteChannelsDecision(t *testing.T) {
+	requests := 0
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		var captured capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"aiWorkflowsDeleteWorkflow": map[string]interface{}{"id": "workflow-1", "errors": []interface{}{}}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	_, err := server.ExecuteTool(context.Background(), "delete_workflow", map[string]interface{}{"workflow_id": "workflow-1", "account_id": "12345"})
+	if err == nil || !contains(err.Error(), "delete_channels") || requests != 0 {
+		t.Fatalf("missing delete decision error=%v requests=%d", err, requests)
+	}
+	result, err := server.ExecuteTool(context.Background(), "delete_workflow", map[string]interface{}{
+		"workflow_id": "workflow-1", "account_id": "12345", "delete_channels": false,
+	})
+	if err != nil {
+		t.Fatalf("delete_workflow with explicit decision failed: %v", err)
+	}
+	if !contains(result.RawText, "workflow-1") || requests != 1 {
+		t.Fatalf("output=%q requests=%d", result.RawText, requests)
+	}
+}
+
+func TestTestWorkflowUsesTestWorkflowData(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"aiWorkflowsTestWorkflow": map[string]interface{}{
+			"status": "SUCCESS", "notificationResponses": []interface{}{map[string]interface{}{"status": "SUCCESS", "channelId": "channel-1", "evidence": "matched"}}, "errors": []interface{}{},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	result, err := server.ExecuteTool(context.Background(), "test_workflow", map[string]interface{}{
+		"account_id": "12345", "channel_id": "channel-1",
+	})
+	if err != nil {
+		t.Fatalf("test_workflow failed: %v", err)
+	}
+	if !contains(result.RawText, "SUCCESS") || !contains(captured.Query, "aiWorkflowsTestWorkflow(accountId: $accountId, testWorkflowData: $testWorkflowData)") {
+		t.Fatalf("output=%q query=%s", result.RawText, captured.Query)
+	}
+	testData, _ := captured.Variables["testWorkflowData"].(map[string]interface{})
+	destinations, _ := testData["destinationConfigurations"].([]interface{})
+	if len(destinations) != 1 {
+		t.Fatalf("testWorkflowData = %#v, want one test destination", testData)
+	}
+	destination, _ := destinations[0].(map[string]interface{})
+	if destination["channelId"] != "channel-1" {
+		t.Fatalf("destination config = %#v", destination)
+	}
+}
+
+func TestListWorkflowsExposesTotalCount(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{
+			"account": map[string]interface{}{"aiWorkflows": map[string]interface{}{"workflows": map[string]interface{}{
+				"entities": []interface{}{map[string]interface{}{"id": "workflow-1", "name": "Escalations", "workflowEnabled": true}}, "totalCount": float64(5),
+			}}},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	result, err := server.ExecuteTool(context.Background(), "list_workflows", map[string]interface{}{"account_id": "12345"})
+	if err != nil {
+		t.Fatalf("list_workflows failed: %v", err)
+	}
+	if !contains(result.RawText, "Total count: 5") {
+		t.Fatalf("output = %q, want advertised total count", result.RawText)
 	}
 }

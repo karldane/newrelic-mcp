@@ -2,10 +2,82 @@ package newrelic
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/karldane/mcp-framework/framework"
 	"github.com/mark3labs/mcp-go/mcp"
 )
+
+const notificationChannelCreateMutation = `mutation CreateNotificationChannel($accountId: Int!, $channel: AiNotificationsChannelInput!) {
+	aiNotificationsCreateChannel(accountId: $accountId, channel: $channel) {
+		channel { id name }
+		errors {
+			... on AiNotificationsResponseError { type description }
+			... on AiNotificationsSuggestionError { type description }
+			... on AiNotificationsDataValidationError { details }
+		}
+	}
+}`
+
+func notificationProduct(value string) (string, error) {
+	product := strings.TrimSpace(value)
+	if product == "" {
+		return "ALERTS", nil
+	}
+	product = strings.ToUpper(product)
+	if !map[string]bool{
+		"ALERTS": true, "APM": true, "CHANGE_TRACKING": true, "COMMERCE": true, "CSSP": true,
+		"DISCUSSIONS": true, "ERROR_TRACKING": true, "IINT": true, "LOGGING_UI": true, "NTFC": true,
+		"PD": true, "PERFORMANCE_RISKS_INBOX": true, "SECURITY": true, "SHARING": true, "WORKFLOW_AUTOMATION": true,
+	}[product] {
+		return "", fmt.Errorf("unsupported notification product %q", value)
+	}
+	return product, nil
+}
+
+func notificationMutationError(result map[string]interface{}) string {
+	if apiError, ok := result["error"].(map[string]interface{}); ok {
+		if message, ok := apiError["description"].(string); ok && message != "" {
+			return message
+		}
+	}
+	errors, _ := result["errors"].([]interface{})
+	for _, rawError := range errors {
+		apiError, _ := rawError.(map[string]interface{})
+		for _, key := range []string{"description", "details", "constraints"} {
+			if message, ok := apiError[key].(string); ok && message != "" {
+				return message
+			}
+		}
+	}
+	return ""
+}
+
+func createNotificationChannel(ctx framework.CallContext, client *Client, accountID string, channel map[string]interface{}, label string) (string, error) {
+	accountNumber, err := resolveAccountIDInt32(ctx, client, accountID)
+	if err != nil {
+		return "", fmt.Errorf("failed to get account ID: %w", err)
+	}
+	data, err := client.rawGraphQueryWithVariables(ctx, notificationChannelCreateMutation, map[string]interface{}{
+		"accountId": accountNumber, "channel": channel,
+	})
+	if err != nil {
+		return "", fmt.Errorf("failed to create %s channel: %w", label, err)
+	}
+	result, _ := data["aiNotificationsCreateChannel"].(map[string]interface{})
+	if result == nil {
+		return "", fmt.Errorf("unexpected response format")
+	}
+	if message := notificationMutationError(result); message != "" {
+		return "", fmt.Errorf("API error: %s", message)
+	}
+	created, _ := result["channel"].(map[string]interface{})
+	id, _ := created["id"].(string)
+	if id == "" {
+		return "", fmt.Errorf("notification channel creation returned no channel ID")
+	}
+	return id, nil
+}
 
 type ListNotificationChannelsTool struct {
 	framework.BaseTool
@@ -65,9 +137,9 @@ func (t *ListNotificationChannelsTool) Handle(ctx framework.CallContext, args ma
 		}
 	}
 	if len(items) == 0 {
-		return framework.TextResult("No notification channels found"), nil
+		return framework.TextResult(fmt.Sprintf("No notification channels found (total count: %v)", channels["totalCount"])), nil
 	}
-	return framework.TextResult(formatResults(items)), nil
+	return framework.TextResult(fmt.Sprintf("Total count: %v\n%s", channels["totalCount"], formatResults(items))), nil
 }
 func (t *ListNotificationChannelsTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(
@@ -157,9 +229,9 @@ func (t *ListDestinationsTool) Handle(ctx framework.CallContext, args map[string
 		}
 	}
 	if len(items) == 0 {
-		return framework.TextResult("No destinations found"), nil
+		return framework.TextResult(fmt.Sprintf("No destinations found (total count: %v)", destinations["totalCount"])), nil
 	}
-	return framework.TextResult(formatResults(items)), nil
+	return framework.TextResult(fmt.Sprintf("Total count: %v\n%s", destinations["totalCount"], formatResults(items))), nil
 }
 func (t *ListDestinationsTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(
@@ -196,9 +268,11 @@ type CreateSlackChannelTool struct {
 	client *Client
 }
 
-func (t *CreateSlackChannelTool) Name() string        { return "create_slack_channel" }
-func (t *CreateSlackChannelTool) Description() string { return "Create a Slack notification channel (requires --write-enabled)" }
-func (t *CreateSlackChannelTool) Title() string       { return "Create Slack Channel" }
+func (t *CreateSlackChannelTool) Name() string { return "create_slack_channel" }
+func (t *CreateSlackChannelTool) Description() string {
+	return "Create a Slack notification channel (requires --write-enabled)"
+}
+func (t *CreateSlackChannelTool) Title() string { return "Create Slack Channel" }
 func (t *CreateSlackChannelTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -206,7 +280,7 @@ func (t *CreateSlackChannelTool) Schema() mcp.ToolInputSchema {
 			"name":             map[string]interface{}{"type": "string", "description": "Channel name"},
 			"destination_id":   map[string]interface{}{"type": "string", "description": "Destination ID for Slack"},
 			"slack_channel_id": map[string]interface{}{"type": "string", "description": "Slack channel ID (e.g. C12345)"},
-			"product":          map[string]interface{}{"type": "string", "description": "Product (e.g. ALERTS, ION, NR1)"},
+			"product":          map[string]interface{}{"type": "string", "description": "Product enum (defaults to ALERTS)"},
 			"account_id":       map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
 		Required: []string{"name", "destination_id", "slack_channel_id"},
@@ -216,61 +290,23 @@ func (t *CreateSlackChannelTool) Handle(ctx framework.CallContext, args map[stri
 	name, _ := args["name"].(string)
 	destID, _ := args["destination_id"].(string)
 	slackChannelID, _ := args["slack_channel_id"].(string)
-	if name == "" || destID == "" || slackChannelID == "" {
+	if strings.TrimSpace(name) == "" || strings.TrimSpace(destID) == "" || strings.TrimSpace(slackChannelID) == "" {
 		return framework.TextResult(""), fmt.Errorf("name, destination_id, and slack_channel_id are required")
 	}
+	productArg, _ := args["product"].(string)
+	product, err := notificationProduct(productArg)
+	if err != nil {
+		return framework.TextResult(""), err
+	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	channelID, err := createNotificationChannel(ctx, t.client, accountID, map[string]interface{}{
+		"name": strings.TrimSpace(name), "destinationId": strings.TrimSpace(destID), "type": "SLACK", "product": product,
+		"properties": []interface{}{map[string]interface{}{"key": "channel_id", "value": strings.TrimSpace(slackChannelID)}},
+	}, "Slack")
 	if err != nil {
-		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
+		return framework.TextResult(""), err
 	}
-	product, _ := args["product"].(string)
-	if product == "" {
-		product = "ALERTS"
-	}
-	safeName := escapeString(name)
-	gql := fmt.Sprintf(`mutation {
-	  aiNotificationsCreateChannel(
-		accountId: %s
-		createChannelInput: {
-		  name: "%s"
-		  type: SLACK
-		  product: %s
-		  destinationId: "%s"
-		  properties: [
-			{ key: "channel_id", value: "%s" }
-		  ]
-		}
-	  ) {
-		channel {
-		  id
-		  name
-		}
-		errors {
-		  type
-		  description
-		}
-	  }
-	}`, aid, safeName, product, destID, slackChannelID)
-	data, err := t.client.rawGraphQuery(ctx, gql)
-	if err != nil {
-		return framework.TextResult(""), fmt.Errorf("failed to create Slack channel: %w", err)
-	}
-	result, _ := data["aiNotificationsCreateChannel"].(map[string]interface{})
-	if result == nil {
-		return framework.TextResult(""), fmt.Errorf("unexpected response format")
-	}
-	errs, _ := result["errors"].([]interface{})
-	if len(errs) > 0 {
-		desc := "unknown"
-		if errObj, ok := errs[0].(map[string]interface{}); ok {
-			if d, ok2 := errObj["description"].(string); ok2 {
-				desc = d
-			}
-		}
-		return framework.TextResult(""), fmt.Errorf("API error: %s", desc)
-	}
-	return framework.TextResult(fmt.Sprintf("Created Slack channel: %s", name)), nil
+	return framework.TextResult(fmt.Sprintf("Created Slack channel: %s (ID: %s)", name, channelID)), nil
 }
 func (t *CreateSlackChannelTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(
@@ -313,9 +349,11 @@ type CreateEmailChannelTool struct {
 	client *Client
 }
 
-func (t *CreateEmailChannelTool) Name() string        { return "create_email_channel" }
-func (t *CreateEmailChannelTool) Description() string { return "Create an email notification channel (requires --write-enabled)" }
-func (t *CreateEmailChannelTool) Title() string       { return "Create Email Channel" }
+func (t *CreateEmailChannelTool) Name() string { return "create_email_channel" }
+func (t *CreateEmailChannelTool) Description() string {
+	return "Create an email notification channel (requires --write-enabled)"
+}
+func (t *CreateEmailChannelTool) Title() string { return "Create Email Channel" }
 func (t *CreateEmailChannelTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -331,58 +369,23 @@ func (t *CreateEmailChannelTool) Schema() mcp.ToolInputSchema {
 func (t *CreateEmailChannelTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	name, _ := args["name"].(string)
 	destID, _ := args["destination_id"].(string)
-	if name == "" || destID == "" {
+	if strings.TrimSpace(name) == "" || strings.TrimSpace(destID) == "" {
 		return framework.TextResult(""), fmt.Errorf("name and destination_id are required")
 	}
+	productArg, _ := args["product"].(string)
+	product, err := notificationProduct(productArg)
+	if err != nil {
+		return framework.TextResult(""), err
+	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	channelID, err := createNotificationChannel(ctx, t.client, accountID, map[string]interface{}{
+		"name": strings.TrimSpace(name), "destinationId": strings.TrimSpace(destID), "type": "EMAIL", "product": product,
+		"properties": []interface{}{},
+	}, "email")
 	if err != nil {
-		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
+		return framework.TextResult(""), err
 	}
-	product, _ := args["product"].(string)
-	if product == "" {
-		product = "ALERTS"
-	}
-	safeName := escapeString(name)
-	gql := fmt.Sprintf(`mutation {
-	  aiNotificationsCreateChannel(
-		accountId: %s
-		createChannelInput: {
-		  name: "%s"
-		  type: EMAIL
-		  product: %s
-		  destinationId: "%s"
-		}
-	  ) {
-		channel {
-		  id
-		  name
-		}
-		errors {
-		  type
-		  description
-		}
-	  }
-	}`, aid, safeName, product, destID)
-	data, err := t.client.rawGraphQuery(ctx, gql)
-	if err != nil {
-		return framework.TextResult(""), fmt.Errorf("failed to create email channel: %w", err)
-	}
-	result, _ := data["aiNotificationsCreateChannel"].(map[string]interface{})
-	if result == nil {
-		return framework.TextResult(""), fmt.Errorf("unexpected response format")
-	}
-	errs, _ := result["errors"].([]interface{})
-	if len(errs) > 0 {
-		desc := "unknown"
-		if errObj, ok := errs[0].(map[string]interface{}); ok {
-			if d, ok2 := errObj["description"].(string); ok2 {
-				desc = d
-			}
-		}
-		return framework.TextResult(""), fmt.Errorf("API error: %s", desc)
-	}
-	return framework.TextResult(fmt.Sprintf("Created email channel: %s", name)), nil
+	return framework.TextResult(fmt.Sprintf("Created email channel: %s (ID: %s)", name, channelID)), nil
 }
 func (t *CreateEmailChannelTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(
@@ -420,14 +423,74 @@ func (t *CreateEmailChannelTool) OutputSchema() *mcp.ToolOutputSchema {
 	}
 }
 
+type CreateWebhookChannelTool struct {
+	framework.BaseTool
+	client *Client
+}
+
+func (t *CreateWebhookChannelTool) Name() string { return "create_webhook_channel" }
+func (t *CreateWebhookChannelTool) Description() string {
+	return "Create a webhook notification channel (requires --write-enabled)"
+}
+func (t *CreateWebhookChannelTool) Title() string { return "Create Webhook Channel" }
+func (t *CreateWebhookChannelTool) Schema() mcp.ToolInputSchema {
+	return mcp.ToolInputSchema{
+		Type: "object",
+		Properties: map[string]interface{}{
+			"name":           map[string]interface{}{"type": "string", "description": "Channel name"},
+			"destination_id": map[string]interface{}{"type": "string", "description": "Existing webhook destination ID"},
+			"payload":        map[string]interface{}{"type": "string", "description": "Webhook payload template (supports New Relic Handlebars variables)"},
+			"product":        map[string]interface{}{"type": "string", "description": "Product enum (defaults to ALERTS)"},
+			"account_id":     map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
+		},
+		Required: []string{"name", "destination_id", "payload"},
+	}
+}
+func (t *CreateWebhookChannelTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
+	name, _ := args["name"].(string)
+	destinationID, _ := args["destination_id"].(string)
+	payload, _ := args["payload"].(string)
+	if strings.TrimSpace(name) == "" || strings.TrimSpace(destinationID) == "" || strings.TrimSpace(payload) == "" {
+		return framework.TextResult(""), fmt.Errorf("name, destination_id, and payload are required")
+	}
+	productArg, _ := args["product"].(string)
+	product, err := notificationProduct(productArg)
+	if err != nil {
+		return framework.TextResult(""), err
+	}
+	accountID, _ := args["account_id"].(string)
+	channelID, err := createNotificationChannel(ctx, t.client, accountID, map[string]interface{}{
+		"name": strings.TrimSpace(name), "destinationId": strings.TrimSpace(destinationID), "type": "WEBHOOK", "product": product,
+		"properties": []interface{}{map[string]interface{}{"key": "payload", "value": payload}},
+	}, "webhook")
+	if err != nil {
+		return framework.TextResult(""), err
+	}
+	return framework.TextResult(fmt.Sprintf("Created webhook channel: %s (ID: %s)", name, channelID)), nil
+}
+func (t *CreateWebhookChannelTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
+	return framework.NewEnforcerProfile(
+		framework.WithRisk(framework.RiskLow), framework.WithImpact(framework.ImpactWrite),
+		framework.WithResourceCost(3), framework.WithPII(false), framework.WithIdempotent(false),
+	)
+}
+func (t *CreateWebhookChannelTool) OutputSchema() *mcp.ToolOutputSchema {
+	return &mcp.ToolOutputSchema{Type: "object", Properties: map[string]interface{}{
+		"id":   map[string]interface{}{"type": "string", "description": "Created webhook channel ID"},
+		"name": map[string]interface{}{"type": "string", "description": "Created webhook channel name"},
+	}}
+}
+
 type DeleteNotificationChannelTool struct {
 	framework.BaseTool
 	client *Client
 }
 
-func (t *DeleteNotificationChannelTool) Name() string        { return "delete_notification_channel" }
-func (t *DeleteNotificationChannelTool) Description() string { return "Delete a notification channel (requires --write-enabled)" }
-func (t *DeleteNotificationChannelTool) Title() string       { return "Delete Channel" }
+func (t *DeleteNotificationChannelTool) Name() string { return "delete_notification_channel" }
+func (t *DeleteNotificationChannelTool) Description() string {
+	return "Delete a notification channel (requires --write-enabled)"
+}
+func (t *DeleteNotificationChannelTool) Title() string { return "Delete Channel" }
 func (t *DeleteNotificationChannelTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -440,27 +503,22 @@ func (t *DeleteNotificationChannelTool) Schema() mcp.ToolInputSchema {
 }
 func (t *DeleteNotificationChannelTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	channelID, _ := args["channel_id"].(string)
+	channelID = strings.TrimSpace(channelID)
 	if channelID == "" {
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: channel_id")
 	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := resolveAccountIDInt32(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`mutation {
-	  aiNotificationsDeleteChannel(
-		accountId: %s
-		channelIds: ["%s"]
-	  ) {
+	gql := `mutation DeleteNotificationChannel($accountId: Int!, $channelId: ID!) {
+	  aiNotificationsDeleteChannel(accountId: $accountId, channelId: $channelId) {
 		ids
-		errors {
-		  type
-		  description
-		}
+		errors { type description }
 	  }
-	}`, aid, channelID)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"accountId": aid, "channelId": channelID})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to delete notification channel: %w", err)
 	}
@@ -468,17 +526,16 @@ func (t *DeleteNotificationChannelTool) Handle(ctx framework.CallContext, args m
 	if result == nil {
 		return framework.TextResult(""), fmt.Errorf("unexpected response format")
 	}
-	errs, _ := result["errors"].([]interface{})
-	if len(errs) > 0 {
-		desc := "unknown"
-		if errObj, ok := errs[0].(map[string]interface{}); ok {
-			if d, ok2 := errObj["description"].(string); ok2 {
-				desc = d
-			}
-		}
-		return framework.TextResult(""), fmt.Errorf("API error: %s", desc)
+	if message := notificationMutationError(result); message != "" {
+		return framework.TextResult(""), fmt.Errorf("API error: %s", message)
 	}
-	return framework.TextResult(fmt.Sprintf("Deleted notification channel: %s", channelID)), nil
+	ids, _ := result["ids"].([]interface{})
+	for _, deletedID := range ids {
+		if deletedID == channelID {
+			return framework.TextResult(fmt.Sprintf("Deleted notification channel: %s", channelID)), nil
+		}
+	}
+	return framework.TextResult(""), fmt.Errorf("notification channel delete response did not confirm channel %q", channelID)
 }
 func (t *DeleteNotificationChannelTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(
@@ -514,4 +571,3 @@ func (t *DeleteNotificationChannelTool) OutputSchema() *mcp.ToolOutputSchema {
 		},
 	}
 }
-
