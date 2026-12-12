@@ -1,10 +1,11 @@
 # NerdGraph MCP Tools — Phase 2 Specification
 
-> **Historical inventory (partially superseded, 2026-12-11):** this 46-candidate
-> proposal remains useful as a record of intended scope, but it is not the
-> authoritative implementation count. Compare it with the measured
-> [tool-parity inventory](../docs/newrelic-api/tool-parity-2026-12-11.md),
-> which distinguishes registered tools from documented-but-missing candidates.
+> **Historical inventory (superseded, 2026-12-12):** this 46-candidate proposal
+> remains a record of intended scope, but its generic operations and contracts
+> are not authoritative. The current [complete parity specification](SPEC_NERDGRAPH_PARITY.md)
+> audits all 58 registered tools, the 10 unregistered historical candidates,
+> and additional pinned documented capabilities. Compare current status in the
+> [2026-12-12 parity inventory](../docs/newrelic-api/tool-parity-2026-12-12.md).
 
 ## Overview
 

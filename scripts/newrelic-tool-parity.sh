@@ -44,6 +44,16 @@ topic_map_path = repo / "docs" / "newrelic-api" / "tool-parity-topic-map.json"
 topic_map = json.loads(topic_map_path.read_text(encoding="utf-8"))
 if topic_map.get("baseline_id") != manifest.get("baseline_id"):
     raise SystemExit("topic map baseline_id does not match selected baseline")
+disposition_path = repo / "docs" / "newrelic-api" / "tool-parity-dispositions.json"
+disposition_data = json.loads(disposition_path.read_text(encoding="utf-8"))
+if disposition_data.get("baseline") != manifest.get("baseline_id"):
+    raise SystemExit("parity disposition baseline does not match selected baseline")
+dispositions = disposition_data.get("tools", {})
+tool_contract_path = repo / "docs" / "newrelic-api" / "tool-list-contracts-2026-12-12.json"
+tool_contract_data = json.loads(tool_contract_path.read_text(encoding="utf-8"))
+tool_contracts = {tool["name"]: tool for tool in tool_contract_data.get("tools", [])}
+if tool_contract_data.get("registration_count") != 58 or set(tool_contracts) != set(registered):
+    raise SystemExit("tool-list contract snapshot does not match registered tools")
 manifest_artifacts = {item["path"]: item for item in manifest.get("artifacts", [])}
 source_urls = {url.rsplit("/src/content/", 1)[-1].replace(".mdx", ".md"): url for url in manifest.get("source_urls", [])}
 mapped = {}
@@ -151,8 +161,10 @@ for path in sorted(source_root.glob("*.go")):
 def category(name):
     explicit = {
         "create_email_channel": "notifications", "create_slack_channel": "notifications",
+        "create_webhook_channel": "notifications",
         "delete_notification_channel": "notifications", "list_notification_channels": "notifications",
         "list_destinations": "notifications", "search_entities": "entities",
+        "list_log_parsing_rules": "logs", "list_data_partition_rules": "logs",
     }
     if name in explicit: return explicit[name]
     if name in section_categories: return section_categories[name]
@@ -179,6 +191,9 @@ def evidence(name, typ):
     return result
 
 def status_for(name, exact, docs, registered):
+    audited = dispositions.get(name)
+    if audited:
+        return audited["status"]
     if not registered:
         return "documented-but-missing"
     if name == "list_workloads":
@@ -196,36 +211,54 @@ entries = []
 for name in registered:
     cat = category(name)
     info = candidate_info.get(name, {})
+    tool_contract = tool_contracts[name]
+    parameters = sorted(tool_contract.get("inputSchema", {}).get("properties", {}))
     tool_evidence = evidence(name, registered_types[registered.index(name)])
     docs = docs_for(cat)
     exact = [item for item in tool_evidence if item["kind"] == "exact-operation-name"]
     notes = "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence."
     if name == "list_workloads":
         notes += " Known EU schema mismatch: current workload fields are deprecated/unproven; follow up by validating collection/collections against a refreshed contract before changing the tool."
-    entries.append({"name": name, "status": status_for(name, exact, docs, True), "category": cat, "registered": True,
-                   "schemaEvidence": tool_evidence, "documentation": docs,
-                   "parameters": info.get("parameters", []),
-                   "safety": "write" if name.startswith(("create_", "update_", "delete_", "add_", "remove_", "replace_", "acknowledge_")) else "read",
-                   "notes": notes})
+    entry = {"name": name, "status": status_for(name, exact, docs, True), "category": cat, "registered": True,
+                    "schemaEvidence": tool_evidence, "documentation": docs,
+                    "parameters": parameters,
+                    "safety": "write" if name.startswith(("create_", "update_", "delete_", "add_", "remove_", "replace_", "acknowledge_")) else "read",
+                    "notes": notes}
+    if name in dispositions:
+        entry["auditDisposition"] = dispositions[name]
+        entry["notes"] = dispositions[name]["finding"]
+    entries.append(entry)
 for name in sorted(candidate_info):
     if name in registered: continue
     cat = category(name)
-    entries.append({"name": name, "status": "documented-but-missing", "category": cat, "registered": False,
-                   "schemaEvidence": evidence(name, ""), "documentation": docs_for(cat),
-                   "parameters": candidate_info[name]["parameters"], "safety": candidate_info[name].get("type", "read"),
-                   "notes": "Candidate appears in devdocs/SPEC_NERDGRAPH_TOOLS.md; no registration line was found. This is not a claim that the NerdGraph capability is absent."})
+    entry = {"name": name, "status": status_for(name, [], docs_for(cat), False), "category": cat, "registered": False,
+                    "schemaEvidence": evidence(name, ""), "documentation": docs_for(cat),
+                    "parameters": candidate_info[name]["parameters"], "safety": candidate_info[name].get("type", "read"),
+                    "notes": "Candidate appears in devdocs/SPEC_NERDGRAPH_TOOLS.md; no registration line was found. This is not a claim that the NerdGraph capability is absent."}
+    if name in dispositions:
+        entry["auditDisposition"] = dispositions[name]
+        entry["notes"] = dispositions[name]["finding"]
+    entries.append(entry)
 entries.sort(key=lambda item: item["name"])
 result = {"baseline": manifest["baseline_id"], "region": manifest.get("region"), "registeredCount": len(registered),
           "registeredTools": sorted(registered), "entries": entries,
+          "toolContractSnapshot": {"snapshotId": tool_contract_data.get("snapshot_id"),
+                                   "path": str(tool_contract_path.relative_to(repo)),
+                                   "sourceCommit": tool_contract_data.get("source_commit"),
+                                   "capturedAt": tool_contract_data.get("captured_at"),
+                                   "registrationCount": tool_contract_data.get("registration_count"),
+                                   "sha256": hashlib.sha256(tool_contract_path.read_bytes()).hexdigest()},
           "outOfScope": ["Live API calls and credential validation", "Capabilities not represented by the pinned schema or official-doc snapshot", "Tool implementation changes"]}
 if not render_markdown:
     print(json.dumps(result, indent=2, sort_keys=True), end="\n")
 else:
-    print(f"# New Relic NerdGraph tool parity inventory (2026-12-11)\n\nBaseline: `{result['baseline']}` (`{result['region']}` schema). Registered tools measured from `newrelic/newrelic.go`: **{result['registeredCount']}** (including `nrql_async_query` and `nrql_query_progress`).\n\n**Workload limitation:** `list_workloads` remains **partial**. Its legacy `workloads`/`workloadStatus` fields are deprecated or unproven against the pinned EU schema; validate the schema-backed `collection`/`collections` contract before changing that status.\n\nThe JSON file is the canonical deterministic record; this table is rendered from the same generated entries. Registration is separate from semantic status: registered tools require schema and documentation evidence. Schema evidence includes exact root operation, schema-field, and implementation source line when available. Documentation evidence is fail-closed against the checked-in topic map, baseline filesystem, manifest paths, source URLs, and checksums.\n\n| Name | Status | Category | Registered | Schema/implementation evidence | Documentation | Safety |\n|---|---|---|---:|---|---|---|")
+    audit_date = result["baseline"].removeprefix("newrelic-api-")
+    print(f"# New Relic NerdGraph tool parity inventory ({audit_date})\n\nBaseline: `{result['baseline']}` (`{result['region']}` schema). Registered tools measured from `newrelic/newrelic.go`: **{result['registeredCount']}** (including async NRQL, Teams, cloud, and other read tools).\n\nThe complete tool-by-tool audit, corrective contracts, missing candidates, and external hosted-MCP distinctions are specified in `devdocs/SPEC_NERDGRAPH_PARITY.md`.\n\nThe JSON file is the canonical deterministic record; this table is rendered from the same generated entries. Registration is separate from semantic status. Status overrides are evidence-reviewed in `docs/newrelic-api/tool-parity-dispositions.json`. Documentation evidence is fail-closed against the checked-in topic map, baseline filesystem, manifest paths, source URLs, and checksums.\n\n| Name | Status | Category | Registered | Schema/implementation evidence | Documentation | Safety | Audit finding |\n|---|---|---|---:|---|---|---|---|")
     for entry in result["entries"]:
         evidence_text = ", ".join((item.get("name") or item.get("path") or item.get("source", "")) + (f":{item['line']}" if "line" in item else "") for item in entry["schemaEvidence"]) or "none recorded"
         docs_text = ", ".join(f"{doc['path']} ({doc['sha256'][:12]})" for doc in entry["documentation"]) or "none recorded"
         registered_text = "yes" if entry["registered"] else "no"
-        print(f"| `{entry['name']}` | {entry['status']} | {entry['category']} | {registered_text} | {evidence_text} | {docs_text} | {entry['safety']} |")
-    print(f"\n## Evidence and scope\n\n- **Registered:** {result['registeredCount']} unique tool names extracted from Go registration calls; the count is independent of README prose.\n- **Status:** `implemented` requires schema and documentation evidence; `partial` identifies registered tools lacking one or more evidence dimensions; `documented-but-missing` identifies specification candidates without a registration.\n- **Out of scope:** live API calls, credential validation, undocumented capabilities outside the pinned schema/docs snapshot, and tool implementation changes.")
+        audit_text = entry.get("auditDisposition", {}).get("finding", "—").replace("|", "\\|").replace("\n", " ")
+        print(f"| `{entry['name']}` | {entry['status']} | {entry['category']} | {registered_text} | {evidence_text} | {docs_text} | {entry['safety']} | {audit_text} |")
+    print(f"\n## Evidence and scope\n\n- **Registered:** {result['registeredCount']} unique tool names extracted from Go registration calls; the count is independent of README prose.\n- **Status:** `implemented` means no known contract defect was recorded in the complete audit; `partial` means the contract is incomplete or evidence-limited; `incorrectly-implemented` means runtime behavior contradicts the documented/schema contract; `documented-but-missing` means a candidate is unregistered, not that NerdGraph lacks the capability.\n- **Out of scope:** live API calls, credential validation, and account/permission semantics not established by the pinned schema/docs snapshot.")
 PY

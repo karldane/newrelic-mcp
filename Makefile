@@ -57,7 +57,7 @@ test-newrelic-api-baseline:
 
 .PHONY: verify-newrelic-api-baseline
 verify-newrelic-api-baseline:
-	@manifest="$(or $(MANIFEST),docs/newrelic-api/newrelic-api-2026-12-11/manifest.json)"; \
+	@manifest="$(or $(MANIFEST),docs/newrelic-api/newrelic-api-2026-12-12/manifest.json)"; \
 	root="$(ROOT)"; \
 	if test -z "$$root"; then root=$$(dirname "$$manifest"); fi; \
 	./scripts/verify-newrelic-api-baseline.sh "$$manifest" "$$root"

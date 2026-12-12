@@ -1,12 +1,18 @@
 # NerdGraph tools next: bounded read-only refinement batch
 
-**Status:** authoritative Task 2 specification, specification-only
-**Baseline:** `newrelic-api-2026-12-11` (EU)
-**Schema artifact:** `docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json`
+> **Historical batch plan (superseded, 2026-12-12):** this document records an
+> earlier eight-tool refinement. Some contracts and status claims below were
+> superseded by the all-58-tool audit; use [`SPEC_NERDGRAPH_PARITY.md`](SPEC_NERDGRAPH_PARITY.md)
+> and the [current parity inventory](../docs/newrelic-api/tool-parity-2026-12-12.md)
+> for current behavior and implementation disposition.
+
+**Status:** historical refinement proposal, not current contract
+**Baseline:** `newrelic-api-2026-12-12` (EU schema carried forward)
+**Schema artifact:** `docs/newrelic-api/newrelic-api-2026-12-12/schema/introspection.json`
 **Schema SHA-256:** `57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec`
 
-The current server has **56 registered tools**, including `nrql_async_query`
-and `nrql_query_progress`. `list_workloads` is intentionally still `partial`:
+The current server has **58 registered tools**, including async NRQL, Teams,
+and cloud-provider tools. `list_workloads` remains `partial`:
 the legacy `workloads`/`workloadStatus` fields are deprecated or unproven in
 the pinned EU schema, so its follow-up must validate the schema-backed
 `collection`/`collections` contract before claiming implementation parity.
@@ -256,14 +262,14 @@ same pinned docs commit); no floating documentation URL is used by this spec.
 From `/tmp/newrelic-tool-parity`:
 
 ```sh
-python3 -m json.tool docs/newrelic-api/tool-parity-2026-12-11.json >/dev/null
+python3 -m json.tool docs/newrelic-api/tool-parity-2026-12-12.json >/dev/null
 python3 -m json.tool docs/newrelic-api/tool-parity-topic-map.json >/dev/null
 python3 - <<'PY'
 import hashlib, pathlib
-p = pathlib.Path('docs/newrelic-api/newrelic-api-2026-12-11/schema/introspection.json')
+p = pathlib.Path('docs/newrelic-api/newrelic-api-2026-12-12/schema/introspection.json')
 assert hashlib.sha256(p.read_bytes()).hexdigest() == '57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec'
 PY
-./scripts/newrelic-tool-parity.sh docs/newrelic-api/newrelic-api-2026-12-11 >/dev/null
+./scripts/newrelic-tool-parity.sh docs/newrelic-api/newrelic-api-2026-12-12 >/dev/null
 go test ./...
 git diff --check
 ```

@@ -42,8 +42,8 @@ PY
 
 # A custom ROOT is the directory containing the manifest's relative artifact
 # paths, not the repository root. Keep the documented Make invocation covered.
-baseline_manifest="docs/newrelic-api/newrelic-api-2026-12-11/manifest.json"
-baseline_root="docs/newrelic-api/newrelic-api-2026-12-11"
+baseline_manifest="docs/newrelic-api/newrelic-api-2026-12-12/manifest.json"
+baseline_root="docs/newrelic-api/newrelic-api-2026-12-12"
 make_output=$(make verify-newrelic-api-baseline MANIFEST="$baseline_manifest" ROOT="$baseline_root")
 grep -F "Verified New Relic API baseline: schema-inclusive" <<<"$make_output" >/dev/null
 

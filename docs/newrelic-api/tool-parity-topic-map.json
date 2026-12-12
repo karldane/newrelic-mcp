@@ -1,30 +1,82 @@
 {
-  "baseline_id": "newrelic-api-2026-12-11",
+  "baseline_id": "newrelic-api-2026-12-12",
   "description": "Reviewed category-to-artifact map for the pinned official New Relic documentation baseline.",
   "categories": {
     "alerting": [
-      "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md"
+      "docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md",
+      "docs/apis/nerdgraph/examples/nerdgraph-api-nrql-condition-alerts.md",
+      "docs/apis/nerdgraph/examples/nerdgraph-issues-api-via-github.md"
+    ],
+    "apm": [
+      "docs/apis/nerdgraph/examples/apm-config-nerdgraph.md",
+      "docs/apis/nerdgraph/examples/golden-metrics-entities-nerdgraph-api-tutorial.md"
     ],
     "dashboards": [
       "docs/apis/nerdgraph/examples/nerdgraph-dashboards.md"
     ],
+    "cloud-integrations": [
+      "docs/apis/nerdgraph/examples/nerdgraph-cloud-integrations-api-tutorial.md"
+    ],
+    "data-management": [
+      "docs/apis/nerdgraph/examples/nerdgraph-historical-data-export.md",
+      "docs/apis/nerdgraph/examples/nerdgraph-streaming-export.md",
+      "docs/apis/nerdgraph/examples/nerdgraph-data-access-control.md"
+    ],
     "entities": [
       "docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.md"
     ],
+    "infrastructure": [
+      "docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.md",
+      "docs/apis/nerdgraph/examples/nerdgraph-cloud-integrations-api-tutorial.md",
+      "docs/apis/nerdgraph/examples/nerdgraph-nrql-tutorial.md"
+    ],
+    "hosted-mcp": [
+      "docs/agentic-ai/mcp/tool-reference.md",
+      "docs/query-your-data/explore-query-data/notebooks/introduction-notebooks.md"
+    ],
+    "logs": [
+      "docs/apis/nerdgraph/examples/nerdgraph-log-parsing-rules-tutorial.md",
+      "docs/apis/nerdgraph/examples/nerdgraph-data-partition-rules-tutorial.md"
+    ],
     "notifications": [
-      "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md"
+      "docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md",
+      "docs/apis/nerdgraph/examples/nerdgraph-api-notifications-channels.md",
+      "docs/apis/nerdgraph/examples/nerdgraph-api-notifications-destinations.md"
     ],
     "querying": [
       "docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md",
-      "docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md"
+      "docs/apis/nerdgraph/examples/nerdgraph-nrql-tutorial.md",
+      "docs/apis/nerdgraph/examples/nerdgraph-concurrency-tutorial.md",
+      "docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md",
+      "docs/apis/nerdgraph/get-started/nerdgraph-explorer.md",
+      "docs/apis/nerdgraph/nerdgraph-usage-limits.md"
+    ],
+    "scorecards": [
+      "docs/apis/nerdgraph/examples/nerdgraph-scorecards-tutorial.md"
+    ],
+    "secrets": [
+      "docs/apis/nerdgraph/examples/nerdgraph-api-secret-management-service.md",
+      "docs/apis/nerdgraph/examples/use-nerdgraph-manage-license-keys-user-keys.md"
     ],
     "service-levels": [
       "docs/apis/nerdgraph/examples/nerdgraph-slm.md"
     ],
+    "traces": [
+      "docs/apis/nerdgraph/examples/nerdgraph-distributed-trace-data-tutorial.md"
+    ],
     "synthetics": [
+      "docs/apis/nerdgraph/examples/synthetics-api/broken-links-monitor.md",
+      "docs/apis/nerdgraph/examples/synthetics-api/certificate-check-monitor.md",
+      "docs/apis/nerdgraph/examples/synthetics-api/monitor-downtimes.md",
       "docs/apis/nerdgraph/examples/synthetics-api/overview.md",
       "docs/apis/nerdgraph/examples/synthetics-api/ping-monitor.md",
-      "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md"
+      "docs/apis/nerdgraph/examples/synthetics-api/private-locations.md",
+      "docs/apis/nerdgraph/examples/synthetics-api/query-synthetics-data.md",
+      "docs/apis/nerdgraph/examples/synthetics-api/scripted-api-monitor.md",
+      "docs/apis/nerdgraph/examples/synthetics-api/scripted-browser-monitor.md",
+      "docs/apis/nerdgraph/examples/synthetics-api/secure-credentials.md",
+      "docs/apis/nerdgraph/examples/synthetics-api/simple-browser-monitor.md",
+      "docs/apis/nerdgraph/examples/synthetics-api/step-monitor.md"
     ],
     "tags": [
       "docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md"
@@ -37,9 +89,6 @@
     ],
     "teams": [
       "docs/apis/nerdgraph/examples/nerdgraph-teams-tutorial.md"
-    ],
-    "cloud-integrations": [
-      "docs/apis/nerdgraph/examples/nerdgraph-cloud-integrations-api-tutorial.md"
     ]
   }
 }

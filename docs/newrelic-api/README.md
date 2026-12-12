@@ -20,13 +20,22 @@ present), the NerdGraph endpoint and region, and SHA-256 checksums for every
 committed artifact. A `baseline_id` is a repository label, not a New Relic API
 version.
 
-The committed snapshot in `newrelic-api-2026-12-11/` is **schema-inclusive**:
-its live schema was captured from the EU endpoint
+The current snapshot in `newrelic-api-2026-12-12/` is **schema-inclusive**:
+its documentation is pinned to official `newrelic/docs-website` commit
+`2d7945a5678785ab85c6afadc8be262ddddb6c80`, and its schema was captured from the EU endpoint
 (`https://api.eu.newrelic.com/graphql`) with `region: eu`. A schema-inclusive
 manifest must contain `schema_endpoint`, `region`, `captured_at`, and
 `schema/introspection.json`; the verifier rejects partial metadata or an
 unaccounted-for schema artifact. A future documentation-only snapshot simply
 omits all schema metadata and the schema artifact.
+
+The earlier `newrelic-api-2026-12-11/` baseline remains available for historical
+comparison. The current schema artifact is carried forward byte-for-byte from
+that capture; its capture time remains the original timestamp in the manifest.
+The current full tool audit is in `../../devdocs/SPEC_NERDGRAPH_PARITY.md`.
+The exact local MCP input/output contract capture is in
+`tool-list-contracts-2026-12-12.json`; parity and status dispositions are in
+`tool-parity-2026-12-12.json` and `tool-parity-dispositions.json`.
 
 ## Verify and refresh
 
@@ -34,7 +43,7 @@ Verify the selected baseline locally or in CI:
 
 ```sh
 make verify-newrelic-api-baseline
-make verify-newrelic-api-baseline MANIFEST=docs/newrelic-api/newrelic-api-2026-12-11/manifest.json ROOT=docs/newrelic-api/newrelic-api-2026-12-11
+make verify-newrelic-api-baseline MANIFEST=docs/newrelic-api/newrelic-api-2026-12-12/manifest.json ROOT=docs/newrelic-api/newrelic-api-2026-12-12
 ```
 
 When `ROOT` is supplied, it is the directory containing the artifact paths

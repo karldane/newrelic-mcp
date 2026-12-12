@@ -3,12 +3,26 @@ set -euo pipefail
 
 repo_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 script="$repo_root/scripts/newrelic-tool-parity.sh"
-baseline="$repo_root/docs/newrelic-api/newrelic-api-2026-12-11"
+baseline="$repo_root/docs/newrelic-api/newrelic-api-2026-12-12"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 map="$repo_root/docs/newrelic-api/tool-parity-topic-map.json"
 test -s "$map"
+python3 - "$map" <<'PY'
+import json, sys
+from pathlib import Path
+
+def unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise SystemExit(f"duplicate JSON object key: {key}")
+        result[key] = value
+    return result
+
+json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"), object_pairs_hook=unique_object)
+PY
 
 json1="$tmp/one.json"
 json2="$tmp/two.json"
@@ -17,18 +31,21 @@ bash "$script" "$baseline" >"$json2"
 cmp "$json1" "$json2"
 
 # Checked-in inventory artifacts must be reproducible from the current source.
-cmp "$json1" "$repo_root/docs/newrelic-api/tool-parity-2026-12-11.json"
+cmp "$json1" "$repo_root/docs/newrelic-api/tool-parity-2026-12-12.json"
 markdown="$tmp/inventory.md"
 bash "$script" --markdown "$baseline" >"$markdown"
-cmp "$markdown" "$repo_root/docs/newrelic-api/tool-parity-2026-12-11.md"
+cmp "$markdown" "$repo_root/docs/newrelic-api/tool-parity-2026-12-12.md"
 
 python3 - "$json1" "$repo_root" <<'PY'
-import json, sys
+import hashlib, json, sys
 import re
 from pathlib import Path
 
 data = json.load(open(sys.argv[1], encoding="utf-8"))
 repo_root = Path(sys.argv[2])
+tool_contract_path = repo_root / "docs/newrelic-api/tool-list-contracts-2026-12-12.json"
+tool_contract_sha = hashlib.sha256(tool_contract_path.read_bytes()).hexdigest()
+assert data["toolContractSnapshot"]["sha256"] == tool_contract_sha
 assert data["registeredCount"] == 58, data["registeredCount"]
 readme = (repo_root / "README.md").read_text(encoding="utf-8")
 assert "**58 registered MCP tools**" in readme
@@ -74,6 +91,26 @@ for path, type_name in expected_paths.items():
     assert type_ref.get("name") == type_name, (path, contract[path])
 workloads = next(entry for entry in entries if entry["name"] == "list_workloads")
 assert workloads["status"] == "partial" and "deprecated" in workloads["notes"].lower(), workloads
+dispositions = json.loads((repo_root / "docs/newrelic-api/tool-parity-dispositions.json").read_text(encoding="utf-8"))["tools"]
+by_name = {entry["name"]: entry for entry in entries}
+for name, audit in dispositions.items():
+    assert by_name[name]["status"] == audit["status"], (name, by_name[name]["status"], audit["status"])
+    assert audit["finding"] and audit["requiredDisposition"] and audit["verificationCases"], (name, audit)
+assert by_name["search_entities"]["status"] == "incorrectly-implemented"
+assert by_name["add_dashboard_widget"]["status"] == "incorrectly-implemented"
+assert by_name["get_transaction_traces"]["status"] == "incorrectly-implemented"
+for name in (
+    "get_alert_conditions", "create_service_level", "update_service_level",
+    "create_slack_channel", "create_email_channel", "delete_notification_channel",
+    "create_workflow", "update_workflow", "delete_workflow", "delete_entity",
+    "update_dashboard",
+):
+    assert by_name[name]["status"] == "incorrectly-implemented", (name, by_name[name]["status"])
+assert by_name["get_alert_violations"]["status"] == "partial"
+assert by_name["list_workloads"]["status"] == "partial"
+assert by_name["list_workflows"]["parameters"] == ["account_id"]
+assert by_name["list_notification_channels"]["parameters"] == ["account_id"]
+assert by_name["create_ping_monitor"]["parameters"] == ["account_id", "locations", "name", "period", "status", "uri"]
 missing = next(entry for entry in entries if entry["name"] == "create_simple_browser_monitor")
 assert missing["status"] == "documented-but-missing" and missing["registered"] is False
 assert missing["documentation"], missing
@@ -112,3 +149,10 @@ fi
 grep -q "duplicate registered tool name" "$tmp/duplicate.err"
 
 echo "newrelic tool parity tests: PASS"
+
+# The comprehensive semantic specification must cover every registered tool
+# and every documented-but-missing inventory candidate.
+generated_spec="$tmp/spec.md"
+python3 "$repo_root/scripts/generate-newrelic-parity-spec.py" >"$generated_spec"
+cmp "$generated_spec" "$repo_root/devdocs/SPEC_NERDGRAPH_PARITY.md"
+bash "$repo_root/scripts/newrelic-parity-spec_test.sh"

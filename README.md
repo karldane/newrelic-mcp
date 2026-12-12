@@ -6,12 +6,15 @@ A Go-native MCP (Model Context Protocol) server for the New Relic observability 
 
 - **58 registered MCP tools** measured from `Server.registerTools` (including
   `nrql_async_query`, `nrql_query_progress`, Teams, and cloud-provider tools); see the
-  [2026-12-11 parity inventory](docs/newrelic-api/tool-parity-2026-12-11.md)
+  [current parity inventory](docs/newrelic-api/tool-parity-2026-12-12.md)
   for evidence and documented-but-missing candidates.
+- **Complete tool contracts and gap dispositions:**
+  [`devdocs/SPEC_NERDGRAPH_PARITY.md`](devdocs/SPEC_NERDGRAPH_PARITY.md)
+- **Parity remains incomplete:** registration counts are not proof of working API behavior; the audit records partial and incorrectly implemented tools as well as documented-but-unregistered candidates.
 - **Safety-first design**: every tool carries `EnforcerProfile` metadata (risk, impact, resource cost, PII flag, idempotency) for automated policy enforcement via MCP Bridge
 - **Write protection**: all mutation tools gated behind a `-write-enabled` flag; disabled by default
 - **Multi-region**: US, EU, and JP data center support (`NEWRELIC_REGION=us|eu|jp`)
-- **TDD-built**: current measured `newrelic` package coverage is 76.9% (`go test ./... -cover`); the 80% project target remains pending.
+- **TDD-built**: current measured `newrelic` package coverage is 86.9% (`go test ./... -cover`), above the 80% project target.
 
 ## Registries
 
@@ -195,7 +198,7 @@ Internal query helpers determine the response-scope:
 
 ## NerdGraph Reference
 
-All tools access the [New Relic NerdGraph API](https://docs.newrelic.com/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph/). The following NerdGraph query/mutation names are used:
+All tools access the [New Relic NerdGraph API](https://docs.newrelic.com/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph/). The following names describe current handler paths and associated docs only; some handlers are invalid or placeholders. The authoritative parity specification records exact schema validity and behavior:
 
 GraphQL mutations that return both partial data and top-level errors are treated as
 errors. Because the server may have applied the mutation before reporting the

@@ -20,6 +20,18 @@ func TestNewRelicServerCreation(t *testing.T) {
 	}
 }
 
+func TestServerInitializesMetadataForAllRegisteredTools(t *testing.T) {
+	server := NewServer("test-api-key")
+	if got := len(server.ListTools()); got != 58 {
+		t.Fatalf("registered tool count = %d, want 58", got)
+	}
+
+	server.Initialize()
+	if server.GetMCPServer() == nil {
+		t.Fatal("Initialize() did not build the MCP server")
+	}
+}
+
 func TestNewServerWithRegionRoutesAllSupportedRegions(t *testing.T) {
 	for _, test := range []struct {
 		region   string
