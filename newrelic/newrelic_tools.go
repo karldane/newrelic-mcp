@@ -125,43 +125,45 @@ func (t *GetAlertConditionsTool) Schema() mcp.ToolInputSchema {
 }
 func (t *GetAlertConditionsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	policyID, _ := args["policy_id"].(string)
-	if policyID == "" {
+	if strings.TrimSpace(policyID) == "" {
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: policy_id")
 	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	accountID, err := resolveEntitySearchAccountID(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`{
+	accountNumber, err := strconv.ParseInt(accountID, 10, 32)
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("invalid account_id: must be a positive 32-bit integer")
+	}
+	gql := `query GetAlertConditions($accountId: Int!, $searchCriteria: AlertsNrqlConditionsSearchCriteriaInput!) {
 	  actor {
-		account(id: %s) {
+		account(id: $accountId) {
 		  alerts {
-			alertConditionsSearch(filter: {policyId: "%s"}) {
-			  alertConditions {
-				id
-				name
-				type
-				enabled
-			  }
+			nrqlConditionsSearch(searchCriteria: $searchCriteria) {
+			  nrqlConditions { id name type enabled nrql { query } }
 			}
 		  }
 		}
 	  }
-	}`, aid, policyID)
-	acct, err := t.client.nerdGraphQuery(ctx, gql)
+	}`
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{
+		"accountId": accountNumber, "searchCriteria": map[string]interface{}{"policyId": strings.TrimSpace(policyID)},
+	})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query alert conditions: %w", err)
 	}
-	alertsMap, _ := acct["alerts"].(map[string]interface{})
+	account, _ := actor["account"].(map[string]interface{})
+	alertsMap, _ := account["alerts"].(map[string]interface{})
 	if alertsMap == nil {
 		return framework.TextResult("No alert conditions found"), nil
 	}
-	conditionsSearch, _ := alertsMap["alertConditionsSearch"].(map[string]interface{})
+	conditionsSearch, _ := alertsMap["nrqlConditionsSearch"].(map[string]interface{})
 	if conditionsSearch == nil {
 		return framework.TextResult("No alert conditions found"), nil
 	}
-	rawConditions, _ := conditionsSearch["alertConditions"].([]interface{})
+	rawConditions, _ := conditionsSearch["nrqlConditions"].([]interface{})
 	var conditions []map[string]interface{}
 	for _, c := range rawConditions {
 		if m, ok := c.(map[string]interface{}); ok {
@@ -373,9 +375,11 @@ type GetAlertViolationsTool struct {
 	client *Client
 }
 
-func (t *GetAlertViolationsTool) Name() string        { return "get_alert_violations" }
-func (t *GetAlertViolationsTool) Description() string { return "Get alert violations" }
-func (t *GetAlertViolationsTool) Title() string       { return "Alert Violations" }
+func (t *GetAlertViolationsTool) Name() string { return "get_alert_violations" }
+func (t *GetAlertViolationsTool) Description() string {
+	return "Unsupported: no verified event or NerdGraph contract for alert violations is available in the pinned API evidence"
+}
+func (t *GetAlertViolationsTool) Title() string { return "Alert Violations" }
 func (t *GetAlertViolationsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -386,24 +390,7 @@ func (t *GetAlertViolationsTool) Schema() mcp.ToolInputSchema {
 	}
 }
 func (t *GetAlertViolationsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
-	accountID, _ := args["account_id"].(string)
-	duration, _ := args["duration"].(string)
-	if duration == "" {
-		duration = "24 hours"
-	}
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
-	if err != nil {
-		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
-	}
-	nrql := fmt.Sprintf("SELECT violationId, policyName, conditionName, priority, openedAt, closedAt FROM AlertViolation SINCE %s ago LIMIT 100", duration)
-	results, err := t.client.executeNRQL(ctx, aid, nrql)
-	if err != nil {
-		return framework.TextResult(""), fmt.Errorf("alert violations query failed: %w", err)
-	}
-	if len(results) == 0 {
-		return framework.TextResult("No alert violations found"), nil
-	}
-	return framework.TextResult(formatResults(results)), nil
+	return framework.TextResult(""), fmt.Errorf("get_alert_violations is unsupported: no verified alert violation event or NerdGraph contract exists in the pinned API evidence")
 }
 func (t *GetAlertViolationsTool) OutputSchema() *mcp.ToolOutputSchema {
 	schema := mcp.ToolOutputSchema{
@@ -1012,7 +999,7 @@ type AcknowledgeAlertViolationTool struct {
 
 func (t *AcknowledgeAlertViolationTool) Name() string { return "acknowledge_alert_violation" }
 func (t *AcknowledgeAlertViolationTool) Description() string {
-	return "Acknowledge an alert violation (disabled without --write-enabled)"
+	return "Unsupported: no schema-valid alert violation acknowledgment operation exists in the pinned API"
 }
 func (t *AcknowledgeAlertViolationTool) Title() string { return "Acknowledge Violation" }
 func (t *AcknowledgeAlertViolationTool) Schema() mcp.ToolInputSchema {
@@ -1032,12 +1019,7 @@ func (t *AcknowledgeAlertViolationTool) Schema() mcp.ToolInputSchema {
 	}
 }
 func (t *AcknowledgeAlertViolationTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
-	violationID, _ := args["violation_id"].(string)
-	comment, _ := args["comment"].(string)
-	if comment != "" {
-		return framework.TextResult(fmt.Sprintf("Acknowledged violation %s with comment: %s", violationID, comment)), nil
-	}
-	return framework.TextResult(fmt.Sprintf("Acknowledged violation %s", violationID)), nil
+	return framework.TextResult(""), fmt.Errorf("acknowledge_alert_violation is unsupported: alertsViolationAcknowledge is absent from the pinned API schema")
 }
 func (t *AcknowledgeAlertViolationTool) OutputSchema() *mcp.ToolOutputSchema {
 	schema := mcp.ToolOutputSchema{

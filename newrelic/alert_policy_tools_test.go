@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -543,12 +544,228 @@ func TestListNRQLAlertConditionsToolNullNestedContainers(t *testing.T) {
 	}
 }
 
+func TestGetAlertConditionsUsesNrqlConditionsSearch(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{
+			"account": map[string]interface{}{"alerts": map[string]interface{}{"nrqlConditionsSearch": map[string]interface{}{
+				"nrqlConditions": []interface{}{map[string]interface{}{"id": "condition-1", "name": "High errors", "type": "STATIC", "enabled": true}},
+			}}},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	result, err := server.ExecuteTool(context.Background(), "get_alert_conditions", map[string]interface{}{
+		"policy_id": "policy-123", "account_id": "456",
+	})
+	if err != nil {
+		t.Fatalf("get_alert_conditions failed: %v", err)
+	}
+	if !contains(result.RawText, "High errors") {
+		t.Fatalf("result = %q, want condition details", result.RawText)
+	}
+	if !contains(captured.Query, "nrqlConditionsSearch(searchCriteria: $searchCriteria)") || contains(captured.Query, "alertConditionsSearch") {
+		t.Fatalf("query does not use schema-backed nrqlConditionsSearch: %s", captured.Query)
+	}
+	if captured.Variables["accountId"] != float64(456) {
+		t.Fatalf("accountId variable = %#v, want numeric 456", captured.Variables["accountId"])
+	}
+	criteria, _ := captured.Variables["searchCriteria"].(map[string]interface{})
+	if criteria["policyId"] != "policy-123" {
+		t.Fatalf("searchCriteria = %#v, want policyId variable", criteria)
+	}
+}
+
+func TestListNRQLAlertConditionsUsesSearchCriteriaVariables(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{
+			"account": map[string]interface{}{"alerts": map[string]interface{}{"nrqlConditionsSearch": map[string]interface{}{
+				"nrqlConditions": []interface{}{map[string]interface{}{"id": "condition-1", "name": "High errors", "enabled": true}},
+			}}},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "list_nrql_alert_conditions", map[string]interface{}{
+		"policy_id": `policy "quoted"`, "account_id": "456",
+	})
+	if err != nil {
+		t.Fatalf("list_nrql_alert_conditions failed: %v", err)
+	}
+	if !contains(captured.Query, "nrqlConditionsSearch(searchCriteria: $searchCriteria)") || contains(captured.Query, `policy "quoted"`) {
+		t.Fatalf("query does not bind search criteria as variables: %s", captured.Query)
+	}
+	criteria, _ := captured.Variables["searchCriteria"].(map[string]interface{})
+	if criteria["policyId"] != `policy "quoted"` || captured.Variables["accountId"] != float64(456) {
+		t.Fatalf("variables = %#v, want account and quoted policy ID", captured.Variables)
+	}
+}
+
+func TestCreateAlertConditionDispatchesStaticAndBaseline(t *testing.T) {
+	for _, conditionType := range []string{"STATIC", "BASELINE"} {
+		t.Run(conditionType, func(t *testing.T) {
+			var captured capturedGraphQLRequest
+			mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+					t.Errorf("decode GraphQL request: %v", err)
+				}
+				root := "alertsNrqlConditionStaticCreate"
+				if conditionType == "BASELINE" {
+					root = "alertsNrqlConditionBaselineCreate"
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{root: map[string]interface{}{
+					"id": "condition-9", "name": "Latency alert", "enabled": true,
+				}}})
+			}))
+			defer mockNR.Close()
+
+			server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+			result, err := server.ExecuteTool(context.Background(), "create_alert_condition", map[string]interface{}{
+				"policy_id": "policy-1", "account_id": "12345", "condition_type": conditionType,
+				"name": `Latency "critical"`, "nrql_query": `SELECT count(*) FROM Transaction WHERE name = "quoted"`,
+				"critical_threshold": float64(10), "duration_minutes": float64(5),
+			})
+			if err != nil {
+				t.Fatalf("create_alert_condition failed: %v", err)
+			}
+			if !contains(result.RawText, "condition-9") {
+				t.Fatalf("result = %q, want mutation identity", result.RawText)
+			}
+			root := "alertsNrqlConditionStaticCreate"
+			if conditionType == "BASELINE" {
+				root = "alertsNrqlConditionBaselineCreate"
+			}
+			if !contains(captured.Query, root) || contains(captured.Query, "alertsNrqlConditionCreate(") {
+				t.Fatalf("unexpected condition mutation document: %s", captured.Query)
+			}
+			condition, _ := captured.Variables["condition"].(map[string]interface{})
+			nrql, _ := condition["nrql"].(map[string]interface{})
+			if condition["name"] != `Latency "critical"` || nrql["query"] != `SELECT count(*) FROM Transaction WHERE name = "quoted"` {
+				t.Fatalf("condition variables = %#v, want user values bound outside GraphQL", condition)
+			}
+			if captured.Variables["accountId"] != float64(12345) || captured.Variables["policyId"] != "policy-1" {
+				t.Fatalf("mutation variables = %#v, want account and policy IDs", captured.Variables)
+			}
+		})
+	}
+}
+
+func TestUpdateAlertConditionDispatchesStaticAndBaseline(t *testing.T) {
+	for _, conditionType := range []string{"STATIC", "BASELINE"} {
+		t.Run(conditionType, func(t *testing.T) {
+			var captured capturedGraphQLRequest
+			mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+					t.Errorf("decode GraphQL request: %v", err)
+				}
+				root := "alertsNrqlConditionStaticUpdate"
+				if conditionType == "BASELINE" {
+					root = "alertsNrqlConditionBaselineUpdate"
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{root: map[string]interface{}{
+					"id": "condition-9", "name": "Updated latency", "enabled": false,
+				}}})
+			}))
+			defer mockNR.Close()
+
+			server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+			result, err := server.ExecuteTool(context.Background(), "update_alert_condition", map[string]interface{}{
+				"condition_id": "condition-9", "account_id": "12345", "condition_type": conditionType,
+				"name": "Updated latency", "enabled": false,
+			})
+			if err != nil {
+				t.Fatalf("update_alert_condition failed: %v", err)
+			}
+			if !contains(result.RawText, "condition-9") {
+				t.Fatalf("result = %q, want updated condition identity", result.RawText)
+			}
+			root := "alertsNrqlConditionStaticUpdate"
+			if conditionType == "BASELINE" {
+				root = "alertsNrqlConditionBaselineUpdate"
+			}
+			if !contains(captured.Query, root) || contains(captured.Query, "alertsNrqlConditionUpdate(") {
+				t.Fatalf("unexpected condition mutation document: %s", captured.Query)
+			}
+			condition, _ := captured.Variables["condition"].(map[string]interface{})
+			if condition["name"] != "Updated latency" || condition["enabled"] != false || captured.Variables["id"] != "condition-9" {
+				t.Fatalf("condition update variables = %#v, want typed partial update", captured.Variables)
+			}
+		})
+	}
+}
+
+func TestDeleteAlertConditionUsesAlertsConditionDelete(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"alertsConditionDelete": map[string]interface{}{"id": "condition-9"}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	result, err := server.ExecuteTool(context.Background(), "delete_alert_condition", map[string]interface{}{
+		"condition_id": "condition-9", "account_id": "12345",
+	})
+	if err != nil {
+		t.Fatalf("delete_alert_condition failed: %v", err)
+	}
+	if !contains(result.RawText, "condition-9") || !contains(captured.Query, "alertsConditionDelete(accountId: $accountId, id: $id)") {
+		t.Fatalf("delete output=%q query=%s", result.RawText, captured.Query)
+	}
+	if captured.Variables["id"] != "condition-9" || captured.Variables["accountId"] != float64(12345) {
+		t.Fatalf("delete variables = %#v", captured.Variables)
+	}
+}
+
+func TestAcknowledgeViolationReturnsUnsupportedError(t *testing.T) {
+	server := NewServer("test-key", true)
+	_, err := server.ExecuteTool(context.Background(), "acknowledge_alert_violation", map[string]interface{}{"violation_id": "violation-1"})
+	if err == nil || !contains(strings.ToLower(err.Error()), "unsupported") {
+		t.Fatalf("acknowledge_alert_violation error = %v, want explicit unsupported error", err)
+	}
+}
+
+func TestAlertViolationsRequireVerifiedEventContract(t *testing.T) {
+	requests := 0
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "get_alert_violations", map[string]interface{}{"account_id": "12345"})
+	if err == nil || !contains(strings.ToLower(err.Error()), "unsupported") {
+		t.Fatalf("get_alert_violations error = %v, want explicit unsupported error", err)
+	}
+	if requests != 0 {
+		t.Fatalf("GraphQL requests = %d, want no unsupported operation request", requests)
+	}
+}
+
 func TestRealCreateAlertConditionWriteEnabled(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"data": map[string]interface{}{
-				"alertsNrqlConditionCreate": map[string]interface{}{
+				"alertsNrqlConditionStaticCreate": map[string]interface{}{
 					"id":      "cond-1",
 					"name":    "Test Condition",
 					"enabled": true,
@@ -581,7 +798,7 @@ func TestRealCreateAlertConditionWithWarning(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"data": map[string]interface{}{
-				"alertsNrqlConditionCreate": map[string]interface{}{
+				"alertsNrqlConditionStaticCreate": map[string]interface{}{
 					"id":      "cond-2",
 					"name":    "Test With Warning",
 					"enabled": true,
@@ -647,7 +864,7 @@ func TestRealCreateAlertConditionUnexpectedResponse(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"data": map[string]interface{}{
-				"alertsNrqlConditionCreate": nil,
+				"alertsNrqlConditionStaticCreate": nil,
 			},
 		})
 	}))

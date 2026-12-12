@@ -104,8 +104,8 @@ func TestGetAlertConditionsTool(t *testing.T) {
 				"actor": map[string]interface{}{
 					"account": map[string]interface{}{
 						"alerts": map[string]interface{}{
-							"alertConditionsSearch": map[string]interface{}{
-								"alertConditions": []map[string]interface{}{
+							"nrqlConditionsSearch": map[string]interface{}{
+								"nrqlConditions": []map[string]interface{}{
 									{
 										"id":      "cond1",
 										"name":    "High Error Rate",

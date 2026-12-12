@@ -327,78 +327,18 @@ func TestExecuteNRQLNRQLError(t *testing.T) {
 }
 
 func TestGetAlertViolationsTool(t *testing.T) {
-	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		response := map[string]interface{}{
-			"data": map[string]interface{}{
-				"actor": map[string]interface{}{
-					"account": map[string]interface{}{
-						"nrql": map[string]interface{}{
-							"results": []map[string]interface{}{
-								{
-									"violationId":   "v123",
-									"policyName":    "Test Policy",
-									"conditionName": "High CPU",
-									"priority":      "CRITICAL",
-									"openedAt":      "2024-01-01T00:00:00Z",
-								},
-							},
-						},
-					},
-				},
-			},
-		}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(response)
-	}))
-	defer mockNR.Close()
-
-	server := NewServerWithEndpoint("test-key", mockNR.URL)
-	ctx := context.Background()
-	result, err := server.ExecuteTool(ctx, "get_alert_violations", map[string]interface{}{
-		"account_id": "12345",
-	})
-	if err != nil {
-		t.Fatalf("Get alert violations failed: %v", err)
-	}
-	if result.RawText == "" {
-		t.Error("Expected non-empty result")
-	}
-	if !contains(result.RawText, "v123") {
-		t.Errorf("Expected result to contain 'v123', got: %s", result.RawText)
-	}
-	if !contains(result.RawText, "CRITICAL") {
-		t.Errorf("Expected result to contain 'CRITICAL', got: %s", result.RawText)
+	server := NewServer("test-key")
+	_, err := server.ExecuteTool(context.Background(), "get_alert_violations", map[string]interface{}{"account_id": "12345"})
+	if err == nil || !contains(strings.ToLower(err.Error()), "unsupported") {
+		t.Fatalf("Get alert violations error = %v, want explicit unsupported error", err)
 	}
 }
 
 func TestGetAlertViolationsToolNoResults(t *testing.T) {
-	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		response := map[string]interface{}{
-			"data": map[string]interface{}{
-				"actor": map[string]interface{}{
-					"account": map[string]interface{}{
-						"nrql": map[string]interface{}{
-							"results": []map[string]interface{}{},
-						},
-					},
-				},
-			},
-		}
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(response)
-	}))
-	defer mockNR.Close()
-
-	server := NewServerWithEndpoint("test-key", mockNR.URL)
-	ctx := context.Background()
-	result, err := server.ExecuteTool(ctx, "get_alert_violations", map[string]interface{}{
-		"account_id": "12345",
-	})
-	if err != nil {
-		t.Fatalf("Get alert violations failed: %v", err)
-	}
-	if !contains(result.RawText, "No alert violations") {
-		t.Errorf("Expected 'No alert violations', got: %s", result.RawText)
+	server := NewServer("test-key")
+	_, err := server.ExecuteTool(context.Background(), "get_alert_violations", map[string]interface{}{"account_id": "12345"})
+	if err == nil || !contains(strings.ToLower(err.Error()), "unsupported") {
+		t.Fatalf("Get alert violations error = %v, want explicit unsupported error", err)
 	}
 }
 

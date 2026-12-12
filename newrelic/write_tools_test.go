@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -38,6 +39,8 @@ func TestWriteToolsRegistered(t *testing.T) {
 		"remove_entity_tags",
 		"replace_entity_tags",
 		"delete_entity",
+		"update_alert_condition",
+		"delete_alert_condition",
 	}
 
 	for _, toolName := range writeTools {
@@ -75,27 +78,14 @@ func TestWriteToolsDisabledByDefault(t *testing.T) {
 	}
 }
 
-func TestWriteToolsEnabled(t *testing.T) {
+func TestAcknowledgeViolationIsUnsupportedWhenWritesEnabled(t *testing.T) {
 	server := NewServer("test-key", true) // writeEnabled = true
-
-	ctx := context.Background()
-
-	// Try to execute a write tool
-	result, err := server.ExecuteTool(ctx, "acknowledge_alert_violation", map[string]interface{}{
+	_, err := server.ExecuteTool(context.Background(), "acknowledge_alert_violation", map[string]interface{}{
 		"violation_id": "12345",
 		"comment":      "Test acknowledgment",
 	})
-
-	if err != nil {
-		t.Fatalf("Expected no error when executing write tool with writeEnabled=true, got: %v", err)
-	}
-
-	if result.RawText == "" {
-		t.Error("Expected non-empty result")
-	}
-
-	if !contains(result.RawText, "Acknowledged") {
-		t.Errorf("Expected result to contain 'Acknowledged', got: %s", result.RawText)
+	if err == nil || !contains(strings.ToLower(err.Error()), "unsupported") {
+		t.Fatalf("acknowledge_alert_violation error = %v, want explicit unsupported error", err)
 	}
 }
 
@@ -126,7 +116,7 @@ func TestCreateAlertConditionWriteEnabled(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"data": map[string]interface{}{
-				"alertsNrqlConditionCreate": map[string]interface{}{
+				"alertsNrqlConditionStaticCreate": map[string]interface{}{
 					"id":      "cond-1",
 					"name":    "Test Condition",
 					"enabled": true,

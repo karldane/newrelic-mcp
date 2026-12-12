@@ -2,11 +2,24 @@ package newrelic
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/karldane/mcp-framework/framework"
 	"github.com/mark3labs/mcp-go/mcp"
 )
+
+func alertAccountID(ctx framework.CallContext, client *Client, providedID string) (int64, error) {
+	accountID, err := resolveEntitySearchAccountID(ctx, client, providedID)
+	if err != nil {
+		return 0, err
+	}
+	parsed, err := strconv.ParseInt(accountID, 10, 32)
+	if err != nil || parsed <= 0 {
+		return 0, fmt.Errorf("invalid account_id: must be a positive 32-bit integer")
+	}
+	return parsed, nil
+}
 
 type GetAlertPolicyTool struct {
 	framework.BaseTool
@@ -104,9 +117,11 @@ type CreateAlertPolicyTool struct {
 	client *Client
 }
 
-func (t *CreateAlertPolicyTool) Name() string        { return "create_alert_policy" }
-func (t *CreateAlertPolicyTool) Description() string { return "Create an alert policy (requires --write-enabled)" }
-func (t *CreateAlertPolicyTool) Title() string       { return "Create Alert Policy" }
+func (t *CreateAlertPolicyTool) Name() string { return "create_alert_policy" }
+func (t *CreateAlertPolicyTool) Description() string {
+	return "Create an alert policy (requires --write-enabled)"
+}
+func (t *CreateAlertPolicyTool) Title() string { return "Create Alert Policy" }
 func (t *CreateAlertPolicyTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -194,9 +209,11 @@ type UpdateAlertPolicyTool struct {
 	client *Client
 }
 
-func (t *UpdateAlertPolicyTool) Name() string        { return "update_alert_policy" }
-func (t *UpdateAlertPolicyTool) Description() string { return "Update an alert policy (requires --write-enabled)" }
-func (t *UpdateAlertPolicyTool) Title() string       { return "Update Alert Policy" }
+func (t *UpdateAlertPolicyTool) Name() string { return "update_alert_policy" }
+func (t *UpdateAlertPolicyTool) Description() string {
+	return "Update an alert policy (requires --write-enabled)"
+}
+func (t *UpdateAlertPolicyTool) Title() string { return "Update Alert Policy" }
 func (t *UpdateAlertPolicyTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -289,9 +306,11 @@ type DeleteAlertPolicyTool struct {
 	client *Client
 }
 
-func (t *DeleteAlertPolicyTool) Name() string        { return "delete_alert_policy" }
-func (t *DeleteAlertPolicyTool) Description() string { return "Delete an alert policy (requires --write-enabled)" }
-func (t *DeleteAlertPolicyTool) Title() string       { return "Delete Alert Policy" }
+func (t *DeleteAlertPolicyTool) Name() string { return "delete_alert_policy" }
+func (t *DeleteAlertPolicyTool) Description() string {
+	return "Delete an alert policy (requires --write-enabled)"
+}
+func (t *DeleteAlertPolicyTool) Title() string { return "Delete Alert Policy" }
 func (t *DeleteAlertPolicyTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -361,9 +380,11 @@ type ListNRQLAlertConditionsTool struct {
 	client *Client
 }
 
-func (t *ListNRQLAlertConditionsTool) Name() string        { return "list_nrql_alert_conditions" }
-func (t *ListNRQLAlertConditionsTool) Description() string { return "List NRQL alert conditions for a policy" }
-func (t *ListNRQLAlertConditionsTool) Title() string       { return "NRQL Alert Conditions" }
+func (t *ListNRQLAlertConditionsTool) Name() string { return "list_nrql_alert_conditions" }
+func (t *ListNRQLAlertConditionsTool) Description() string {
+	return "List NRQL alert conditions for a policy"
+}
+func (t *ListNRQLAlertConditionsTool) Title() string { return "NRQL Alert Conditions" }
 func (t *ListNRQLAlertConditionsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -376,22 +397,24 @@ func (t *ListNRQLAlertConditionsTool) Schema() mcp.ToolInputSchema {
 }
 func (t *ListNRQLAlertConditionsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	policyID, _ := args["policy_id"].(string)
-	if policyID == "" {
+	if strings.TrimSpace(policyID) == "" {
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: policy_id")
 	}
+	policyID = strings.TrimSpace(policyID)
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := alertAccountID(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`{
+	gql := `query ListNRQLAlertConditions($accountId: Int!, $searchCriteria: AlertsNrqlConditionsSearchCriteriaInput!) {
 	  actor {
-		account(id: %s) {
+		account(id: $accountId) {
 		  alerts {
-			nrqlConditionsSearch(filter: { policyId: "%s" }) {
+			nrqlConditionsSearch(searchCriteria: $searchCriteria) {
 			  nrqlConditions {
 				id
 				name
+				type
 				enabled
 				nrql { query }
 			  }
@@ -399,12 +422,15 @@ func (t *ListNRQLAlertConditionsTool) Handle(ctx framework.CallContext, args map
 		  }
 		}
 	  }
-	}`, aid, policyID)
-	acct, err := t.client.nerdGraphQuery(ctx, gql)
+	}`
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{
+		"accountId": aid, "searchCriteria": map[string]interface{}{"policyId": policyID},
+	})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query NRQL conditions: %w", err)
 	}
-	alertsMap, _ := acct["alerts"].(map[string]interface{})
+	account, _ := actor["account"].(map[string]interface{})
+	alertsMap, _ := account["alerts"].(map[string]interface{})
 	if alertsMap == nil {
 		return framework.TextResult("No alert conditions found"), nil
 	}
@@ -483,9 +509,11 @@ type RealCreateAlertConditionTool struct {
 	client *Client
 }
 
-func (t *RealCreateAlertConditionTool) Name() string        { return "create_alert_condition" }
-func (t *RealCreateAlertConditionTool) Description() string { return "Create a new alert condition in an alert policy (requires --write-enabled)" }
-func (t *RealCreateAlertConditionTool) Title() string       { return "Create NRQL Condition" }
+func (t *RealCreateAlertConditionTool) Name() string { return "create_alert_condition" }
+func (t *RealCreateAlertConditionTool) Description() string {
+	return "Create a new alert condition in an alert policy (requires --write-enabled)"
+}
+func (t *RealCreateAlertConditionTool) Title() string { return "Create NRQL Condition" }
 func (t *RealCreateAlertConditionTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -506,6 +534,24 @@ func (t *RealCreateAlertConditionTool) Schema() mcp.ToolInputSchema {
 				"description": "Duration in minutes (1, 2, 5, 10, 15, 30, 60, 120)",
 				"default":     5,
 			},
+			"condition_type": map[string]interface{}{
+				"type": "string", "enum": []string{"STATIC", "BASELINE"},
+				"description": "NRQL condition type; defaults to STATIC",
+				"default":     "STATIC",
+			},
+			"baseline_direction": map[string]interface{}{
+				"type": "string", "enum": []string{"UPPER_ONLY", "LOWER_ONLY", "UPPER_AND_LOWER"},
+				"description": "Baseline direction (used only when condition_type=BASELINE)",
+				"default":     "UPPER_ONLY",
+			},
+			"operator": map[string]interface{}{
+				"type": "string", "enum": []string{"ABOVE", "ABOVE_OR_EQUALS", "BELOW", "BELOW_OR_EQUALS", "EQUALS", "NOT_EQUALS"},
+				"description": "Threshold comparison operator", "default": "ABOVE",
+			},
+			"threshold_occurrences": map[string]interface{}{
+				"type": "string", "enum": []string{"ALL", "AT_LEAST_ONCE"},
+				"description": "Threshold occurrence behavior", "default": "ALL",
+			},
 			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
 		Required: []string{"policy_id", "name", "nrql_query", "critical_threshold"},
@@ -515,60 +561,96 @@ func (t *RealCreateAlertConditionTool) Handle(ctx framework.CallContext, args ma
 	policyID, _ := args["policy_id"].(string)
 	name, _ := args["name"].(string)
 	nrqlQuery, _ := args["nrql_query"].(string)
-	if policyID == "" || name == "" || nrqlQuery == "" {
+	if strings.TrimSpace(policyID) == "" || strings.TrimSpace(name) == "" || strings.TrimSpace(nrqlQuery) == "" {
 		return framework.TextResult(""), fmt.Errorf("policy_id, name, and nrql_query are required")
 	}
+	policyID, name, nrqlQuery = strings.TrimSpace(policyID), strings.TrimSpace(name), strings.TrimSpace(nrqlQuery)
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := alertAccountID(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	criticalThreshold, _ := args["critical_threshold"].(float64)
+	criticalThreshold, ok := args["critical_threshold"].(float64)
+	if !ok || criticalThreshold <= 0 {
+		return framework.TextResult(""), fmt.Errorf("critical_threshold must be a positive number")
+	}
 	warningThreshold, _ := args["warning_threshold"].(float64)
-	durationMin, _ := args["duration_minutes"].(float64)
-	if durationMin <= 0 {
-		durationMin = 5
+	if warningThreshold < 0 {
+		return framework.TextResult(""), fmt.Errorf("warning_threshold must be a positive number")
 	}
-	safeName := escapeString(name)
-	safeNRQL := escapeString(nrqlQuery)
-	var warningPart string
+	duration, _ := args["duration_minutes"].(float64)
+	if duration == 0 {
+		duration = 5
+	}
+	supportedDurations := map[float64]bool{1: true, 2: true, 5: true, 10: true, 15: true, 30: true, 60: true, 120: true}
+	if !supportedDurations[duration] {
+		return framework.TextResult(""), fmt.Errorf("duration_minutes must be one of 1, 2, 5, 10, 15, 30, 60, or 120")
+	}
+	conditionType, _ := args["condition_type"].(string)
+	if conditionType == "" {
+		conditionType = "STATIC"
+	}
+	conditionType = strings.ToUpper(strings.TrimSpace(conditionType))
+	if conditionType != "STATIC" && conditionType != "BASELINE" {
+		return framework.TextResult(""), fmt.Errorf("condition_type must be STATIC or BASELINE")
+	}
+	operator, _ := args["operator"].(string)
+	if operator == "" {
+		operator = "ABOVE"
+	}
+	if !map[string]bool{"ABOVE": true, "ABOVE_OR_EQUALS": true, "BELOW": true, "BELOW_OR_EQUALS": true, "EQUALS": true, "NOT_EQUALS": true}[operator] {
+		return framework.TextResult(""), fmt.Errorf("unsupported alert threshold operator %q", operator)
+	}
+	occurrences, _ := args["threshold_occurrences"].(string)
+	if occurrences == "" {
+		occurrences = "ALL"
+	}
+	if occurrences != "ALL" && occurrences != "AT_LEAST_ONCE" {
+		return framework.TextResult(""), fmt.Errorf("threshold_occurrences must be ALL or AT_LEAST_ONCE")
+	}
+	terms := []interface{}{map[string]interface{}{
+		"threshold": criticalThreshold, "thresholdDuration": int(duration * 60), "thresholdOccurrences": occurrences,
+		"operator": operator, "priority": "CRITICAL",
+	}}
 	if warningThreshold > 0 {
-		warningPart = fmt.Sprintf(`, warning: { threshold: %v, thresholdOccurrences: ALL }`, warningThreshold)
+		terms = append(terms, map[string]interface{}{
+			"threshold": warningThreshold, "thresholdDuration": int(duration * 60), "thresholdOccurrences": occurrences,
+			"operator": operator, "priority": "WARNING",
+		})
 	}
-	gql := fmt.Sprintf(`mutation {
-	  alertsNrqlConditionCreate(
-		accountId: %s
-		policyId: "%s"
-		condition: {
-		  name: "%s"
-		  nrql: { query: "%s" }
-		  critical: { threshold: %v, thresholdOccurrences: ALL }
-		  %s
-		  runbookUrl: ""
-		  enabled: true
+	condition := map[string]interface{}{
+		"name": name, "enabled": true, "nrql": map[string]interface{}{"query": nrqlQuery}, "terms": terms,
+	}
+	root, inputType := "alertsNrqlConditionStaticCreate", "AlertsNrqlConditionStaticInput"
+	if conditionType == "BASELINE" {
+		baselineDirection, _ := args["baseline_direction"].(string)
+		if baselineDirection == "" {
+			baselineDirection = "UPPER_ONLY"
 		}
-	  ) {
-		id
-		name
-		enabled
-	  }
-	}`, aid, policyID, safeName, safeNRQL, criticalThreshold, warningPart)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+		if !map[string]bool{"UPPER_ONLY": true, "LOWER_ONLY": true, "UPPER_AND_LOWER": true}[baselineDirection] {
+			return framework.TextResult(""), fmt.Errorf("invalid baseline_direction %q", baselineDirection)
+		}
+		condition["baselineDirection"] = baselineDirection
+		root, inputType = "alertsNrqlConditionBaselineCreate", "AlertsNrqlConditionBaselineInput"
+	}
+	gql := fmt.Sprintf(`mutation CreateAlertCondition($accountId: Int!, $policyId: ID!, $condition: %s!) {
+	  %s(accountId: $accountId, policyId: $policyId, condition: $condition) { id name enabled }
+}`, inputType, root)
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{
+		"accountId": aid, "policyId": policyID, "condition": condition,
+	})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to create alert condition: %w", err)
 	}
-	// Try both mutation naming conventions
-	result, _ := data["alertsNrqlConditionCreate"].(map[string]interface{})
-	if result == nil {
-		result, _ = data["alertsNrqlConditionUpdate"].(map[string]interface{})
-	}
+	result, _ := data[root].(map[string]interface{})
 	if result == nil {
 		return framework.TextResult(""), fmt.Errorf("unexpected response format")
 	}
-	if id, ok := result["id"].(string); ok && id != "" {
-		return framework.TextResult(fmt.Sprintf("Created alert condition: %s (ID: %s)", name, id)), nil
+	id, _ := result["id"].(string)
+	if id == "" {
+		return framework.TextResult(""), fmt.Errorf("alert condition mutation returned no ID")
 	}
-	return framework.TextResult(fmt.Sprintf("Created alert condition: %s", name)), nil
+	return framework.TextResult(fmt.Sprintf("Created alert condition: %s (ID: %s)", name, id)), nil
 }
 func (t *RealCreateAlertConditionTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(
@@ -605,6 +687,158 @@ func (t *RealCreateAlertConditionTool) OutputSchema() *mcp.ToolOutputSchema {
 		},
 	}
 	return &schema
+}
+
+type UpdateAlertConditionTool struct {
+	framework.BaseTool
+	client *Client
+}
+
+func (t *UpdateAlertConditionTool) Name() string { return "update_alert_condition" }
+func (t *UpdateAlertConditionTool) Description() string {
+	return "Update a static or baseline NRQL alert condition (requires --write-enabled)"
+}
+func (t *UpdateAlertConditionTool) Title() string { return "Update Alert Condition" }
+func (t *UpdateAlertConditionTool) Schema() mcp.ToolInputSchema {
+	return mcp.ToolInputSchema{
+		Type: "object",
+		Properties: map[string]interface{}{
+			"condition_id":   map[string]interface{}{"type": "string", "description": "Condition ID"},
+			"condition_type": map[string]interface{}{"type": "string", "enum": []string{"STATIC", "BASELINE"}, "description": "Existing condition type"},
+			"account_id":     map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
+			"name":           map[string]interface{}{"type": "string", "description": "New condition name (optional)"},
+			"enabled":        map[string]interface{}{"type": "boolean", "description": "Whether the condition is enabled (optional)"},
+			"nrql_query":     map[string]interface{}{"type": "string", "description": "Replacement NRQL query (optional)"},
+		},
+		Required: []string{"condition_id", "condition_type"},
+	}
+}
+func (t *UpdateAlertConditionTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
+	conditionID, _ := args["condition_id"].(string)
+	conditionType, _ := args["condition_type"].(string)
+	conditionID = strings.TrimSpace(conditionID)
+	conditionType = strings.ToUpper(strings.TrimSpace(conditionType))
+	if conditionID == "" {
+		return framework.TextResult(""), fmt.Errorf("condition_id is required")
+	}
+	if conditionType != "STATIC" && conditionType != "BASELINE" {
+		return framework.TextResult(""), fmt.Errorf("condition_type must be STATIC or BASELINE")
+	}
+	condition := make(map[string]interface{})
+	if name, ok := args["name"].(string); ok {
+		if strings.TrimSpace(name) == "" {
+			return framework.TextResult(""), fmt.Errorf("name cannot be blank")
+		}
+		condition["name"] = strings.TrimSpace(name)
+	}
+	if enabled, ok := args["enabled"].(bool); ok {
+		condition["enabled"] = enabled
+	}
+	if query, ok := args["nrql_query"].(string); ok {
+		if strings.TrimSpace(query) == "" {
+			return framework.TextResult(""), fmt.Errorf("nrql_query cannot be blank")
+		}
+		condition["nrql"] = map[string]interface{}{"query": strings.TrimSpace(query)}
+	}
+	if len(condition) == 0 {
+		return framework.TextResult(""), fmt.Errorf("at least one of name, enabled, or nrql_query is required")
+	}
+	accountID, _ := args["account_id"].(string)
+	aid, err := alertAccountID(ctx, t.client, accountID)
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
+	}
+	root, inputType := "alertsNrqlConditionStaticUpdate", "AlertsNrqlConditionUpdateStaticInput"
+	if conditionType == "BASELINE" {
+		root, inputType = "alertsNrqlConditionBaselineUpdate", "AlertsNrqlConditionUpdateBaselineInput"
+	}
+	gql := fmt.Sprintf(`mutation UpdateAlertCondition($accountId: Int!, $id: ID!, $condition: %s!) {
+	  %s(accountId: $accountId, id: $id, condition: $condition) { id name enabled }
+}`, inputType, root)
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{
+		"accountId": aid, "id": conditionID, "condition": condition,
+	})
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("failed to update alert condition: %w", err)
+	}
+	result, _ := data[root].(map[string]interface{})
+	if result == nil {
+		return framework.TextResult(""), fmt.Errorf("unexpected response format")
+	}
+	id, _ := result["id"].(string)
+	if id == "" {
+		return framework.TextResult(""), fmt.Errorf("alert condition update returned no ID")
+	}
+	return framework.TextResult(fmt.Sprintf("Updated alert condition %s", id)), nil
+}
+func (t *UpdateAlertConditionTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
+	return framework.NewEnforcerProfile(
+		framework.WithRisk(framework.RiskMed), framework.WithImpact(framework.ImpactWrite),
+		framework.WithResourceCost(3), framework.WithPII(false), framework.WithIdempotent(false),
+	)
+}
+func (t *UpdateAlertConditionTool) OutputSchema() *mcp.ToolOutputSchema {
+	return &mcp.ToolOutputSchema{Type: "object", Properties: map[string]interface{}{
+		"id":      map[string]interface{}{"type": "string", "description": "Updated condition ID"},
+		"name":    map[string]interface{}{"type": "string", "description": "Updated condition name"},
+		"enabled": map[string]interface{}{"type": "boolean", "description": "Condition enabled state"},
+	}}
+}
+
+type DeleteAlertConditionTool struct {
+	framework.BaseTool
+	client *Client
+}
+
+func (t *DeleteAlertConditionTool) Name() string { return "delete_alert_condition" }
+func (t *DeleteAlertConditionTool) Description() string {
+	return "Delete an alert condition (requires --write-enabled)"
+}
+func (t *DeleteAlertConditionTool) Title() string { return "Delete Alert Condition" }
+func (t *DeleteAlertConditionTool) Schema() mcp.ToolInputSchema {
+	return mcp.ToolInputSchema{
+		Type: "object",
+		Properties: map[string]interface{}{
+			"condition_id": map[string]interface{}{"type": "string", "description": "Condition ID"},
+			"account_id":   map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
+		},
+		Required: []string{"condition_id"},
+	}
+}
+func (t *DeleteAlertConditionTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
+	conditionID, _ := args["condition_id"].(string)
+	conditionID = strings.TrimSpace(conditionID)
+	if conditionID == "" {
+		return framework.TextResult(""), fmt.Errorf("condition_id is required")
+	}
+	accountID, _ := args["account_id"].(string)
+	aid, err := alertAccountID(ctx, t.client, accountID)
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
+	}
+	gql := `mutation DeleteAlertCondition($accountId: Int!, $id: ID!) {
+	  alertsConditionDelete(accountId: $accountId, id: $id) { id }
+}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"accountId": aid, "id": conditionID})
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("failed to delete alert condition: %w", err)
+	}
+	result, _ := data["alertsConditionDelete"].(map[string]interface{})
+	if result == nil || result["id"] != conditionID {
+		return framework.TextResult(""), fmt.Errorf("unexpected alert condition delete response")
+	}
+	return framework.TextResult(fmt.Sprintf("Deleted alert condition %s", conditionID)), nil
+}
+func (t *DeleteAlertConditionTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
+	return framework.NewEnforcerProfile(
+		framework.WithRisk(framework.RiskHigh), framework.WithImpact(framework.ImpactDelete),
+		framework.WithResourceCost(3), framework.WithPII(false), framework.WithIdempotent(false),
+	)
+}
+func (t *DeleteAlertConditionTool) OutputSchema() *mcp.ToolOutputSchema {
+	return &mcp.ToolOutputSchema{Type: "object", Properties: map[string]interface{}{
+		"id": map[string]interface{}{"type": "string", "description": "Deleted condition ID"},
+	}}
 }
 
 func getAlertPolicyErrorMessages(result map[string]interface{}) string {

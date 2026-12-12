@@ -438,6 +438,8 @@ func (s *Server) registerTools() {
 	s.RegisterTool(&UpdateAlertPolicyTool{client: s.client})
 	s.RegisterTool(&DeleteAlertPolicyTool{client: s.client})
 	s.RegisterTool(&ListNRQLAlertConditionsTool{client: s.client})
+	s.RegisterTool(&UpdateAlertConditionTool{client: s.client})
+	s.RegisterTool(&DeleteAlertConditionTool{client: s.client})
 	// Workflow tools
 	s.RegisterTool(&ListWorkflowsTool{client: s.client})
 	s.RegisterTool(&GetWorkflowTool{client: s.client})
