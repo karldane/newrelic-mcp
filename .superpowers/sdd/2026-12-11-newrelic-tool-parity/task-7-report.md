@@ -51,7 +51,7 @@ preserves GraphQL errors as errors. Provider output is schema-declared with
 
 ## Commit
 
-Commit hash: **f7fa080f64e8f65d685fa3e8c32f7061b7cc3a0d** (bounded implementation batch before final report metadata amendment)
+Commit hash: **f7fa080f64e8f65d685fa3e8c32f7061b7cc3a0d** (original implementation batch; superseded by the round-1 fix below)
 
 ## Concerns
 
@@ -61,3 +61,24 @@ uncovered cloud-provider behavior. The generated schema evidence records the
 root `actor` field because the parity generator does not currently emit
 nested-field evidence for `account.cloud.providers`; the implementation and
 captured schema/docs artifacts record the nested contract directly.
+
+## Round 1 fixes
+
+- Optional `account_id` is now validated with `strconv.ParseUint` as a decimal
+  integer before account auto-detection/query construction. Malformed,
+  negative, fractional, whitespace, overflow, and injection-shaped values fail
+  locally with `invalid account_id`; omitted values retain auto-detection.
+- The parity generator now traverses and validates the captured nested schema
+  contract: `Actor.account -> Account.cloud -> CloudAccountFields.providers ->
+  CloudProvider.id/name/slug`. It emits each nested schema path and exact type
+  in canonical evidence, and fails closed if any contract field is absent.
+- The parity regression test asserts all six nested paths and their unwrapped
+  types before accepting `list_cloud_providers` as implemented.
+- Round-1 focused tests, parity equality, baseline verification, `go test
+  ./...`, `go vet ./...`, `gofmt`, and `git diff --check` passed.
+- EU schema checksum remains
+  `57001079454220eddddeb2146fa9166c421329d3be5f22907d67009746a081ec`; docs
+  checksum remains
+  `a8b4711ee33279696756703ff1a2c459b30b2351d69416f0536e3c1cab4f0146`.
+
+Round-1 bounded fix commit: **2fe5dc0d32f525818f98c033feb93a8e97041c8e**.
