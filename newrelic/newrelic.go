@@ -442,6 +442,8 @@ func (s *Server) registerTools() {
 	s.RegisterTool(&ListWorkloadsTool{client: s.client})
 	s.RegisterTool(&GetWorkloadTool{client: s.client})
 	s.RegisterTool(&ListCloudProvidersTool{client: s.client})
+	s.RegisterTool(&ListLogParsingRulesTool{client: s.client})
+	s.RegisterTool(&ListDataPartitionRulesTool{client: s.client})
 	// Write tools - disabled by default
 	s.RegisterTool(&AcknowledgeAlertViolationTool{client: s.client})
 	s.RegisterTool(&RealCreateAlertConditionTool{client: s.client})

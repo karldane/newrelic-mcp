@@ -22,13 +22,24 @@ func TestNewRelicServerCreation(t *testing.T) {
 
 func TestServerInitializesMetadataForAllRegisteredTools(t *testing.T) {
 	server := NewServer("test-api-key")
-	if got := len(server.ListTools()); got != 70 {
-		t.Fatalf("registered tool count = %d, want 70", got)
+	if got := len(server.ListTools()); got != 72 {
+		t.Fatalf("registered tool count = %d, want 72", got)
 	}
 
 	server.Initialize()
 	if server.GetMCPServer() == nil {
 		t.Fatal("Initialize() did not build the MCP server")
+	}
+}
+
+func TestRegisteredToolNamesAreUnique(t *testing.T) {
+	server := NewServer("test-api-key")
+	seen := make(map[string]bool)
+	for _, name := range server.ListTools() {
+		if seen[name] {
+			t.Fatalf("tool %q is registered more than once", name)
+		}
+		seen[name] = true
 	}
 }
 
