@@ -196,9 +196,9 @@
     },
     "delete_entity": {
       "status": "incorrectly-implemented",
-      "finding": "The handler calls entityDelete with guids only, but the pinned schema also requires forceDelete: Boolean!; it accepts account_id but does not scope the mutation.",
-      "requiredDisposition": "Expose/decide forceDelete explicitly (default false or require confirmation), validate non-empty GUIDs, and remove or explain the account_id validation-only input. Do not report deleted GUIDs without checking the mutation result.",
-      "verificationCases": ["forceDelete false", "forceDelete true with confirmation", "empty/invalid GUID list", "no deleted entities", "writes disabled"]
+      "finding": "The handler calls entityDelete with guids only and selects a nonexistent `deleted` response field; the pinned result fields are `deletedEntities` and `failures`. The schema's non-null forceDelete argument has a default of false, while account_id does not scope the mutation.",
+      "requiredDisposition": "Expose force_delete as an explicit required MCP boolean and pass it as forceDelete rather than relying on the GraphQL default. Select deletedEntities/failures, report only actual deletions and any per-entity failures, validate non-empty GUID lists, and remove the ineffective account_id input.",
+      "verificationCases": ["force_delete false", "force_delete true", "empty/invalid GUID list", "partial per-entity failures", "no deleted entities", "writes disabled"]
     },
     "list_workloads": {
       "status": "partial",

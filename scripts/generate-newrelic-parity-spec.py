@@ -53,6 +53,8 @@ def named_type(type_ref: dict | None) -> str | None:
 
 def argument_type_text(argument: dict) -> str:
     value = f"`{argument['name']}: {type_name(argument.get('type'))}`"
+    if argument.get("defaultValue") is not None:
+        value += f" (default `{argument['defaultValue']}`)"
     nested_name = named_type(argument.get("type"))
     nested = schema_types.get(nested_name or "", {})
     if nested.get("kind") == "INPUT_OBJECT":

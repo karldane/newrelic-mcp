@@ -62,6 +62,10 @@ for name in sorted(names):
     if name in registered and "TestServerInitializesMetadataForAllRegisteredTools" not in body:
         raise SystemExit(f"tool {name} missing all-tool metadata initialization test evidence")
 
+delete_entity = by_name["delete_entity"]
+if "forceDelete: Boolean!" not in delete_entity or "default `false`" not in delete_entity:
+    raise SystemExit("delete_entity contract must document the schema default and the explicit MCP confirmation input")
+
 if len(registered) != 58:
     raise SystemExit(f"expected 58 registered tools in inventory, got {len(registered)}")
 if not registered.issubset(names):

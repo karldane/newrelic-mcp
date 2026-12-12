@@ -48,7 +48,7 @@
       "schemaEvidence": [
         {
           "kind": "implementation-source",
-          "line": 1021,
+          "line": 1026,
           "source": "newrelic/newrelic_tools.go"
         },
         {
@@ -111,7 +111,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 1167,
+          "line": 1172,
           "source": "newrelic/newrelic_tools.go"
         }
       ],
@@ -530,7 +530,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 266,
+          "line": 276,
           "source": "newrelic/synthetics_tools.go"
         }
       ],
@@ -1471,13 +1471,14 @@
     },
     {
       "auditDisposition": {
-        "finding": "The handler calls entityDelete with guids only, but the pinned schema also requires forceDelete: Boolean!; it accepts account_id but does not scope the mutation.",
-        "requiredDisposition": "Expose/decide forceDelete explicitly (default false or require confirmation), validate non-empty GUIDs, and remove or explain the account_id validation-only input. Do not report deleted GUIDs without checking the mutation result.",
+        "finding": "The handler calls entityDelete with guids only and selects a nonexistent `deleted` response field; the pinned result fields are `deletedEntities` and `failures`. The schema's non-null forceDelete argument has a default of false, while account_id does not scope the mutation.",
+        "requiredDisposition": "Expose force_delete as an explicit required MCP boolean and pass it as forceDelete rather than relying on the GraphQL default. Select deletedEntities/failures, report only actual deletions and any per-entity failures, validate non-empty GUID lists, and remove the ineffective account_id input.",
         "status": "incorrectly-implemented",
         "verificationCases": [
-          "forceDelete false",
-          "forceDelete true with confirmation",
+          "force_delete false",
+          "force_delete true",
           "empty/invalid GUID list",
+          "partial per-entity failures",
           "no deleted entities",
           "writes disabled"
         ]
@@ -1493,7 +1494,7 @@
         }
       ],
       "name": "delete_entity",
-      "notes": "The handler calls entityDelete with guids only, but the pinned schema also requires forceDelete: Boolean!; it accepts account_id but does not scope the mutation.",
+      "notes": "The handler calls entityDelete with guids only and selects a nonexistent `deleted` response field; the pinned result fields are `deletedEntities` and `failures`. The schema's non-null forceDelete argument has a default of false, while account_id does not scope the mutation.",
       "parameters": [
         "account_id",
         "guids"
@@ -1519,7 +1520,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 125,
+          "line": 169,
           "source": "newrelic/entity_ops_tools.go"
         }
       ],
@@ -1714,7 +1715,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 382,
+          "line": 394,
           "source": "newrelic/synthetics_tools.go"
         }
       ],
@@ -2034,7 +2035,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 575,
+          "line": 583,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -2198,7 +2199,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 898,
+          "line": 903,
           "source": "newrelic/newrelic_tools.go"
         }
       ],
@@ -2436,7 +2437,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 108,
+          "line": 113,
           "source": "newrelic/synthetics_tools.go"
         }
       ],
@@ -2687,7 +2688,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 485,
+          "line": 493,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -3256,7 +3257,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 178,
+          "line": 183,
           "source": "newrelic/synthetics_tools.go"
         }
       ],
@@ -3788,7 +3789,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 427,
+          "line": 435,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -4072,7 +4073,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 16,
+          "line": 61,
           "source": "newrelic/entity_ops_tools.go"
         }
       ],
@@ -4137,7 +4138,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 644,
+          "line": 652,
           "source": "newrelic/newrelic.go"
         }
       ],

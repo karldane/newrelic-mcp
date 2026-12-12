@@ -15,25 +15,30 @@ type ListSyntheticMonitorsTool struct {
 
 func (t *ListSyntheticMonitorsTool) Name() string        { return "list_synthetic_monitors" }
 func (t *ListSyntheticMonitorsTool) Description() string { return "List synthetic monitors" }
-func (t *ListSyntheticMonitorsTool) Title() string        { return "Synthetic Monitors" }
+func (t *ListSyntheticMonitorsTool) Title() string       { return "Synthetic Monitors" }
 func (t *ListSyntheticMonitorsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
 		Properties: map[string]interface{}{
-			"limit":      map[string]interface{}{"type": "number", "description": "Max results"},
+			"limit":      map[string]interface{}{"type": "number", "description": "Max results (default 50, capped at 200)", "default": 50},
 			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
 	}
 }
 func (t *ListSyntheticMonitorsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
+	limit, err := entitySearchLimit(args, 50)
+	if err != nil {
+		return framework.TextResult(""), err
+	}
 	accountID, _ := args["account_id"].(string)
-	_, err := t.client.getOrDetectAccountID(ctx, accountID)
+	accountID, err = resolveEntitySearchAccountID(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`{
+	query := scopedEntitySearchQuery("domain = 'SYNTH' AND type = 'MONITOR'", accountID)
+	gql := `query ListSyntheticMonitors($query: String!, $limit: Int!) {
 	  actor {
-		entitySearch(queryBuilder: {domain: SYNTH, type: MONITOR}) {
+		entitySearch(query: $query, options: {limit: $limit}) {
 		  results {
 			entities {
 			  ... on SyntheticMonitorEntityOutline {
@@ -46,8 +51,8 @@ func (t *ListSyntheticMonitorsTool) Handle(ctx framework.CallContext, args map[s
 		  }
 		}
 	  }
-	}`)
-	actor, err := t.client.actorGraphQuery(ctx, gql)
+	}`
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{"query": query, "limit": limit})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query synthetic monitors: %w", err)
 	}
@@ -107,7 +112,7 @@ type GetSyntheticMonitorTool struct {
 
 func (t *GetSyntheticMonitorTool) Name() string        { return "get_synthetic_monitor" }
 func (t *GetSyntheticMonitorTool) Description() string { return "Get a synthetic monitor by GUID" }
-func (t *GetSyntheticMonitorTool) Title() string        { return "Monitor Details" }
+func (t *GetSyntheticMonitorTool) Title() string       { return "Monitor Details" }
 func (t *GetSyntheticMonitorTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -177,25 +182,30 @@ type ListPrivateLocationsTool struct {
 
 func (t *ListPrivateLocationsTool) Name() string        { return "list_private_locations" }
 func (t *ListPrivateLocationsTool) Description() string { return "List private locations" }
-func (t *ListPrivateLocationsTool) Title() string        { return "Private Locations" }
+func (t *ListPrivateLocationsTool) Title() string       { return "Private Locations" }
 func (t *ListPrivateLocationsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
 		Properties: map[string]interface{}{
-			"limit":      map[string]interface{}{"type": "number", "description": "Max results"},
+			"limit":      map[string]interface{}{"type": "number", "description": "Max results (default 50, capped at 200)", "default": 50},
 			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
 	}
 }
 func (t *ListPrivateLocationsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
+	limit, err := entitySearchLimit(args, 50)
+	if err != nil {
+		return framework.TextResult(""), err
+	}
 	accountID, _ := args["account_id"].(string)
-	_, err := t.client.getOrDetectAccountID(ctx, accountID)
+	accountID, err = resolveEntitySearchAccountID(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := `{
+	query := scopedEntitySearchQuery("domain = 'SYNTH' AND type = 'PRIVATE_LOCATION'", accountID)
+	gql := `query ListPrivateLocations($query: String!, $limit: Int!) {
 	  actor {
-		entitySearch(queryBuilder: {domain: SYNTH, type: PRIVATE_LOCATION}) {
+		entitySearch(query: $query, options: {limit: $limit}) {
 		  results {
 			entities {
 			  accountId
@@ -206,7 +216,7 @@ func (t *ListPrivateLocationsTool) Handle(ctx framework.CallContext, args map[st
 		}
 	  }
 	}`
-	actor, err := t.client.actorGraphQuery(ctx, gql)
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{"query": query, "limit": limit})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query private locations: %w", err)
 	}
@@ -263,18 +273,20 @@ type CreatePingMonitorTool struct {
 	client *Client
 }
 
-func (t *CreatePingMonitorTool) Name() string        { return "create_ping_monitor" }
-func (t *CreatePingMonitorTool) Description() string { return "Create a ping monitor (requires --write-enabled)" }
-func (t *CreatePingMonitorTool) Title() string        { return "Create Ping Monitor" }
+func (t *CreatePingMonitorTool) Name() string { return "create_ping_monitor" }
+func (t *CreatePingMonitorTool) Description() string {
+	return "Create a ping monitor (requires --write-enabled)"
+}
+func (t *CreatePingMonitorTool) Title() string { return "Create Ping Monitor" }
 func (t *CreatePingMonitorTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
 		Properties: map[string]interface{}{
-			"name":      map[string]interface{}{"type": "string", "description": "Monitor name"},
-			"uri":       map[string]interface{}{"type": "string", "description": "URL to monitor"},
-			"locations": map[string]interface{}{"type": "string", "description": "Comma-separated public locations (e.g. US_EAST_1,US_WEST_1)"},
-			"period":    map[string]interface{}{"type": "string", "description": "Run period: EVERY_MINUTE, EVERY_5_MINUTES, EVERY_10_MINUTES, EVERY_15_MINUTES, EVERY_30_MINUTES, EVERY_HOUR, EVERY_6_HOURS, EVERY_12_HOURS, EVERY_DAY", "default": "EVERY_5_MINUTES"},
-			"status":    map[string]interface{}{"type": "string", "description": "ENABLED or DISABLED", "default": "ENABLED"},
+			"name":       map[string]interface{}{"type": "string", "description": "Monitor name"},
+			"uri":        map[string]interface{}{"type": "string", "description": "URL to monitor"},
+			"locations":  map[string]interface{}{"type": "string", "description": "Comma-separated public locations (e.g. US_EAST_1,US_WEST_1)"},
+			"period":     map[string]interface{}{"type": "string", "description": "Run period: EVERY_MINUTE, EVERY_5_MINUTES, EVERY_10_MINUTES, EVERY_15_MINUTES, EVERY_30_MINUTES, EVERY_HOUR, EVERY_6_HOURS, EVERY_12_HOURS, EVERY_DAY", "default": "EVERY_5_MINUTES"},
+			"status":     map[string]interface{}{"type": "string", "description": "ENABLED or DISABLED", "default": "ENABLED"},
 			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
 		Required: []string{"name", "uri"},
@@ -379,9 +391,11 @@ type DeleteSyntheticMonitorTool struct {
 	client *Client
 }
 
-func (t *DeleteSyntheticMonitorTool) Name() string        { return "delete_synthetic_monitor" }
-func (t *DeleteSyntheticMonitorTool) Description() string { return "Delete a synthetic monitor (requires --write-enabled)" }
-func (t *DeleteSyntheticMonitorTool) Title() string        { return "Delete Monitor" }
+func (t *DeleteSyntheticMonitorTool) Name() string { return "delete_synthetic_monitor" }
+func (t *DeleteSyntheticMonitorTool) Description() string {
+	return "Delete a synthetic monitor (requires --write-enabled)"
+}
+func (t *DeleteSyntheticMonitorTool) Title() string { return "Delete Monitor" }
 func (t *DeleteSyntheticMonitorTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",

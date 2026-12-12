@@ -32,6 +32,34 @@ func TestServerInitializesMetadataForAllRegisteredTools(t *testing.T) {
 	}
 }
 
+func TestListApplicationsAppliesLimitAndAccountScope(t *testing.T) {
+	assertEntitySearchRequest(t, "list_applications", map[string]interface{}{
+		"account_id": "12345",
+		"limit":      float64(17),
+	}, "domainType = 'APM-APPLICATION' AND accountId = 12345", 17)
+}
+
+func TestListApplicationsRejectsMalformedAccountIDBeforeRequest(t *testing.T) {
+	requests := 0
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	_, err := server.ExecuteTool(context.Background(), "list_applications", map[string]interface{}{
+		"account_id": "123x",
+	})
+	if err == nil {
+		t.Fatal("list_applications accepted a malformed account ID")
+	}
+	if requests != 0 {
+		t.Fatalf("list_applications made %d API request(s) for a malformed account ID", requests)
+	}
+}
+
 func TestNewServerWithRegionRoutesAllSupportedRegions(t *testing.T) {
 	for _, test := range []struct {
 		region   string

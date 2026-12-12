@@ -8,6 +8,13 @@ import (
 	"testing"
 )
 
+func TestListDashboardsAppliesLimitAndAccountScope(t *testing.T) {
+	assertEntitySearchRequest(t, "list_dashboards", map[string]interface{}{
+		"account_id": "12345",
+		"limit":      float64(17),
+	}, "type = 'DASHBOARD' AND accountId = 12345", 17)
+}
+
 func TestGetDashboardTool(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		response := map[string]interface{}{
@@ -120,13 +127,13 @@ func TestCreateDashboardWriteEnabled(t *testing.T) {
 	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
 	ctx := context.Background()
 	result, err := server.ExecuteTool(ctx, "create_dashboard", map[string]interface{}{
-		"name":        "Test Dashboard",
-		"description": "A test dashboard",
-		"nrql_query":  "SELECT count(*) FROM Transaction",
-		"widget_title": "My Widget",
+		"name":          "Test Dashboard",
+		"description":   "A test dashboard",
+		"nrql_query":    "SELECT count(*) FROM Transaction",
+		"widget_title":  "My Widget",
 		"visualization": "viz.billboard",
-		"permissions":  "PRIVATE",
-		"account_id":   "12345",
+		"permissions":   "PRIVATE",
+		"account_id":    "12345",
 	})
 
 	if err != nil {

@@ -55,11 +55,11 @@
 
 ### Task 1: Schema-valid entity search and bounded lists
 
-**Files:** `newrelic/entity_ops_tools.go`, `newrelic/newrelic_tools.go`, `newrelic/synthetics_tools.go`; their existing tests.
+**Files:** `newrelic/entity_ops_tools.go`, `newrelic/newrelic_tools.go`, `newrelic/synthetics_tools.go`, `newrelic/newrelic.go`; their existing tests and `newrelic/graph_query_regression_test.go`.
 
 **Interfaces:** Consumes `Client.Query(ctx, query, variables)` and the existing entity-query helpers. Produces schema-valid `SearchEntitiesTool` and consistent list query-builder/options behavior. MCP tool names remain stable.
 
-- [ ] Add failing tests `TestSearchEntitiesUsesQueryAndOptions`, `TestListApplicationsAppliesLimitAndAccountScope`, `TestListDashboardsAppliesLimitAndAccountScope`, `TestListSyntheticMonitorsAppliesLimit`, `TestListPrivateLocationsAppliesLimitAndAccountScope`, and `TestDeleteEntityRequiresExplicitForceDelete`. Capture GraphQL documents and variables; assert account filters and limits are effective, malformed inputs fail before request, force-delete is never implicit, and empty results remain explicit.
+- [ ] Add failing tests `TestActorAndRawGraphQueryWithVariables`, `TestSearchEntitiesUsesQueryAndOptions`, `TestSearchEntitiesCapsLimitAtEntitySearchMaximum`, `TestSearchEntitiesRejectsNonPositiveLimit`, `TestListApplicationsAppliesLimitAndAccountScope`, `TestListApplicationsRejectsMalformedAccountIDBeforeRequest`, `TestListDashboardsAppliesLimitAndAccountScope`, `TestListSyntheticMonitorsAppliesLimit`, `TestListPrivateLocationsAppliesLimitAndAccountScope`, `TestDeleteEntityRequiresExplicitForceDelete`, `TestDeleteEntityRejectsUnusedAccountID`, and `TestDeleteEntityPassesExplicitForceDelete`. Capture GraphQL documents and variables; assert account filters and limits are effective, malformed inputs fail before request, force-delete is never implicit, and empty results remain explicit.
 - [ ] Run the targeted tests and confirm failures are caused by the current invalid `queryBuilder.query`/`limit` shape or omitted filters.
 - [ ] Implement using `entitySearch(query: ..., options: {limit: ...})` / schema-valid queryBuilder fields as supported by the pinned schema. Do not pass an account filter through queryBuilder; use the documented freeform query form. Clamp limits to the schema/service maximum and reject nonsensical values.
 - [ ] Run focused tests and `go test ./newrelic`; verify no live API call is made.

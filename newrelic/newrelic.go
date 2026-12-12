@@ -90,7 +90,11 @@ func graphQLError(result map[string]interface{}) string {
 // the server may have applied the mutation before reporting the error, so the
 // outcome is uncertain and callers must not retry automatically.
 func (c *Client) rawGraphQuery(ctx context.Context, gql string) (map[string]interface{}, error) {
-	result, err := c.Query(ctx, gql, nil)
+	return c.rawGraphQueryWithVariables(ctx, gql, nil)
+}
+
+func (c *Client) rawGraphQueryWithVariables(ctx context.Context, gql string, variables map[string]interface{}) (map[string]interface{}, error) {
+	result, err := c.Query(ctx, gql, variables)
 	if err != nil {
 		return nil, err
 	}
@@ -105,7 +109,11 @@ func (c *Client) rawGraphQuery(ctx context.Context, gql string) (map[string]inte
 }
 
 func (c *Client) actorGraphQuery(ctx context.Context, gql string) (map[string]interface{}, error) {
-	result, err := c.Query(ctx, gql, nil)
+	return c.actorGraphQueryWithVariables(ctx, gql, nil)
+}
+
+func (c *Client) actorGraphQueryWithVariables(ctx context.Context, gql string, variables map[string]interface{}) (map[string]interface{}, error) {
+	result, err := c.Query(ctx, gql, variables)
 	if err != nil {
 		return nil, err
 	}

@@ -8,6 +8,20 @@ import (
 	"testing"
 )
 
+func TestListSyntheticMonitorsAppliesLimit(t *testing.T) {
+	assertEntitySearchRequest(t, "list_synthetic_monitors", map[string]interface{}{
+		"account_id": "12345",
+		"limit":      float64(17),
+	}, "domain = 'SYNTH' AND type = 'MONITOR' AND accountId = 12345", 17)
+}
+
+func TestListPrivateLocationsAppliesLimitAndAccountScope(t *testing.T) {
+	assertEntitySearchRequest(t, "list_private_locations", map[string]interface{}{
+		"account_id": "12345",
+		"limit":      float64(17),
+	}, "domain = 'SYNTH' AND type = 'PRIVATE_LOCATION' AND accountId = 12345", 17)
+}
+
 func TestListSyntheticMonitorsTool(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		response := map[string]interface{}{
@@ -488,14 +502,12 @@ func TestListSyntheticMonitorsWithLimit(t *testing.T) {
 	}
 }
 
-func TestListSyntheticMonitorsDoesNotSendUnsupportedLimitToEntitySearch(t *testing.T) {
-	var query string
+func TestListSyntheticMonitorsUsesSupportedLimitOption(t *testing.T) {
+	var request capturedGraphQLRequest
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		var request map[string]string
 		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 			t.Fatalf("decode request: %v", err)
 		}
-		query = request["query"]
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
 			"actor": map[string]interface{}{"entitySearch": map[string]interface{}{"results": map[string]interface{}{"entities": []interface{}{}}}},
@@ -510,8 +522,11 @@ func TestListSyntheticMonitorsDoesNotSendUnsupportedLimitToEntitySearch(t *testi
 	}); err != nil {
 		t.Fatalf("list_synthetic_monitors failed: %v", err)
 	}
-	if contains(query, "limit:") {
-		t.Fatalf("entitySearch query must not include unsupported limit argument: %s", query)
+	if !contains(request.Query, "entitySearch(query: $query, options: {limit: $limit})") {
+		t.Fatalf("entitySearch query does not use schema-supported options.limit: %s", request.Query)
+	}
+	if request.Variables["query"] != "domain = 'SYNTH' AND type = 'MONITOR' AND accountId = 12345" || request.Variables["limit"] != float64(10) {
+		t.Fatalf("entitySearch variables = %#v, want scoped query and limit 10", request.Variables)
 	}
 }
 

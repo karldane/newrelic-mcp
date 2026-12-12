@@ -16,30 +16,30 @@ type ListApplicationsTool struct {
 
 func (t *ListApplicationsTool) Name() string        { return "list_applications" }
 func (t *ListApplicationsTool) Description() string { return "List APM applications" }
-func (t *ListApplicationsTool) Title() string { return "APM Applications" }
+func (t *ListApplicationsTool) Title() string       { return "APM Applications" }
 func (t *ListApplicationsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
 		Properties: map[string]interface{}{
-			"limit":      map[string]interface{}{"type": "number", "description": "Max results"},
+			"limit":      map[string]interface{}{"type": "number", "description": "Max results (default 50, capped at 200)", "default": 50},
 			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
 	}
 }
 func (t *ListApplicationsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
+	limit, err := entitySearchLimit(args, 50)
+	if err != nil {
+		return framework.TextResult(""), err
+	}
 	accountID, _ := args["account_id"].(string)
-	_, err := t.client.getOrDetectAccountID(ctx, accountID)
+	accountID, err = resolveEntitySearchAccountID(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	limit, _ := args["limit"].(float64)
-	limitStr := ""
-	if limit > 0 {
-		limitStr = fmt.Sprintf(", limit: %.0f", limit)
-	}
-	gql := fmt.Sprintf(`{
+	query := scopedEntitySearchQuery("domainType = 'APM-APPLICATION'", accountID)
+	gql := `query ListApplications($query: String!, $limit: Int!) {
 	  actor {
-		entitySearch(queryBuilder: {domain: APM, type: APPLICATION%s}) {
+		entitySearch(query: $query, options: {limit: $limit}) {
 		  results {
 			entities {
 			  ... on ApmApplicationEntityOutline {
@@ -51,8 +51,8 @@ func (t *ListApplicationsTool) Handle(ctx framework.CallContext, args map[string
 		  }
 		}
 	  }
-	}`, limitStr)
-	actor, err := t.client.actorGraphQuery(ctx, gql)
+	}`
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{"query": query, "limit": limit})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query applications: %w", err)
 	}
@@ -112,7 +112,7 @@ type GetAlertConditionsTool struct {
 
 func (t *GetAlertConditionsTool) Name() string        { return "get_alert_conditions" }
 func (t *GetAlertConditionsTool) Description() string { return "Get alert conditions" }
-func (t *GetAlertConditionsTool) Title() string { return "Alert Conditions" }
+func (t *GetAlertConditionsTool) Title() string       { return "Alert Conditions" }
 func (t *GetAlertConditionsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -223,7 +223,7 @@ type QueryTracesTool struct {
 
 func (t *QueryTracesTool) Name() string        { return "query_traces" }
 func (t *QueryTracesTool) Description() string { return "Query distributed traces" }
-func (t *QueryTracesTool) Title() string { return "Distributed Traces" }
+func (t *QueryTracesTool) Title() string       { return "Distributed Traces" }
 func (t *QueryTracesTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -374,7 +374,7 @@ type GetAlertViolationsTool struct {
 
 func (t *GetAlertViolationsTool) Name() string        { return "get_alert_violations" }
 func (t *GetAlertViolationsTool) Description() string { return "Get alert violations" }
-func (t *GetAlertViolationsTool) Title() string { return "Alert Violations" }
+func (t *GetAlertViolationsTool) Title() string       { return "Alert Violations" }
 func (t *GetAlertViolationsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -773,18 +773,18 @@ func (t *GetInfrastructureMetricsTool) OutputSchema() *mcp.ToolOutputSchema {
 				"items": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
-						"hostname":                        map[string]interface{}{"type": "string", "description": "Hostname"},
-						"cpuPercent":                      map[string]interface{}{"type": "number", "description": "CPU usage percentage"},
-						"cpuUserPercent":                  map[string]interface{}{"type": "number", "description": "CPU user space percentage"},
-						"cpuSystemPercent":                map[string]interface{}{"type": "number", "description": "CPU system space percentage"},
-						"memoryPercent":                   map[string]interface{}{"type": "number", "description": "Memory usage percentage"},
-						"memoryUsedBytes":                 map[string]interface{}{"type": "number", "description": "Memory used in bytes"},
-						"memoryTotalBytes":                map[string]interface{}{"type": "number", "description": "Total memory in bytes"},
-						"diskUsedPercent":                 map[string]interface{}{"type": "number", "description": "Disk usage percentage"},
-						"diskReadBytesPerSecond":          map[string]interface{}{"type": "number", "description": "Disk read throughput"},
-						"diskWriteBytesPerSecond":         map[string]interface{}{"type": "number", "description": "Disk write throughput"},
-						"networkReceiveBytesPerSecond":    map[string]interface{}{"type": "number", "description": "Network receive throughput"},
-						"networkTransmitBytesPerSecond":   map[string]interface{}{"type": "number", "description": "Network transmit throughput"},
+						"hostname":                      map[string]interface{}{"type": "string", "description": "Hostname"},
+						"cpuPercent":                    map[string]interface{}{"type": "number", "description": "CPU usage percentage"},
+						"cpuUserPercent":                map[string]interface{}{"type": "number", "description": "CPU user space percentage"},
+						"cpuSystemPercent":              map[string]interface{}{"type": "number", "description": "CPU system space percentage"},
+						"memoryPercent":                 map[string]interface{}{"type": "number", "description": "Memory usage percentage"},
+						"memoryUsedBytes":               map[string]interface{}{"type": "number", "description": "Memory used in bytes"},
+						"memoryTotalBytes":              map[string]interface{}{"type": "number", "description": "Total memory in bytes"},
+						"diskUsedPercent":               map[string]interface{}{"type": "number", "description": "Disk usage percentage"},
+						"diskReadBytesPerSecond":        map[string]interface{}{"type": "number", "description": "Disk read throughput"},
+						"diskWriteBytesPerSecond":       map[string]interface{}{"type": "number", "description": "Disk write throughput"},
+						"networkReceiveBytesPerSecond":  map[string]interface{}{"type": "number", "description": "Network receive throughput"},
+						"networkTransmitBytesPerSecond": map[string]interface{}{"type": "number", "description": "Network transmit throughput"},
 					},
 				},
 			},
@@ -815,20 +815,25 @@ func (t *ListDashboardsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
 		Properties: map[string]interface{}{
-			"limit":      map[string]interface{}{"type": "number", "description": "Maximum results (default 50)", "default": 50},
+			"limit":      map[string]interface{}{"type": "number", "description": "Maximum results (default 50, capped at 200)", "default": 50},
 			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
 	}
 }
 func (t *ListDashboardsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
+	limit, err := entitySearchLimit(args, 50)
+	if err != nil {
+		return framework.TextResult(""), err
+	}
 	accountID, _ := args["account_id"].(string)
-	_, err := t.client.getOrDetectAccountID(ctx, accountID)
+	accountID, err = resolveEntitySearchAccountID(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := `{
+	query := scopedEntitySearchQuery("type = 'DASHBOARD'", accountID)
+	gql := `query ListDashboards($query: String!, $limit: Int!) {
 	  actor {
-		entitySearch(queryBuilder: {type: DASHBOARD}) {
+		entitySearch(query: $query, options: {limit: $limit}) {
 		  results {
 			entities {
 			  guid
@@ -838,7 +843,7 @@ func (t *ListDashboardsTool) Handle(ctx framework.CallContext, args map[string]i
 		}
 	  }
 	}`
-	actor, err := t.client.actorGraphQuery(ctx, gql)
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{"query": query, "limit": limit})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query dashboards: %w", err)
 	}
@@ -1132,13 +1137,13 @@ func (t *CreateAlertConditionTool) OutputSchema() *mcp.ToolOutputSchema {
 				"type":        "object",
 				"description": "Created alert condition details",
 				"properties": map[string]interface{}{
-					"id":                 map[string]interface{}{"type": "string", "description": "Alert condition ID"},
-					"name":               map[string]interface{}{"type": "string", "description": "Alert condition name"},
-					"policyId":           map[string]interface{}{"type": "string", "description": "Policy ID the condition belongs to"},
-					"nrqlQuery":          map[string]interface{}{"type": "string", "description": "NRQL query used"},
-					"criticalThreshold":  map[string]interface{}{"type": "number", "description": "Critical threshold value"},
-					"durationMinutes":    map[string]interface{}{"type": "number", "description": "Duration before triggering"},
-					"enabled":            map[string]interface{}{"type": "boolean", "description": "Whether condition is enabled"},
+					"id":                map[string]interface{}{"type": "string", "description": "Alert condition ID"},
+					"name":              map[string]interface{}{"type": "string", "description": "Alert condition name"},
+					"policyId":          map[string]interface{}{"type": "string", "description": "Policy ID the condition belongs to"},
+					"nrqlQuery":         map[string]interface{}{"type": "string", "description": "NRQL query used"},
+					"criticalThreshold": map[string]interface{}{"type": "number", "description": "Critical threshold value"},
+					"durationMinutes":   map[string]interface{}{"type": "number", "description": "Duration before triggering"},
+					"enabled":           map[string]interface{}{"type": "boolean", "description": "Whether condition is enabled"},
 				},
 			},
 			"message": map[string]interface{}{
@@ -1206,11 +1211,11 @@ func (t *AddDashboardWidgetTool) OutputSchema() *mcp.ToolOutputSchema {
 				"type":        "object",
 				"description": "Created widget details",
 				"properties": map[string]interface{}{
-					"id":             map[string]interface{}{"type": "string", "description": "Widget ID"},
-					"title":          map[string]interface{}{"type": "string", "description": "Widget title"},
-					"dashboardGuid":  map[string]interface{}{"type": "string", "description": "Dashboard GUID"},
-					"nrqlQuery":      map[string]interface{}{"type": "string", "description": "NRQL query used"},
-					"visualization":  map[string]interface{}{"type": "string", "description": "Visualization type"},
+					"id":            map[string]interface{}{"type": "string", "description": "Widget ID"},
+					"title":         map[string]interface{}{"type": "string", "description": "Widget title"},
+					"dashboardGuid": map[string]interface{}{"type": "string", "description": "Dashboard GUID"},
+					"nrqlQuery":     map[string]interface{}{"type": "string", "description": "NRQL query used"},
+					"visualization": map[string]interface{}{"type": "string", "description": "Visualization type"},
 				},
 			},
 			"message": map[string]interface{}{
