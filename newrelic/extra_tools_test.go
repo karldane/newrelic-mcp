@@ -335,11 +335,11 @@ func TestGetAlertViolationsTool(t *testing.T) {
 						"nrql": map[string]interface{}{
 							"results": []map[string]interface{}{
 								{
-									"violationId":    "v123",
-									"policyName":     "Test Policy",
-									"conditionName":  "High CPU",
-									"priority":       "CRITICAL",
-									"openedAt":       "2024-01-01T00:00:00Z",
+									"violationId":   "v123",
+									"policyName":    "Test Policy",
+									"conditionName": "High CPU",
+									"priority":      "CRITICAL",
+									"openedAt":      "2024-01-01T00:00:00Z",
 								},
 							},
 						},
@@ -508,10 +508,10 @@ func TestGetInfrastructureMetricsTool(t *testing.T) {
 	server := NewServerWithEndpoint("test-key", mockNR.URL)
 	ctx := context.Background()
 	result, err := server.ExecuteTool(ctx, "get_infrastructure_metrics", map[string]interface{}{
-		"account_id": "12345",
-		"hostname":   "web-01",
+		"account_id":  "12345",
+		"hostname":    "web-01",
 		"metric_type": "cpu",
-		"duration":   "30 minutes",
+		"duration":    "30 minutes",
 	})
 	if err != nil {
 		t.Fatalf("Get infrastructure metrics failed: %v", err)
@@ -668,26 +668,30 @@ func TestListDashboardsToolNoResults(t *testing.T) {
 
 func TestGetDashboardDataTool(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		response := map[string]interface{}{
-			"data": map[string]interface{}{
-				"actor": map[string]interface{}{
-					"entity": map[string]interface{}{
-						"guid":        "guid-123",
-						"name":        "Production Overview",
-						"description": "Main production dashboard",
-						"pages": []map[string]interface{}{
-							{
-								"widgets": []map[string]interface{}{
-									{"id": "w1", "title": "CPU Usage"},
-								},
-							},
-						},
-					},
-				},
-			},
-		}
 		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(response)
+		var request capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		if contains(request.Query, "nrql(") {
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{
+				"account": map[string]interface{}{"nrql": map[string]interface{}{"results": []interface{}{map[string]interface{}{"count": float64(42)}}}},
+			}}})
+			return
+		}
+		dashboard := map[string]interface{}{
+			"guid": "guid-123", "name": "Production Overview", "description": "Main production dashboard", "permissions": "PRIVATE",
+			"pages": []interface{}{map[string]interface{}{
+				"guid": "page-1", "name": "Production", "description": "Production page",
+				"widgets": []interface{}{map[string]interface{}{
+					"id": "w1", "title": "CPU Usage", "visualization": map[string]interface{}{"id": "viz.line"},
+					"layout":           map[string]interface{}{"column": float64(1), "row": float64(1), "height": float64(3), "width": float64(4)},
+					"rawConfiguration": map[string]interface{}{"nrqlQueries": []interface{}{map[string]interface{}{"accountIds": []interface{}{float64(12345)}, "query": "SELECT average(cpuPercent) FROM SystemSample"}}},
+				}},
+			}},
+			"variables": []interface{}{},
+		}
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": dashboard}}})
 	}))
 	defer mockNR.Close()
 
@@ -821,7 +825,7 @@ func TestExecuteNRQLNRQLErrorResponse(t *testing.T) {
 				"actor": map[string]interface{}{
 					"account": map[string]interface{}{
 						"nrql": map[string]interface{}{
-							"error": "Query timed out",
+							"error":   "Query timed out",
 							"results": []map[string]interface{}{},
 						},
 					},

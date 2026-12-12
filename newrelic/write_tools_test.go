@@ -179,12 +179,28 @@ func TestAddDashboardWidgetWriteDisabled(t *testing.T) {
 }
 
 func TestAddDashboardWidgetWriteEnabled(t *testing.T) {
-	server := NewServer("test-key", true) // writeEnabled = true
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if !contains(request.Query, "dashboardUpdate(") {
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": dashboardFixture()}}})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"dashboardUpdate": map[string]interface{}{
+			"entityResult": map[string]interface{}{"guid": "dashboard-guid", "name": "Original dashboard"}, "errors": []interface{}{},
+		}}})
+	}))
+	defer mockNR.Close()
 
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	server.client.accountID = "12345"
 	ctx := context.Background()
 
 	result, err := server.ExecuteTool(ctx, "add_dashboard_widget", map[string]interface{}{
-		"dashboard_guid": "guid-123",
+		"dashboard_guid": "dashboard-guid",
 		"widget_title":   "Test Widget",
 		"nrql_query":     "SELECT count(*) FROM Transaction",
 	})

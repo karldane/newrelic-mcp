@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -232,6 +233,57 @@ func (c *Client) executeNRQL(ctx context.Context, accountID, nrql string) ([]map
 	for _, r := range rawResults {
 		if m, ok := r.(map[string]interface{}); ok {
 			results = append(results, m)
+		}
+	}
+	return results, nil
+}
+
+func (c *Client) executeNRQLWithVariables(ctx context.Context, accountID, nrql string) ([]map[string]interface{}, error) {
+	parsedAccountID, err := strconv.ParseInt(accountID, 10, 32)
+	if err != nil || parsedAccountID <= 0 {
+		return nil, fmt.Errorf("invalid account_id: must be a positive 32-bit integer")
+	}
+	gql := `query ExecuteNRQL($accountId: Int!, $query: Nrql!) {
+	  actor {
+	    account(id: $accountId) {
+	      nrql(query: $query, timeout: 30) {
+	        results
+	        metadata { timeWindow { begin end } facets }
+	      }
+	    }
+	  }
+	}`
+	result, err := c.Query(ctx, gql, map[string]interface{}{"accountId": parsedAccountID, "query": nrql})
+	if err != nil {
+		return nil, fmt.Errorf("NRQL query failed: %w", err)
+	}
+	if errMsg := graphQLError(result); errMsg != "" {
+		return nil, fmt.Errorf("GraphQL error: %s", errMsg)
+	}
+	data, _ := result["data"].(map[string]interface{})
+	if data == nil {
+		return nil, fmt.Errorf("no data in response")
+	}
+	actor, _ := data["actor"].(map[string]interface{})
+	if actor == nil {
+		return nil, fmt.Errorf("no actor in response")
+	}
+	account, _ := actor["account"].(map[string]interface{})
+	if account == nil {
+		return nil, fmt.Errorf("no account in response")
+	}
+	nrqlResult, _ := account["nrql"].(map[string]interface{})
+	if nrqlResult == nil {
+		return nil, fmt.Errorf("no nrql result in response")
+	}
+	if errMsg, ok := nrqlResult["error"].(string); ok && errMsg != "" {
+		return nil, fmt.Errorf("NRQL error: %s", errMsg)
+	}
+	rawResults, _ := nrqlResult["results"].([]interface{})
+	results := make([]map[string]interface{}, 0, len(rawResults))
+	for _, row := range rawResults {
+		if result, ok := row.(map[string]interface{}); ok {
+			results = append(results, result)
 		}
 	}
 	return results, nil

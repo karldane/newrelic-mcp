@@ -62,6 +62,36 @@ func TestActorAndRawGraphQueryWithVariables(t *testing.T) {
 	}
 }
 
+func TestExecuteNRQLWithVariables(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+			"actor": map[string]interface{}{"account": map[string]interface{}{"nrql": map[string]interface{}{"results": []interface{}{map[string]interface{}{"count": float64(4)}}}}},
+		}})
+	}))
+	defer mockNR.Close()
+
+	client := NewClientWithEndpoint("test-key", mockNR.URL)
+	query := `SELECT count(*) FROM Transaction WHERE name = "quoted"`
+	results, err := client.executeNRQLWithVariables(context.Background(), "12345", query)
+	if err != nil {
+		t.Fatalf("executeNRQLWithVariables failed: %v", err)
+	}
+	if len(results) != 1 || results[0]["count"] != float64(4) {
+		t.Fatalf("NRQL results = %#v, want one count row", results)
+	}
+	if !contains(captured.Query, "nrql(query: $query") || contains(captured.Query, query) {
+		t.Fatalf("NRQL query text was not bound as a variable: %s", captured.Query)
+	}
+	if captured.Variables["query"] != query || captured.Variables["accountId"] != float64(12345) {
+		t.Fatalf("GraphQL variables = %#v, want query and numeric account ID", captured.Variables)
+	}
+}
+
 func TestRawGraphQueryRejectsPartialDataWithGraphQLErrors(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

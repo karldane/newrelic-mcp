@@ -1,12 +1,302 @@
 package newrelic
 
 import (
+	"encoding/json"
 	"fmt"
+	"math"
+	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/karldane/mcp-framework/framework"
 	"github.com/mark3labs/mcp-go/mcp"
 )
+
+const maxDashboardNRQLQueries = 50
+
+var dashboardDurationPattern = regexp.MustCompile(`^[1-9][0-9]* (minute|minutes|hour|hours|day|days|week|weeks)$`)
+var dashboardSincePattern = regexp.MustCompile(`(?i)\bSINCE\s+[1-9][0-9]*\s+(minutes?|hours?|days?|weeks?)\s+ago\b`)
+
+const dashboardReadForUpdateQuery = `query ReadDashboardForUpdate($guid: EntityGuid!) {
+	actor {
+		entity(guid: $guid) {
+			... on DashboardEntity {
+				guid name description permissions
+				pages {
+					guid name description
+					widgets {
+						id description title
+						visualization { id }
+						layout { column row height width }
+						link { url }
+						linkedEntities { guid }
+						rawConfiguration
+					}
+				}
+				variables {
+					name title type isMultiSelection replacementStrategy
+					defaultValue { string }
+					defaultValues { value { string } }
+					items { title value }
+					nrqlQuery { accountIds query }
+					options { excluded ignoreTimeRange showApplyAction hiddenOnVariablesBar }
+				}
+			}
+		}
+	}
+}`
+
+func readDashboardForUpdate(ctx framework.CallContext, client *Client, guid string) (map[string]interface{}, error) {
+	actor, err := client.actorGraphQueryWithVariables(ctx, dashboardReadForUpdateQuery, map[string]interface{}{"guid": guid})
+	if err != nil {
+		return nil, fmt.Errorf("failed to query dashboard: %w", err)
+	}
+	dashboard, _ := actor["entity"].(map[string]interface{})
+	return dashboard, nil
+}
+
+func dashboardInputFromEntity(entity map[string]interface{}) (map[string]interface{}, error) {
+	name, _ := entity["name"].(string)
+	permissions, _ := entity["permissions"].(string)
+	if name == "" || permissions == "" {
+		return nil, fmt.Errorf("dashboard response is missing required name or permissions")
+	}
+	input := map[string]interface{}{"name": name, "permissions": permissions}
+	if value, exists := entity["description"]; exists {
+		input["description"] = value
+	}
+	pages, ok := entity["pages"].([]interface{})
+	if !ok || len(pages) == 0 {
+		return nil, fmt.Errorf("dashboard response has no pages to preserve")
+	}
+	pageInputs := make([]interface{}, 0, len(pages))
+	for _, rawPage := range pages {
+		page, ok := rawPage.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("dashboard response contains an invalid page")
+		}
+		pageInput := dashboardInputFields(page, "guid", "name", "description")
+		pageName, _ := pageInput["name"].(string)
+		if pageName == "" {
+			return nil, fmt.Errorf("dashboard response contains a page without a name")
+		}
+		rawWidgets, ok := page["widgets"].([]interface{})
+		if !ok {
+			return nil, fmt.Errorf("dashboard page %q has no widget list to preserve", pageName)
+		}
+		widgetInputs := make([]interface{}, 0, len(rawWidgets))
+		for _, rawWidget := range rawWidgets {
+			widget, ok := rawWidget.(map[string]interface{})
+			if !ok {
+				return nil, fmt.Errorf("dashboard page %q contains an invalid widget", pageName)
+			}
+			widgetInput := dashboardInputFields(widget, "id", "description", "title", "visualization", "layout", "link", "rawConfiguration")
+			if linkedEntities, ok := widget["linkedEntities"].([]interface{}); ok {
+				linkedGUIDs := make([]interface{}, 0, len(linkedEntities))
+				for _, rawEntity := range linkedEntities {
+					linkedEntity, ok := rawEntity.(map[string]interface{})
+					if !ok {
+						return nil, fmt.Errorf("dashboard widget %q contains an invalid linked entity", widget["id"])
+					}
+					if linkedGUID, ok := linkedEntity["guid"].(string); ok && linkedGUID != "" {
+						linkedGUIDs = append(linkedGUIDs, linkedGUID)
+					}
+				}
+				widgetInput["linkedEntityGuids"] = linkedGUIDs
+			}
+			widgetInputs = append(widgetInputs, widgetInput)
+		}
+		pageInput["widgets"] = widgetInputs
+		pageInputs = append(pageInputs, pageInput)
+	}
+	input["pages"] = pageInputs
+	if rawVariables, ok := entity["variables"].([]interface{}); ok {
+		variableInputs := make([]interface{}, 0, len(rawVariables))
+		for _, rawVariable := range rawVariables {
+			variable, ok := rawVariable.(map[string]interface{})
+			if !ok {
+				return nil, fmt.Errorf("dashboard response contains an invalid variable")
+			}
+			variableInput := dashboardInputFields(variable, "name", "title", "type", "isMultiSelection", "replacementStrategy", "defaultValue", "defaultValues", "items", "nrqlQuery", "options")
+			if variableInput["name"] == nil || variableInput["type"] == nil {
+				return nil, fmt.Errorf("dashboard response contains a variable missing name or type")
+			}
+			variableInputs = append(variableInputs, variableInput)
+		}
+		input["variables"] = variableInputs
+	} else {
+		input["variables"] = []interface{}{}
+	}
+	return input, nil
+}
+
+func dashboardInputFields(source map[string]interface{}, fields ...string) map[string]interface{} {
+	result := make(map[string]interface{}, len(fields))
+	for _, field := range fields {
+		if value, exists := source[field]; exists {
+			result[field] = value
+		}
+	}
+	return result
+}
+
+type dashboardNRQLRequest struct {
+	pageName          string
+	widgetID          string
+	widgetName        string
+	accountID         string
+	query             string
+	unsupportedReason string
+}
+
+func dashboardAccountID(value interface{}) (string, error) {
+	switch accountID := value.(type) {
+	case float64:
+		if math.IsNaN(accountID) || math.IsInf(accountID, 0) || accountID < 1 || math.Trunc(accountID) != accountID || accountID > math.MaxInt32 {
+			return "", fmt.Errorf("account ID must be a positive 32-bit integer")
+		}
+		return strconv.FormatInt(int64(accountID), 10), nil
+	case int:
+		if accountID < 1 || accountID > math.MaxInt32 {
+			return "", fmt.Errorf("account ID must be a positive 32-bit integer")
+		}
+		return strconv.Itoa(accountID), nil
+	case string:
+		parsed, err := strconv.ParseInt(accountID, 10, 32)
+		if err != nil || parsed <= 0 {
+			return "", fmt.Errorf("account ID must be a positive 32-bit integer")
+		}
+		return strconv.FormatInt(parsed, 10), nil
+	default:
+		return "", fmt.Errorf("account ID must be a positive 32-bit integer")
+	}
+}
+
+func updateDashboardWithVariables(ctx framework.CallContext, client *Client, guid string, dashboard map[string]interface{}) (map[string]interface{}, error) {
+	gql := `mutation UpdateDashboard($guid: EntityGuid!, $dashboard: DashboardInput!) {
+	  dashboardUpdate(guid: $guid, dashboard: $dashboard) {
+	    entityResult { guid name }
+	    errors { type description }
+	  }
+}`
+	data, err := client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"guid": guid, "dashboard": dashboard})
+	if err != nil {
+		return nil, err
+	}
+	result, _ := data["dashboardUpdate"].(map[string]interface{})
+	if result == nil {
+		return nil, fmt.Errorf("unexpected dashboard update response")
+	}
+	errors, _ := result["errors"].([]interface{})
+	if len(errors) > 0 {
+		messages := make([]string, 0, len(errors))
+		for _, rawError := range errors {
+			if apiError, ok := rawError.(map[string]interface{}); ok {
+				if message, ok := apiError["description"].(string); ok && message != "" {
+					messages = append(messages, message)
+				}
+			}
+		}
+		return nil, fmt.Errorf("dashboard update failed: %s", strings.Join(messages, "; "))
+	}
+	return result, nil
+}
+
+func dashboardDuration(query, duration string) (string, error) {
+	if !dashboardDurationPattern.MatchString(duration) {
+		return "", fmt.Errorf("duration must be a positive number of minutes, hours, days, or weeks")
+	}
+	if dashboardSincePattern.MatchString(query) {
+		return dashboardSincePattern.ReplaceAllString(query, "SINCE "+duration+" ago"), nil
+	}
+	if strings.Contains(strings.ToUpper(query), " SINCE ") {
+		return "", fmt.Errorf("widget NRQL has an unsupported SINCE clause")
+	}
+	return strings.TrimSpace(query) + " SINCE " + duration + " ago", nil
+}
+
+func dashboardWidgetNRQLQueries(dashboard map[string]interface{}, fallbackAccountID, duration string) ([]dashboardNRQLRequest, error) {
+	pages, _ := dashboard["pages"].([]interface{})
+	requests := make([]dashboardNRQLRequest, 0)
+	for _, rawPage := range pages {
+		page, _ := rawPage.(map[string]interface{})
+		widgets, _ := page["widgets"].([]interface{})
+		for _, rawWidget := range widgets {
+			widget, _ := rawWidget.(map[string]interface{})
+			rawConfiguration := widget["rawConfiguration"]
+			if text, ok := rawConfiguration.(string); ok {
+				var decoded map[string]interface{}
+				if err := json.Unmarshal([]byte(text), &decoded); err != nil {
+					return nil, fmt.Errorf("widget %q has invalid rawConfiguration: %w", widget["id"], err)
+				}
+				rawConfiguration = decoded
+			}
+			configuration, ok := rawConfiguration.(map[string]interface{})
+			if !ok {
+				requests = append(requests, dashboardNRQLRequest{
+					pageName: fmt.Sprint(page["name"]), widgetID: fmt.Sprint(widget["id"]),
+					widgetName: fmt.Sprint(widget["title"]), unsupportedReason: "widget does not expose raw NRQL configuration",
+				})
+				continue
+			}
+			rawQueries, _ := configuration["nrqlQueries"].([]interface{})
+			if len(rawQueries) == 0 {
+				requests = append(requests, dashboardNRQLRequest{
+					pageName: fmt.Sprint(page["name"]), widgetID: fmt.Sprint(widget["id"]),
+					widgetName: fmt.Sprint(widget["title"]), unsupportedReason: "widget has no raw NRQL queries",
+				})
+				continue
+			}
+			for _, rawQuery := range rawQueries {
+				queryConfig, ok := rawQuery.(map[string]interface{})
+				if !ok {
+					return nil, fmt.Errorf("widget %q contains an invalid NRQL query", widget["id"])
+				}
+				query, _ := queryConfig["query"].(string)
+				if strings.TrimSpace(query) == "" {
+					return nil, fmt.Errorf("widget %q contains an empty NRQL query", widget["id"])
+				}
+				query, err := dashboardDuration(query, duration)
+				if err != nil {
+					return nil, fmt.Errorf("widget %q: %w", widget["id"], err)
+				}
+				accountIDs, ok := queryConfig["accountIds"].([]interface{})
+				if !ok || len(accountIDs) == 0 {
+					accountIDs = []interface{}{fallbackAccountID}
+				}
+				for _, rawAccountID := range accountIDs {
+					accountID, err := dashboardAccountID(rawAccountID)
+					if err != nil {
+						return nil, fmt.Errorf("widget %q has invalid accountIds: %w", widget["id"], err)
+					}
+					requests = append(requests, dashboardNRQLRequest{
+						pageName: fmt.Sprint(page["name"]), widgetID: fmt.Sprint(widget["id"]),
+						widgetName: fmt.Sprint(widget["title"]), accountID: accountID, query: query,
+					})
+					if len(requests) > maxDashboardNRQLQueries {
+						return nil, fmt.Errorf("dashboard exceeds maximum of %d NRQL widget queries", maxDashboardNRQLQueries)
+					}
+				}
+			}
+		}
+	}
+	return requests, nil
+}
+
+func dashboardVisualizationID(value string) (string, error) {
+	visualization := strings.TrimSpace(value)
+	if visualization == "" {
+		return "viz.line", nil
+	}
+	aliases := map[string]string{"line": "viz.line", "bar": "viz.bar", "table": "viz.table", "billboard": "viz.billboard"}
+	if normalized, ok := aliases[strings.ToLower(visualization)]; ok {
+		return normalized, nil
+	}
+	if !strings.HasPrefix(visualization, "viz.") {
+		return "", fmt.Errorf("visualization must be a known short name or a viz.* ID")
+	}
+	return visualization, nil
+}
 
 type GetDashboardTool struct {
 	framework.BaseTool
@@ -15,7 +305,7 @@ type GetDashboardTool struct {
 
 func (t *GetDashboardTool) Name() string        { return "get_dashboard" }
 func (t *GetDashboardTool) Description() string { return "Get full dashboard configuration by GUID" }
-func (t *GetDashboardTool) Title() string        { return "Dashboard Details" }
+func (t *GetDashboardTool) Title() string       { return "Dashboard Details" }
 func (t *GetDashboardTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -148,9 +438,11 @@ type CreateDashboardTool struct {
 	client *Client
 }
 
-func (t *CreateDashboardTool) Name() string        { return "create_dashboard" }
-func (t *CreateDashboardTool) Description() string { return "Create a new dashboard (requires --write-enabled)" }
-func (t *CreateDashboardTool) Title() string        { return "Create Dashboard" }
+func (t *CreateDashboardTool) Name() string { return "create_dashboard" }
+func (t *CreateDashboardTool) Description() string {
+	return "Create a new dashboard (requires --write-enabled)"
+}
+func (t *CreateDashboardTool) Title() string { return "Create Dashboard" }
 func (t *CreateDashboardTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -298,9 +590,11 @@ type UpdateDashboardTool struct {
 	client *Client
 }
 
-func (t *UpdateDashboardTool) Name() string        { return "update_dashboard" }
-func (t *UpdateDashboardTool) Description() string { return "Update a dashboard (requires --write-enabled)" }
-func (t *UpdateDashboardTool) Title() string        { return "Update Dashboard" }
+func (t *UpdateDashboardTool) Name() string { return "update_dashboard" }
+func (t *UpdateDashboardTool) Description() string {
+	return "Update a dashboard (requires --write-enabled)"
+}
+func (t *UpdateDashboardTool) Title() string { return "Update Dashboard" }
 func (t *UpdateDashboardTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -317,53 +611,35 @@ func (t *UpdateDashboardTool) Schema() mcp.ToolInputSchema {
 func (t *UpdateDashboardTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	guid, _ := args["guid"].(string)
 	name, _ := args["name"].(string)
-	if guid == "" || name == "" {
+	if strings.TrimSpace(guid) == "" || strings.TrimSpace(name) == "" {
 		return framework.TextResult(""), fmt.Errorf("guid and name are required")
 	}
+	guid = strings.TrimSpace(guid)
+	name = strings.TrimSpace(name)
 	accountID, _ := args["account_id"].(string)
-	_, err := t.client.getOrDetectAccountID(ctx, accountID)
-	if err != nil {
+	if _, err := resolveEntitySearchAccountID(ctx, t.client, accountID); err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	desc, _ := args["description"].(string)
-	perms, _ := args["permissions"].(string)
-	if perms == "" {
-		perms = "PRIVATE"
-	}
-	safeName := escapeString(name)
-	safeDesc := escapeString(desc)
-	gql := fmt.Sprintf(`mutation {
-	  dashboardUpdate(
-		guid: "%s"
-		dashboard: {
-		  name: "%s"
-		  description: "%s"
-		  permissions: %s
-		  pages: [{ name: "Page 1" }]
-		}
-	  ) {
-		entityResult {
-		  guid
-		  name
-		}
-		errors { type description }
-	  }
-	}`, guid, safeName, safeDesc, perms)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+	existing, err := readDashboardForUpdate(ctx, t.client, guid)
 	if err != nil {
+		return framework.TextResult(""), err
+	}
+	if existing == nil {
+		return framework.TextResult(fmt.Sprintf("Dashboard with GUID '%s' not found", guid)), nil
+	}
+	dashboard, err := dashboardInputFromEntity(existing)
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("failed to preserve existing dashboard: %w", err)
+	}
+	dashboard["name"] = name
+	if description, ok := args["description"].(string); ok {
+		dashboard["description"] = description
+	}
+	if permissions, ok := args["permissions"].(string); ok && permissions != "" {
+		dashboard["permissions"] = permissions
+	}
+	if _, err := updateDashboardWithVariables(ctx, t.client, guid, dashboard); err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to update dashboard: %w", err)
-	}
-	result, _ := data["dashboardUpdate"].(map[string]interface{})
-	if result == nil {
-		return framework.TextResult(""), fmt.Errorf("unexpected response format")
-	}
-	errs, _ := result["errors"].([]interface{})
-	if len(errs) > 0 {
-		if errObj, ok := errs[0].(map[string]interface{}); ok {
-			desc, _ := errObj["description"].(string)
-			return framework.TextResult(""), fmt.Errorf("API error: %s", desc)
-		}
-		return framework.TextResult(""), fmt.Errorf("API error updating dashboard")
 	}
 	return framework.TextResult(fmt.Sprintf("Updated dashboard: %s", name)), nil
 }
@@ -420,9 +696,11 @@ type DeleteDashboardTool struct {
 	client *Client
 }
 
-func (t *DeleteDashboardTool) Name() string        { return "delete_dashboard" }
-func (t *DeleteDashboardTool) Description() string { return "Delete a dashboard (requires --write-enabled)" }
-func (t *DeleteDashboardTool) Title() string        { return "Delete Dashboard" }
+func (t *DeleteDashboardTool) Name() string { return "delete_dashboard" }
+func (t *DeleteDashboardTool) Description() string {
+	return "Delete a dashboard (requires --write-enabled)"
+}
+func (t *DeleteDashboardTool) Title() string { return "Delete Dashboard" }
 func (t *DeleteDashboardTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",

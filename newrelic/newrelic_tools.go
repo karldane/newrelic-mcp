@@ -3,6 +3,7 @@ package newrelic
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/karldane/mcp-framework/framework"
@@ -925,87 +926,73 @@ func (t *GetDashboardDataTool) Schema() mcp.ToolInputSchema {
 }
 func (t *GetDashboardDataTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	dashboardGUID, _ := args["dashboard_guid"].(string)
-	if dashboardGUID == "" {
+	if strings.TrimSpace(dashboardGUID) == "" {
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: dashboard_guid")
 	}
+	dashboardGUID = strings.TrimSpace(dashboardGUID)
 	accountID, _ := args["account_id"].(string)
-	_, err := t.client.getOrDetectAccountID(ctx, accountID)
+	accountID, err := resolveEntitySearchAccountID(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`{
-	  actor {
-		entity(guid: "%s") {
-		  ... on DashboardEntity {
-			guid
-			name
-			description
-			pages {
-			  widgets {
-				id
-				title
-				visualization {
-				  id
-				}
-			  }
-			}
-		  }
-		}
-	  }
-	}`, dashboardGUID)
-	actor, err := t.client.actorGraphQuery(ctx, gql)
-	if err != nil {
-		return framework.TextResult(""), fmt.Errorf("failed to query dashboard: %w", err)
+	duration, _ := args["duration"].(string)
+	if duration == "" {
+		duration = "1 hour"
 	}
-	dashboard, _ := actor["entity"].(map[string]interface{})
+	dashboard, err := readDashboardForUpdate(ctx, t.client, dashboardGUID)
+	if err != nil {
+		return framework.TextResult(""), err
+	}
 	if dashboard == nil {
 		return framework.TextResult(fmt.Sprintf("Dashboard with GUID '%s' not found", dashboardGUID)), nil
 	}
-	return framework.TextResult(formatSingleResult(dashboard)), nil
+	queries, err := dashboardWidgetNRQLQueries(dashboard, accountID, duration)
+	if err != nil {
+		return framework.TextResult(""), err
+	}
+	if len(queries) == 0 {
+		return framework.TextResult("No query-backed widgets found"), nil
+	}
+	dashboardName, _ := dashboard["name"].(string)
+	sections := []string{fmt.Sprintf("Dashboard: %s (GUID: %s)", dashboardName, dashboardGUID)}
+	for _, query := range queries {
+		section := fmt.Sprintf("Page: %s\nWidget: %s (ID: %s)", query.pageName, query.widgetName, query.widgetID)
+		if query.unsupportedReason != "" {
+			sections = append(sections, section+"\nUnsupported: "+query.unsupportedReason)
+			continue
+		}
+		results, err := t.client.executeNRQLWithVariables(ctx, query.accountID, query.query)
+		if err != nil {
+			return framework.TextResult(""), fmt.Errorf("widget %q query failed: %w", query.widgetName, err)
+		}
+		section = fmt.Sprintf("%s (account: %s)", section, query.accountID)
+		if len(results) == 0 {
+			section += "\nNo results found"
+		} else {
+			section += "\n" + formatResults(results)
+		}
+		sections = append(sections, section)
+	}
+	return framework.TextResult(strings.Join(sections, "\n---\n")), nil
 }
 func (t *GetDashboardDataTool) OutputSchema() *mcp.ToolOutputSchema {
-	schema := mcp.ToolOutputSchema{
+	return &mcp.ToolOutputSchema{
 		Type: "object",
 		Properties: map[string]interface{}{
-			"dashboard": map[string]interface{}{
-				"type":        "object",
-				"description": "Dashboard details with widgets",
-				"properties": map[string]interface{}{
-					"guid":        map[string]interface{}{"type": "string", "description": "Dashboard GUID"},
-					"name":        map[string]interface{}{"type": "string", "description": "Dashboard name"},
-					"description": map[string]interface{}{"type": "string", "description": "Dashboard description"},
-					"pages": map[string]interface{}{
-						"type":        "array",
-						"description": "Dashboard pages",
-						"items": map[string]interface{}{
-							"type": "object",
-							"properties": map[string]interface{}{
-								"widgets": map[string]interface{}{
-									"type":        "array",
-									"description": "Widgets on the page",
-									"items": map[string]interface{}{
-										"type": "object",
-										"properties": map[string]interface{}{
-											"id":    map[string]interface{}{"type": "string", "description": "Widget ID"},
-											"title": map[string]interface{}{"type": "string", "description": "Widget title"},
-											"visualization": map[string]interface{}{
-												"type":        "object",
-												"description": "Widget visualization config",
-												"properties": map[string]interface{}{
-													"id": map[string]interface{}{"type": "string", "description": "Visualization type ID"},
-												},
-											},
-										},
-									},
-								},
-							},
-						},
-					},
-				},
+			"widgets": map[string]interface{}{
+				"type":        "array",
+				"description": "NRQL-backed widget results, one item per query and account",
+				"items": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+					"pageName":  map[string]interface{}{"type": "string", "description": "Dashboard page name"},
+					"id":        map[string]interface{}{"type": "string", "description": "Dashboard widget ID"},
+					"title":     map[string]interface{}{"type": "string", "description": "Dashboard widget title"},
+					"accountId": map[string]interface{}{"type": "string", "description": "Account queried"},
+					"query":     map[string]interface{}{"type": "string", "description": "Executed NRQL query"},
+					"results":   map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "object"}},
+				}},
 			},
 		},
 	}
-	return &schema
 }
 func (t *GetDashboardDataTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(
@@ -1192,16 +1179,73 @@ func (t *AddDashboardWidgetTool) Schema() mcp.ToolInputSchema {
 			},
 			"visualization": map[string]interface{}{
 				"type":        "string",
-				"description": "Visualization type (e.g., 'line', 'bar', 'table')",
-				"default":     "line",
+				"description": "Visualization ID (e.g., 'viz.line', 'viz.bar', 'viz.table'); short names are accepted",
+				"default":     "viz.line",
 			},
 		},
 		Required: []string{"dashboard_guid", "widget_title", "nrql_query"},
 	}
 }
 func (t *AddDashboardWidgetTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
+	dashboardGUID, _ := args["dashboard_guid"].(string)
 	widgetTitle, _ := args["widget_title"].(string)
-	return framework.TextResult(fmt.Sprintf("Added widget '%s' to dashboard", widgetTitle)), nil
+	nrqlQuery, _ := args["nrql_query"].(string)
+	if strings.TrimSpace(dashboardGUID) == "" || strings.TrimSpace(widgetTitle) == "" || strings.TrimSpace(nrqlQuery) == "" {
+		return framework.TextResult(""), fmt.Errorf("dashboard_guid, widget_title, and nrql_query are required")
+	}
+	visualization, _ := args["visualization"].(string)
+	visualizationID, err := dashboardVisualizationID(visualization)
+	if err != nil {
+		return framework.TextResult(""), err
+	}
+	accountID, err := resolveEntitySearchAccountID(ctx, t.client, "")
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
+	}
+	numericAccountID, err := strconv.ParseInt(accountID, 10, 32)
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("invalid account ID: %w", err)
+	}
+	dashboardEntity, err := readDashboardForUpdate(ctx, t.client, strings.TrimSpace(dashboardGUID))
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("failed to query dashboard: %w", err)
+	}
+	if dashboardEntity == nil {
+		return framework.TextResult(""), fmt.Errorf("dashboard %q was not found", dashboardGUID)
+	}
+	dashboard, err := dashboardInputFromEntity(dashboardEntity)
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("failed to preserve existing dashboard: %w", err)
+	}
+	pages, _ := dashboard["pages"].([]interface{})
+	if len(pages) == 0 {
+		return framework.TextResult(""), fmt.Errorf("dashboard %q has no page to add a widget to", dashboardGUID)
+	}
+	firstPage, _ := pages[0].(map[string]interface{})
+	widgets, _ := firstPage["widgets"].([]interface{})
+	row := 1
+	for _, rawWidget := range widgets {
+		widget, _ := rawWidget.(map[string]interface{})
+		layout, _ := widget["layout"].(map[string]interface{})
+		widgetRow, _ := layout["row"].(float64)
+		widgetHeight, _ := layout["height"].(float64)
+		if candidate := int(widgetRow + widgetHeight); candidate > row {
+			row = candidate
+		}
+	}
+	widget := map[string]interface{}{
+		"title":         widgetTitle,
+		"visualization": map[string]interface{}{"id": visualizationID},
+		"layout":        map[string]interface{}{"column": 1, "row": row, "height": 3, "width": 4},
+		"rawConfiguration": map[string]interface{}{"nrqlQueries": []interface{}{map[string]interface{}{
+			"accountIds": []int64{numericAccountID}, "query": strings.TrimSpace(nrqlQuery),
+		}}},
+	}
+	firstPage["widgets"] = append(widgets, widget)
+	if _, err := updateDashboardWithVariables(ctx, t.client, strings.TrimSpace(dashboardGUID), dashboard); err != nil {
+		return framework.TextResult(""), fmt.Errorf("failed to add dashboard widget: %w", err)
+	}
+	return framework.TextResult(fmt.Sprintf("Added widget '%s' to dashboard %s", widgetTitle, dashboardGUID)), nil
 }
 func (t *AddDashboardWidgetTool) OutputSchema() *mcp.ToolOutputSchema {
 	schema := mcp.ToolOutputSchema{

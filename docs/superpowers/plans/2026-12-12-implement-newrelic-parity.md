@@ -67,13 +67,13 @@
 
 ### Task 2: Dashboard safety and honest data behavior
 
-**Files:** `newrelic/dashboard_crud_tools.go`, `newrelic/dashboard_crud_tools_test.go`, `newrelic/newrelic_tools.go`, `newrelic/write_tools_test.go`.
+**Files:** `newrelic/dashboard_crud_tools.go`, `newrelic/dashboard_crud_tools_test.go`, `newrelic/newrelic_tools.go`, `newrelic/newrelic.go`, `newrelic/graph_query_regression_test.go`, `newrelic/write_tools_test.go`.
 
 **Interfaces:** Consumes the account/entity GraphQL helpers and existing dashboard input/output schema. Produces non-destructive `update_dashboard`, functional `add_dashboard_widget`, and per-widget NRQL data for `get_dashboard_data` with the existing bounded duration input.
 
-- [ ] Add failing tests `TestUpdateDashboardPreservesExistingPagesWidgetsAndVariables`, `TestAddDashboardWidgetUsesDashboardAddWidgetsToPage`, and `TestGetDashboardDataQueriesEachNRQLWidget`. Include multi-page dashboards, widgets, dashboard variables, invalid GUIDs, query-bearing widgets, multiple account IDs, unsupported widget configurations, duration, per-widget NRQL errors, mutation errors, and write-disabled behavior.
+- [ ] Add failing tests `TestUpdateDashboardPreservesExistingPagesWidgetsAndVariables`, `TestAddDashboardWidgetPreservesExistingDashboardContent`, `TestGetDashboardDataQueriesEachNRQLWidget`, and `TestExecuteNRQLWithVariables`. Include multi-page dashboards, widgets, dashboard variables, invalid GUIDs, query-bearing widgets, multiple account IDs, unsupported widget configurations, duration, per-widget NRQL errors, mutation errors, and write-disabled behavior; verify NRQL text remains a GraphQL variable.
 - [ ] Run the tests and verify the current `Page 1` replacement and success-like widget stub cause the expected failures.
-- [ ] Implement update as a read/merge/write that preserves pages, widgets, and dashboard variables, and widget addition with the pinned typed dashboard mutation. For widget data, fetch each widget's raw NRQL configuration, execute its documented NRQL query for the requested duration/account, and return a bounded per-widget result; report unsupported widgets/errors explicitly rather than returning dashboard configuration as “data”. Use GraphQL variables for get/create/update/delete dashboard GUIDs and names.
+- [ ] Implement update as a read/merge/write that preserves pages, widgets, and dashboard variables. Implement widget addition as a read/merge/write through the documented `dashboardUpdate` path because `dashboardAddWidgetsToPage` has no pinned usage guide/page-scope contract. For widget data, fetch each widget's raw NRQL configuration, execute its documented NRQL query for the requested duration/account, and return a bounded per-widget result; report unsupported widgets/errors explicitly rather than returning dashboard configuration as “data”. Use GraphQL variables for get/create/update/delete dashboard GUIDs and names.
 - [ ] Run focused tests and `go test ./newrelic`.
 - [ ] Commit as `fix(newrelic): preserve dashboard content and report widget behavior honestly`.
 

@@ -5,8 +5,210 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
+
+func dashboardFixture() map[string]interface{} {
+	return map[string]interface{}{
+		"guid": "dashboard-guid", "name": "Original dashboard", "description": "Preserve me", "permissions": "PUBLIC_READ_ONLY",
+		"pages": []interface{}{
+			map[string]interface{}{
+				"guid": "page-one", "name": "Overview", "description": "Overview page",
+				"widgets": []interface{}{
+					map[string]interface{}{
+						"id": "widget-one", "title": "Existing widget", "description": "Widget description",
+						"visualization": map[string]interface{}{"id": "viz.line"},
+						"layout":        map[string]interface{}{"column": float64(1), "row": float64(1), "height": float64(3), "width": float64(4)},
+						"rawConfiguration": map[string]interface{}{"nrqlQueries": []interface{}{
+							map[string]interface{}{"accountIds": []interface{}{float64(12345), float64(67890)}, "query": "SELECT count(*) FROM Transaction"},
+						}},
+						"linkedEntities": []interface{}{map[string]interface{}{"guid": "linked-entity"}},
+					},
+				},
+			},
+			map[string]interface{}{"guid": "page-two", "name": "Details", "description": "Second page", "widgets": []interface{}{}},
+		},
+		"variables": []interface{}{
+			map[string]interface{}{
+				"name": "region", "title": "Region", "type": "NRQL", "replacementStrategy": "STRING",
+				"nrqlQuery": map[string]interface{}{"accountIds": []interface{}{float64(12345)}, "query": "SELECT uniques(countryCode) FROM PageView"},
+			},
+		},
+	}
+}
+
+func TestUpdateDashboardPreservesExistingPagesWidgetsAndVariables(t *testing.T) {
+	requests := make([]capturedGraphQLRequest, 0, 2)
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		requests = append(requests, request)
+		w.Header().Set("Content-Type", "application/json")
+		if contains(request.Query, "dashboardUpdate(") {
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"dashboardUpdate": map[string]interface{}{
+				"entityResult": map[string]interface{}{"guid": "dashboard-guid", "name": "Renamed dashboard"}, "errors": []interface{}{},
+			}}})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": dashboardFixture()}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	server.client.accountID = "12345"
+	result, err := server.ExecuteTool(context.Background(), "update_dashboard", map[string]interface{}{
+		"guid": "dashboard-guid", "name": "Renamed dashboard", "account_id": "12345",
+	})
+	if err != nil {
+		t.Fatalf("update_dashboard failed: %v", err)
+	}
+	if !contains(result.RawText, "Renamed dashboard") {
+		t.Fatalf("update_dashboard output = %q, want updated name", result.RawText)
+	}
+	if len(requests) != 2 {
+		t.Fatalf("GraphQL requests = %d, want dashboard read followed by update", len(requests))
+	}
+	if !contains(requests[0].Query, "actor") || !contains(requests[1].Query, "dashboardUpdate(guid: $guid, dashboard: $dashboard)") {
+		t.Fatalf("unexpected query sequence: first=%s second=%s", requests[0].Query, requests[1].Query)
+	}
+	dashboard, _ := requests[1].Variables["dashboard"].(map[string]interface{})
+	pages, _ := dashboard["pages"].([]interface{})
+	if len(pages) != 2 {
+		t.Fatalf("updated pages = %d, want both existing pages preserved", len(pages))
+	}
+	firstPage, _ := pages[0].(map[string]interface{})
+	widgets, _ := firstPage["widgets"].([]interface{})
+	if len(widgets) != 1 {
+		t.Fatalf("widgets on first page = %d, want existing widget preserved", len(widgets))
+	}
+	variables, _ := dashboard["variables"].([]interface{})
+	if len(variables) != 1 {
+		t.Fatalf("dashboard variables = %d, want existing variable preserved", len(variables))
+	}
+	if dashboard["description"] != "Preserve me" || dashboard["permissions"] != "PUBLIC_READ_ONLY" {
+		t.Fatalf("metadata unexpectedly reset: %#v", dashboard)
+	}
+}
+
+func TestAddDashboardWidgetPreservesExistingDashboardContent(t *testing.T) {
+	requests := make([]capturedGraphQLRequest, 0, 2)
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		requests = append(requests, request)
+		w.Header().Set("Content-Type", "application/json")
+		if contains(request.Query, "dashboardUpdate(") {
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"dashboardUpdate": map[string]interface{}{
+				"entityResult": map[string]interface{}{"guid": "dashboard-guid", "name": "Original dashboard"}, "errors": []interface{}{},
+			}}})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": dashboardFixture()}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	server.client.accountID = "12345"
+	result, err := server.ExecuteTool(context.Background(), "add_dashboard_widget", map[string]interface{}{
+		"dashboard_guid": "dashboard-guid", "widget_title": "Added widget", "nrql_query": "SELECT count(*) FROM Transaction", "visualization": "viz.line",
+	})
+	if err != nil {
+		t.Fatalf("add_dashboard_widget failed: %v", err)
+	}
+	if !contains(result.RawText, "Added widget") || len(requests) != 2 {
+		t.Fatalf("add result=%q requests=%d, want a confirmed update", result.RawText, len(requests))
+	}
+	updated, _ := requests[1].Variables["dashboard"].(map[string]interface{})
+	pages, _ := updated["pages"].([]interface{})
+	if len(pages) != 2 {
+		t.Fatalf("pages = %d, want both existing pages", len(pages))
+	}
+	firstPage, _ := pages[0].(map[string]interface{})
+	widgets, _ := firstPage["widgets"].([]interface{})
+	if len(widgets) != 2 {
+		t.Fatalf("widgets = %d, want existing and added widget", len(widgets))
+	}
+	newWidget, _ := widgets[1].(map[string]interface{})
+	if newWidget["title"] != "Added widget" {
+		t.Fatalf("appended widget = %#v, want title Added widget", newWidget)
+	}
+}
+
+func TestGetDashboardDataQueriesEachNRQLWidget(t *testing.T) {
+	requests := make([]capturedGraphQLRequest, 0, 3)
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		requests = append(requests, request)
+		w.Header().Set("Content-Type", "application/json")
+		if contains(request.Query, "nrql(") {
+			accountID, _ := request.Variables["accountId"].(float64)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"account": map[string]interface{}{"nrql": map[string]interface{}{"results": []interface{}{map[string]interface{}{"count": accountID / 100}}}}}}})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": dashboardFixture()}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	result, err := server.ExecuteTool(context.Background(), "get_dashboard_data", map[string]interface{}{
+		"dashboard_guid": "dashboard-guid", "duration": "2 hours", "account_id": "12345",
+	})
+	if err != nil {
+		t.Fatalf("get_dashboard_data failed: %v", err)
+	}
+	if len(requests) != 3 {
+		t.Fatalf("GraphQL requests = %d, want dashboard read and two account-scoped NRQL reads", len(requests))
+	}
+	for _, request := range requests[1:] {
+		query, _ := request.Variables["query"].(string)
+		if !contains(query, "SINCE 2 hours ago") {
+			t.Fatalf("widget NRQL query = %q, want requested duration", query)
+		}
+	}
+	if !contains(result.RawText, "Existing widget") || !contains(result.RawText, "Overview") {
+		t.Fatalf("dashboard data output = %q, want widget identity and data", result.RawText)
+	}
+}
+
+func TestGetDashboardDataReportsUnsupportedWidgetConfigurations(t *testing.T) {
+	dashboard := dashboardFixture()
+	dashboard["pages"] = []interface{}{map[string]interface{}{
+		"guid": "page-one", "name": "Overview", "widgets": []interface{}{map[string]interface{}{
+			"id": "typed-widget", "title": "Typed chart", "configuration": map[string]interface{}{"series": []interface{}{}},
+		}},
+	}}
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		if contains(request.Query, "nrql(") {
+			t.Errorf("unexpected NRQL request for unsupported widget: %s", request.Query)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": dashboard}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	result, err := server.ExecuteTool(context.Background(), "get_dashboard_data", map[string]interface{}{
+		"dashboard_guid": "dashboard-guid", "account_id": "12345",
+	})
+	if err != nil {
+		t.Fatalf("get_dashboard_data failed: %v", err)
+	}
+	if !contains(strings.ToLower(result.RawText), "unsupported") || !contains(result.RawText, "Typed chart") {
+		t.Fatalf("dashboard data output = %q, want explicit unsupported widget and identity", result.RawText)
+	}
+}
 
 func TestListDashboardsAppliesLimitAndAccountScope(t *testing.T) {
 	assertEntitySearchRequest(t, "list_dashboards", map[string]interface{}{
@@ -240,8 +442,18 @@ func TestCreateDashboardNoEntityResult(t *testing.T) {
 }
 
 func TestUpdateDashboardWriteEnabled(t *testing.T) {
+	requests := 0
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		requests++
 		w.Header().Set("Content-Type", "application/json")
+		if !contains(request.Query, "dashboardUpdate(") {
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": dashboardFixture()}}})
+			return
+		}
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"data": map[string]interface{}{
 				"dashboardUpdate": map[string]interface{}{
@@ -257,6 +469,7 @@ func TestUpdateDashboardWriteEnabled(t *testing.T) {
 	defer mockNR.Close()
 
 	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	server.client.accountID = "12345"
 	ctx := context.Background()
 	result, err := server.ExecuteTool(ctx, "update_dashboard", map[string]interface{}{
 		"guid":        "dg1",
@@ -271,6 +484,9 @@ func TestUpdateDashboardWriteEnabled(t *testing.T) {
 	}
 	if !contains(result.RawText, "Updated dashboard") {
 		t.Errorf("Expected 'Updated dashboard' in result, got: %s", result.RawText)
+	}
+	if requests != 2 {
+		t.Fatalf("GraphQL requests = %d, want dashboard read and update", requests)
 	}
 }
 
@@ -289,7 +505,15 @@ func TestUpdateDashboardWriteDisabled(t *testing.T) {
 
 func TestUpdateDashboardAPIError(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
 		w.Header().Set("Content-Type", "application/json")
+		if !contains(request.Query, "dashboardUpdate(") {
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": dashboardFixture()}}})
+			return
+		}
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"data": map[string]interface{}{
 				"dashboardUpdate": map[string]interface{}{
@@ -303,6 +527,7 @@ func TestUpdateDashboardAPIError(t *testing.T) {
 	defer mockNR.Close()
 
 	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	server.client.accountID = "12345"
 	ctx := context.Background()
 	_, err := server.ExecuteTool(ctx, "update_dashboard", map[string]interface{}{
 		"guid":       "dg1",
@@ -316,7 +541,15 @@ func TestUpdateDashboardAPIError(t *testing.T) {
 
 func TestUpdateDashboardUnexpectedResponse(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var request capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
 		w.Header().Set("Content-Type", "application/json")
+		if !contains(request.Query, "dashboardUpdate(") {
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": dashboardFixture()}}})
+			return
+		}
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"data": map[string]interface{}{
 				"dashboardUpdate": nil,
@@ -326,6 +559,7 @@ func TestUpdateDashboardUnexpectedResponse(t *testing.T) {
 	defer mockNR.Close()
 
 	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	server.client.accountID = "12345"
 	ctx := context.Background()
 	_, err := server.ExecuteTool(ctx, "update_dashboard", map[string]interface{}{
 		"guid":       "dg1",
