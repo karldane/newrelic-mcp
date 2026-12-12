@@ -438,3 +438,4 @@ The server registers **58 tools** total:
 - **1 Cross-account NRQL tool**: cross_account_nrql
 - **2 Workload tools**: list_workloads, get_workload
 - **1 Cloud integration tool**: list_cloud_providers
+- **1 Teams tool**: list_teams

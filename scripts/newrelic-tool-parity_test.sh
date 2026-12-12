@@ -22,16 +22,21 @@ markdown="$tmp/inventory.md"
 bash "$script" --markdown "$baseline" >"$markdown"
 cmp "$markdown" "$repo_root/docs/newrelic-api/tool-parity-2026-12-11.md"
 
-python3 - "$json1" <<'PY'
+python3 - "$json1" "$repo_root" <<'PY'
 import json, sys
+import re
 from pathlib import Path
 
 data = json.load(open(sys.argv[1], encoding="utf-8"))
+repo_root = Path(sys.argv[2])
 assert data["registeredCount"] == 58, data["registeredCount"]
-readme = Path("README.md").read_text(encoding="utf-8")
+readme = (repo_root / "README.md").read_text(encoding="utf-8")
 assert "**58 registered MCP tools**" in readme
-assert "`list_teams`" in readme and "`list_cloud_providers`" in readme
-server = json.load(open("server.json", encoding="utf-8"))
+assert "- **1 Cloud integration tool**: list_cloud_providers" in readme
+assert "- **1 Teams tool**: list_teams" in readme
+group_totals = [int(total) for total in re.findall(r"^- \*\*(\d+) [^*]+\*\*:", readme, re.MULTILINE)]
+assert sum(group_totals) == data["registeredCount"], group_totals
+server = json.load((repo_root / "server.json").open(encoding="utf-8"))
 assert "58 tools" in server["description"], server["description"]
 entries = data["entries"]
 assert len({entry["name"] for entry in entries}) == len(entries)

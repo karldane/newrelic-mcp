@@ -17,3 +17,9 @@ The initial `newrelic` package profile measured 76.6%. After the added tests it 
 ## Protected scope
 
 No EU schema, async/Teams/cloud documentation checksums, credentials, deferred tool scope, write-protection semantics, or existing API behavior were changed.
+
+## Follow-up cleanup
+
+- Added the `list_teams` entry to the README Tool Inventory and made the parity test assert that all documented category totals sum to the generated 58-tool registration count.
+- Updated the parity test's embedded Python checks to read `README.md` and `server.json` through the computed repository root, so the test is independent of the caller's working directory.
+- Verified parity from the repository root and `/tmp`, Go tests, coverage, vet, baseline checks, and diff whitespace. Existing unrelated Go files remain unformatted under `gofmt -l`; no unrelated formatting changes were made.
