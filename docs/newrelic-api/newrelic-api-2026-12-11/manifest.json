@@ -17,7 +17,8 @@
     "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-slm.mdx",
     "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.mdx",
     "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.mdx",
-    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.mdx"
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-teams-tutorial.mdx"
   ],
   "artifacts": [
     {
@@ -75,6 +76,10 @@
     {
       "path": "docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md",
       "sha256": "3c1311420ba2bd807a2cd98ba184966d585c7bac848ef56eba297307a640ffbb"
+    },
+    {
+      "path": "docs/apis/nerdgraph/examples/nerdgraph-teams-tutorial.md",
+      "sha256": "206031d75504e89a66d8f282f2622e5428876a649f5669a0a09de3d5915f00d4"
     },
     {
       "path": "schema/introspection.json",

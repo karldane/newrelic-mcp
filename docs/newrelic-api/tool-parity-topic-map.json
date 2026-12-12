@@ -34,6 +34,9 @@
     ],
     "workloads": [
       "docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md"
+    ],
+    "teams": [
+      "docs/apis/nerdgraph/examples/nerdgraph-teams-tutorial.md"
     ]
   }
 }

@@ -4,7 +4,7 @@ A Go-native MCP (Model Context Protocol) server for the New Relic observability 
 
 ## Overview
 
-- **56 registered MCP tools** measured from `Server.registerTools` (including
+- **57 registered MCP tools** measured from `Server.registerTools` (including
   `nrql_async_query` and `nrql_query_progress`); see the
   [2026-12-11 parity inventory](docs/newrelic-api/tool-parity-2026-12-11.md)
   for evidence and documented-but-missing candidates.
@@ -67,6 +67,7 @@ Internal query helpers determine the response-scope:
 | Tool | Description | GraphQL Operation | Risk | Impact |
 |------|-------------|-------------------|------|--------|
 | `list_applications` | List all APM-monitored applications | `actor.entitySearch` (domain:APM, type:APPLICATION) | Low | Read |
+| `list_teams` | List New Relic teams | `actor.entityManagement.entitySearch` (type:TEAM) | Low | Read |
 | `get_apm_metrics` | Get APM performance metrics | `actor.account.nrql` (FROM APMApplication) | Low | Read |
 | `get_application_metrics` | Get detailed metrics for a specific app | `actor.account.nrql` (FROM APMApplication) | Low | Read |
 | `query_traces` | Query distributed traces | `actor.account.nrql` (FROM Transaction) | Low | Read |

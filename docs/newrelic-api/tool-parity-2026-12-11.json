@@ -1185,7 +1185,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 573,
+          "line": 574,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -1610,7 +1610,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 483,
+          "line": 484,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -1983,6 +1983,47 @@
       "status": "implemented"
     },
     {
+      "category": "teams",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-teams-tutorial.md",
+          "sha256": "206031d75504e89a66d8f282f2622e5428876a649f5669a0a09de3d5915f00d4",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-teams-tutorial.mdx"
+        }
+      ],
+      "name": "list_teams",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
+      "parameters": [],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
+          "kind": "implementation-source",
+          "line": 16,
+          "source": "newrelic/teams_tools.go"
+        }
+      ],
+      "status": "implemented"
+    },
+    {
       "category": "workflows",
       "documentation": [
         {
@@ -2183,7 +2224,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 425,
+          "line": 426,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -2430,7 +2471,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 642,
+          "line": 643,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -2751,7 +2792,7 @@
     "Tool implementation changes"
   ],
   "region": "eu",
-  "registeredCount": 56,
+  "registeredCount": 57,
   "registeredTools": [
     "acknowledge_alert_violation",
     "add_dashboard_widget",
@@ -2794,6 +2835,7 @@
     "list_private_locations",
     "list_service_levels",
     "list_synthetic_monitors",
+    "list_teams",
     "list_workflows",
     "list_workloads",
     "nrql_async_query",

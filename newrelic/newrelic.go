@@ -349,6 +349,7 @@ func (s *Server) registerTools() {
 	s.RegisterTool(&GetAPMMetricsTool{client: s.client})
 	s.RegisterTool(&SearchLogsTool{client: s.client})
 	s.RegisterTool(&ListApplicationsTool{client: s.client})
+	s.RegisterTool(&ListTeamsTool{client: s.client})
 	s.RegisterTool(&GetAlertConditionsTool{client: s.client})
 	s.RegisterTool(&QueryTracesTool{client: s.client})
 	s.RegisterTool(&GetApplicationMetricsTool{client: s.client})
