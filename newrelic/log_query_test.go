@@ -48,8 +48,8 @@ func TestParseLogQuery(t *testing.T) {
 		},
 		{
 			name:     "numeric value",
-			input:    "status:500",
-			expected: "status = '500'",
+			input:    "level:500",
+			expected: "level = '500'",
 		},
 		{
 			name:     "empty query",
@@ -93,6 +93,16 @@ func TestEscapeString(t *testing.T) {
 			result := escapeString(tt.input)
 			if result != tt.expected {
 				t.Errorf("escapeString(%q) = %q, want %q", tt.input, result, tt.expected)
+			}
+		})
+	}
+}
+
+func TestParseLogQueryRejectsUnsupportedFieldsAndInjectedFieldNames(t *testing.T) {
+	for _, query := range []string{"unknownAttribute:secret", "message): true OR token:value", "bad field:value"} {
+		t.Run(query, func(t *testing.T) {
+			if _, err := parseLogQuery(query); err == nil {
+				t.Fatalf("parseLogQuery(%q) accepted an unsupported or unsafe field", query)
 			}
 		})
 	}

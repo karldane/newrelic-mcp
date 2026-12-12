@@ -192,50 +192,7 @@ func (c *Client) getOrDetectAccountID(ctx context.Context, providedID string) (s
 
 // executeNRQL sends an NRQL query via NerdGraph and returns the results array.
 func (c *Client) executeNRQL(ctx context.Context, accountID, nrql string) ([]map[string]interface{}, error) {
-	gql := fmt.Sprintf(`{
-	  actor {
-		account(id: %s) {
-		  nrql(query: %q, timeout: 30) {
-			results
-			metadata {
-			  timeWindow { begin end }
-			  facets
-			}
-		  }
-		}
-	  }
-	}`, accountID, nrql)
-	result, err := c.Query(ctx, gql, nil)
-	if err != nil {
-		return nil, fmt.Errorf("NRQL query failed: %w", err)
-	}
-	data, _ := result["data"].(map[string]interface{})
-	if data == nil {
-		return nil, fmt.Errorf("no data in response")
-	}
-	actor, _ := data["actor"].(map[string]interface{})
-	if actor == nil {
-		return nil, fmt.Errorf("no actor in response")
-	}
-	acct, _ := actor["account"].(map[string]interface{})
-	if acct == nil {
-		return nil, fmt.Errorf("no account in response")
-	}
-	nrqlResult, _ := acct["nrql"].(map[string]interface{})
-	if nrqlResult == nil {
-		return nil, fmt.Errorf("no nrql result in response")
-	}
-	if errMsg, ok := nrqlResult["error"].(string); ok && errMsg != "" {
-		return nil, fmt.Errorf("NRQL error: %s", errMsg)
-	}
-	rawResults, _ := nrqlResult["results"].([]interface{})
-	var results []map[string]interface{}
-	for _, r := range rawResults {
-		if m, ok := r.(map[string]interface{}); ok {
-			results = append(results, m)
-		}
-	}
-	return results, nil
+	return c.executeNRQLWithVariables(ctx, accountID, nrql)
 }
 
 func (c *Client) executeNRQLWithVariables(ctx context.Context, accountID, nrql string) ([]map[string]interface{}, error) {
@@ -503,7 +460,8 @@ func (t *NRQLQueryTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
 		Properties: map[string]interface{}{
-			"query": map[string]interface{}{"type": "string", "description": "NRQL query"},
+			"query":      map[string]interface{}{"type": "string", "description": "NRQL query"},
+			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
 		Required: []string{"query"},
 	}
@@ -652,7 +610,7 @@ func (t *GetAPMMetricsTool) Schema() mcp.ToolInputSchema {
 		Type: "object",
 		Properties: map[string]interface{}{
 			"app_name":   map[string]interface{}{"type": "string", "description": "Application name (optional)"},
-			"duration":   map[string]interface{}{"type": "string", "description": "Time range (e.g., '1 hour', '24 hours')"},
+			"duration":   map[string]interface{}{"type": "string", "description": "Time range up to 90 days (default: 1 hour)", "default": "1 hour"},
 			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
 	}
@@ -661,19 +619,23 @@ func (t *GetAPMMetricsTool) Handle(ctx framework.CallContext, args map[string]in
 	accountID, _ := args["account_id"].(string)
 	appName, _ := args["app_name"].(string)
 	duration, _ := args["duration"].(string)
-	if duration == "" {
-		duration = "1 hour"
+	duration, err := telemetryDuration(duration, "1 hour")
+	if err != nil {
+		return framework.TextResult(""), err
 	}
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := resolveAccountIDInt32(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	nrql := fmt.Sprintf("SELECT appName, duration, throughput, errorPercentage FROM APMApplication WHERE appName = '%s' SINCE %s ago", escapeString(appName), duration)
-	results, err := t.client.executeNRQL(ctx, aid, nrql)
+	nrql := transactionMetricsNRQL(appName, duration)
+	results, err := t.client.executeNRQLWithVariables(ctx, fmt.Sprintf("%d", aid), nrql)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("APM metrics query failed: %w", err)
 	}
 	if len(results) == 0 {
+		if strings.TrimSpace(appName) == "" {
+			return framework.TextResult("No APM metrics found"), nil
+		}
 		return framework.TextResult(fmt.Sprintf("No APM metrics found for %s", appName)), nil
 	}
 	return framework.TextResult(formatResults(results)), nil
@@ -688,16 +650,22 @@ func (t *GetAPMMetricsTool) OutputSchema() *mcp.ToolOutputSchema {
 				"items": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
-						"appName":         map[string]interface{}{"type": "string", "description": "Application name"},
-						"duration":        map[string]interface{}{"type": "number", "description": "Average response time in seconds"},
-						"throughput":      map[string]interface{}{"type": "number", "description": "Requests per minute"},
-						"errorPercentage": map[string]interface{}{"type": "number", "description": "Error rate as percentage"},
+						"transactionCount": map[string]interface{}{"type": "number", "description": "Transaction event count in the selected time window"},
+						"averageDuration":  map[string]interface{}{"type": "number", "description": "Average Transaction duration in seconds"},
 					},
 				},
 			},
 		},
 	}
 	return &schema
+}
+
+func transactionMetricsNRQL(appName, duration string) string {
+	query := "SELECT count(*) AS transactionCount, average(duration) AS averageDuration FROM Transaction"
+	if strings.TrimSpace(appName) != "" {
+		query += " WHERE appName = '" + escapeString(strings.TrimSpace(appName)) + "'"
+	}
+	return query + " SINCE " + duration + " ago LIMIT 100"
 }
 func (t *GetAPMMetricsTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(
@@ -720,8 +688,8 @@ func (t *SearchLogsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
 		Properties: map[string]interface{}{
-			"query":      map[string]interface{}{"type": "string", "description": "NRQL log query (optional)"},
-			"duration":   map[string]interface{}{"type": "string", "description": "Time range (e.g., '1 hour', '24 hours')"},
+			"query":      map[string]interface{}{"type": "string", "description": "Optional filter syntax: field:value, quoted values, AND/OR/NOT; supported fields: message, level, service, timestamp"},
+			"duration":   map[string]interface{}{"type": "string", "description": "Time range up to 90 days (default: 30 minutes)", "default": "30 minutes"},
 			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
 	}
@@ -730,10 +698,11 @@ func (t *SearchLogsTool) Handle(ctx framework.CallContext, args map[string]inter
 	accountID, _ := args["account_id"].(string)
 	queryVal, _ := args["query"].(string)
 	duration, _ := args["duration"].(string)
-	if duration == "" {
-		duration = "30 minutes"
+	duration, err := telemetryDuration(duration, "30 minutes")
+	if err != nil {
+		return framework.TextResult(""), err
 	}
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := resolveAccountIDInt32(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
@@ -748,7 +717,7 @@ func (t *SearchLogsTool) Handle(ctx framework.CallContext, args map[string]inter
 		}
 	}
 	nrql := fmt.Sprintf("SELECT timestamp, message, level, service FROM Log SINCE %s ago%s LIMIT 100", duration, whereClause)
-	results, err := t.client.executeNRQL(ctx, aid, nrql)
+	results, err := t.client.executeNRQLWithVariables(ctx, fmt.Sprintf("%d", aid), nrql)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("log search failed: %w", err)
 	}

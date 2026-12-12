@@ -92,6 +92,32 @@ func TestExecuteNRQLWithVariables(t *testing.T) {
 	}
 }
 
+func TestExecuteNRQLUsesGraphQLVariables(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+			"actor": map[string]interface{}{"account": map[string]interface{}{"nrql": map[string]interface{}{"results": []interface{}{map[string]interface{}{"count": float64(8)}}}}},
+		}})
+	}))
+	defer mockNR.Close()
+
+	client := NewClientWithEndpoint("test-key", mockNR.URL)
+	query := `SELECT count(*) FROM Transaction WHERE name = "quoted"`
+	if _, err := client.executeNRQL(context.Background(), "12345", query); err != nil {
+		t.Fatalf("executeNRQL failed: %v", err)
+	}
+	if !contains(captured.Query, "account(id: $accountId)") || !contains(captured.Query, "nrql(query: $query") || contains(captured.Query, query) {
+		t.Fatalf("NRQL GraphQL document interpolates user input: %s", captured.Query)
+	}
+	if captured.Variables["query"] != query || captured.Variables["accountId"] != float64(12345) {
+		t.Fatalf("variables = %#v, want query and numeric account ID", captured.Variables)
+	}
+}
+
 func TestRawGraphQueryRejectsPartialDataWithGraphQLErrors(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

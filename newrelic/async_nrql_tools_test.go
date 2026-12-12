@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -58,12 +59,14 @@ func TestNRQLAsyncQueryReturnsPendingProgress(t *testing.T) {
 
 func TestNRQLAsyncQueryOptionsUseGraphQLInputSyntax(t *testing.T) {
 	var graphql string
+	var variables map[string]interface{}
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body map[string]interface{}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Fatalf("decode request: %v", err)
 		}
 		graphql, _ = body["query"].(string)
+		variables, _ = body["variables"].(map[string]interface{})
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(asyncResponse(map[string]interface{}{"results": []map[string]interface{}{{"ok": true}}}))
 	}))
@@ -76,8 +79,12 @@ func TestNRQLAsyncQueryOptionsUseGraphQLInputSyntax(t *testing.T) {
 	if err != nil {
 		t.Fatalf("options query failed: %v", err)
 	}
-	if strings.Contains(graphql, `"eventNamespaces"`) || !strings.Contains(graphql, `options: {eventNamespaces: ["Default", "Custom"]}`) {
-		t.Fatalf("options were not emitted as valid GraphQL input syntax: %s", graphql)
+	if !strings.Contains(graphql, "options: $options") || strings.Contains(graphql, `eventNamespaces: [`) {
+		t.Fatalf("options were not bound as a GraphQL variable: %s", graphql)
+	}
+	options, _ := variables["options"].(map[string]interface{})
+	if !reflect.DeepEqual(options["eventNamespaces"], []interface{}{"Default", "Custom"}) {
+		t.Fatalf("options variable = %#v", options)
 	}
 }
 
@@ -221,12 +228,14 @@ func TestNRQLAsyncQueryAccountDetectionFailure(t *testing.T) {
 
 func TestNRQLAsyncQueryEscapesGraphQLQueryString(t *testing.T) {
 	var graphql string
+	var variables map[string]interface{}
 	api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var body map[string]interface{}
 		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 			t.Fatalf("decode request: %v", err)
 		}
 		graphql, _ = body["query"].(string)
+		variables, _ = body["variables"].(map[string]interface{})
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(asyncResponse(map[string]interface{}{"results": []map[string]interface{}{{"ok": true}}}))
 	}))
@@ -236,8 +245,9 @@ func TestNRQLAsyncQueryEscapesGraphQLQueryString(t *testing.T) {
 	if err != nil {
 		t.Fatalf("escaped query failed: %v", err)
 	}
-	if !strings.Contains(graphql, `SELECT \"x\", 'y' FROM Transaction`) {
-		t.Fatalf("GraphQL query did not preserve query string: %s", graphql)
+	query := `SELECT "x", 'y' FROM Transaction`
+	if !strings.Contains(graphql, "nrql(query: $query") || strings.Contains(graphql, query) || variables["query"] != query {
+		t.Fatalf("GraphQL query was not preserved as a variable: query=%s variables=%#v", graphql, variables)
 	}
 }
 
@@ -257,7 +267,7 @@ func TestNRQLAsyncQueryRejectsInvalidOptionsBeforeNetwork(t *testing.T) {
 		"account_id": "123", "query": "SELECT 1",
 		"options": map[string]interface{}{"invalid-name": true},
 	})
-	if err == nil || !strings.Contains(err.Error(), "invalid GraphQL input field name") {
+	if err == nil || !strings.Contains(err.Error(), "invalid options field") {
 		t.Fatalf("got error %v, want invalid options error", err)
 	}
 	if requests != 0 {

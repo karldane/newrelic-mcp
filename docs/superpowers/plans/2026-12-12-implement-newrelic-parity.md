@@ -38,7 +38,7 @@
 - `newrelic/service_levels_tools.go`, `newrelic/service_levels_tools_test.go`: service-level input mapping.
 - `newrelic/notifications_tools.go`, `newrelic/notifications_tools_test.go`, `newrelic/workflows_tools.go`, `newrelic/workflows_tools_test.go`: typed notification/workflow mutations and output metadata.
 - `newrelic/synthetics_tools.go`, `newrelic/synthetic_monitor_crud_tools.go`, `newrelic/synthetics_tools_test.go`: typed monitor/private-location operations.
-- `newrelic/async_nrql_tools.go`, `newrelic/newrelic.go`, `newrelic/log_query.go`, and corresponding `_test.go` files: safe NRQL/trace/log/APM/infrastructure behavior.
+- `newrelic/async_nrql_tools.go`, `newrelic/newrelic.go`, `newrelic/log_query.go`, `newrelic/telemetry_validation.go`, and corresponding `_test.go` files (including `newrelic/telemetry_contracts_test.go`): safe NRQL/trace/log/APM/infrastructure behavior.
 - New `newrelic/log_configuration_tools.go` and `newrelic/log_configuration_tools_test.go`: read-only log parsing/data partition inspection.
 - `newrelic/workloads_tools.go`, `newrelic/workloads_tools_test.go`: supported workload list behavior or explicit unsupported/deprecated handling.
 - `docs/newrelic-api/tool-list-contracts-2026-12-12.json`, `tool-parity-dispositions.json`, inventory files, `devdocs/SPEC_NERDGRAPH_PARITY.md`, and generator tests: refreshed only after implementation tasks settle.
@@ -119,7 +119,7 @@
 
 ### Task 6: NRQL, APM, infrastructure, traces, and logs
 
-**Files:** `newrelic/newrelic.go`, `newrelic/newrelic_tools.go`, `newrelic/async_nrql_tools.go`, `newrelic/cross_account_tools.go`, `newrelic/log_query.go`, their tests.
+**Files:** `newrelic/newrelic.go`, `newrelic/newrelic_tools.go`, `newrelic/async_nrql_tools.go`, `newrelic/cross_account_tools.go`, `newrelic/log_query.go`, `newrelic/telemetry_validation.go`, `newrelic/telemetry_contracts_test.go`, and the corresponding tests.
 
 **Interfaces:** Consumes shared account detection, NRQL helper, and output formatters. Produces bounded, escaped, explicit behavior for the remaining partial/misleading read tools.
 

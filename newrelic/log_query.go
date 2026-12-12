@@ -6,6 +6,10 @@ import (
 	"strings"
 )
 
+var supportedLogQueryFields = map[string]bool{
+	"level": true, "message": true, "service": true, "timestamp": true,
+}
+
 // parseLogQuery converts log search query syntax to valid NRQL WHERE clause syntax
 // Supports:
 // - field:value pairs (e.g., level:ERROR, service:my-app)
@@ -145,6 +149,12 @@ func parseTerm(term string) (string, error) {
 	if colonIdx > 0 {
 		field := strings.TrimSpace(term[:colonIdx])
 		value := strings.TrimSpace(term[colonIdx+1:])
+		if !supportedLogQueryFields[strings.ToLower(field)] {
+			return "", fmt.Errorf("unsupported log query field %q", field)
+		}
+		if !supportedLogQueryFields[field] {
+			return "", fmt.Errorf("unsupported log query field %q", field)
+		}
 
 		// Remove quotes if present
 		if strings.HasPrefix(value, `"`) && strings.HasSuffix(value, `"`) {

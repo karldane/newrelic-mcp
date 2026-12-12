@@ -3,6 +3,7 @@ package newrelic
 import (
 	"context"
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -13,43 +14,64 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
-var asyncNRQLProgressFields = `
-				queryProgress {
-					queryId
-					completed
-					retryAfter
-					retryDeadline
-					resultExpiration
-				}`
+func nrqlTimeoutSeconds(value float64) (int, error) {
+	if value == 0 {
+		value = 30
+	}
+	if math.IsNaN(value) || math.IsInf(value, 0) || value < 1 || value > 300 || math.Trunc(value) != value {
+		return 0, fmt.Errorf("timeout must be a whole number of seconds between 1 and 300")
+	}
+	return int(value), nil
+}
 
 func (c *Client) asyncNRQL(ctx context.Context, accountID, query string, timeout float64, options map[string]interface{}) (map[string]interface{}, error) {
-	timeoutPart := ""
-	if timeout > 0 {
-		timeoutPart = fmt.Sprintf(", timeout: %.0f", timeout)
+	parsedAccountID, err := strconv.ParseInt(accountID, 10, 32)
+	if err != nil || parsedAccountID <= 0 {
+		return nil, fmt.Errorf("invalid account_id: must be a positive 32-bit integer")
 	}
-	optionsPart := ""
-	if options != nil {
-		encoded, err := graphqlInputValue(options)
-		if err != nil {
-			return nil, fmt.Errorf("invalid options: %w", err)
-		}
-		optionsPart = fmt.Sprintf(", options: %s", encoded)
-	}
-	gql := fmt.Sprintf(`{
-		actor {
-			account(id: %s) {
-				nrql(query: %q, async: true%s%s) {
-					results
-					%s
-				}
-			}
-		}
-	}`, accountID, query, timeoutPart, optionsPart, asyncNRQLProgressFields)
-	acct, err := c.nerdGraphQuery(ctx, gql)
+	timeoutSeconds, err := nrqlTimeoutSeconds(timeout)
 	if err != nil {
 		return nil, err
 	}
-	nrql, _ := acct["nrql"].(map[string]interface{})
+	if options != nil {
+		for key := range options {
+			if key != "eventNamespaces" {
+				return nil, fmt.Errorf("invalid options field %q", key)
+			}
+		}
+		if rawNamespaces, exists := options["eventNamespaces"]; exists {
+			namespaces, ok := rawNamespaces.([]interface{})
+			if !ok {
+				return nil, fmt.Errorf("options.eventNamespaces must be a list of strings")
+			}
+			for _, rawNamespace := range namespaces {
+				if _, ok := rawNamespace.(string); !ok {
+					return nil, fmt.Errorf("options.eventNamespaces must contain only strings")
+				}
+			}
+		}
+	}
+	gql := `query AsyncNRQL($accountId: Int!, $query: Nrql!, $timeout: Seconds, $options: NrqlQueryOptions) {
+	  actor {
+		account(id: $accountId) {
+		  nrql(query: $query, async: true, timeout: $timeout, options: $options) {
+			results
+			queryProgress { queryId completed retryAfter retryDeadline resultExpiration }
+		  }
+		}
+	  }
+	}`
+	actor, err := c.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{
+		"accountId": parsedAccountID, "query": query, "timeout": timeoutSeconds, "options": options,
+	})
+	if err != nil {
+		return nil, err
+	}
+	account, _ := actor["account"].(map[string]interface{})
+	if account == nil {
+		return nil, fmt.Errorf("no account in response")
+	}
+	nrql, _ := account["nrql"].(map[string]interface{})
 	if nrql == nil {
 		return nil, fmt.Errorf("no nrql result in response")
 	}
@@ -188,23 +210,25 @@ func (t *NRQLAsyncQueryTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{Type: "object", Properties: map[string]interface{}{
 		"query":      map[string]interface{}{"type": "string", "description": "NRQL query"},
 		"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
-		"timeout":    map[string]interface{}{"type": "number", "description": "Query timeout in seconds (optional)"},
-		"options":    map[string]interface{}{"type": "object", "description": "NRQL query options (optional)"},
+		"timeout":    map[string]interface{}{"type": "number", "description": "Query timeout in seconds (1-300; defaults to 30)", "minimum": 1, "maximum": 300},
+		"options": map[string]interface{}{"type": "object", "description": "NRQL query options", "properties": map[string]interface{}{
+			"eventNamespaces": map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "string"}},
+		}},
 	}, Required: []string{"query"}}
 }
 func (t *NRQLAsyncQueryTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	query, _ := args["query"].(string)
-	if query == "" {
+	if strings.TrimSpace(query) == "" {
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: query")
 	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := resolveAccountIDInt32(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
 	timeout, _ := args["timeout"].(float64)
 	options, _ := args["options"].(map[string]interface{})
-	nrql, err := t.client.asyncNRQL(ctx, aid, query, timeout, options)
+	nrql, err := t.client.asyncNRQL(ctx, strconv.FormatInt(aid, 10), strings.TrimSpace(query), timeout, options)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("async NRQL query failed: %w", err)
 	}
@@ -233,24 +257,31 @@ func (t *NRQLQueryProgressTool) Schema() mcp.ToolInputSchema {
 }
 func (t *NRQLQueryProgressTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	queryID, _ := args["query_id"].(string)
+	queryID = strings.TrimSpace(queryID)
 	if queryID == "" {
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: query_id")
 	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := resolveAccountIDInt32(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`{
-		actor { account(id: %s) {
-			nrqlQueryProgress(queryId: %q) { results %s }
-		} }
-	}`, aid, queryID, asyncNRQLProgressFields)
-	acct, err := t.client.nerdGraphQuery(ctx, gql)
+	gql := `query NRQLQueryProgress($accountId: Int!, $queryId: ID!) {
+	  actor {
+		account(id: $accountId) {
+		  nrqlQueryProgress(queryId: $queryId) {
+			results
+			queryProgress { queryId completed retryAfter retryDeadline resultExpiration }
+		  }
+		}
+	  }
+	}`
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{"accountId": aid, "queryId": queryID})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("NRQL query progress failed: %w", err)
 	}
-	nrql, _ := acct["nrqlQueryProgress"].(map[string]interface{})
+	account, _ := actor["account"].(map[string]interface{})
+	nrql, _ := account["nrqlQueryProgress"].(map[string]interface{})
 	if nrql == nil {
 		return framework.TextResult(""), fmt.Errorf("no nrql query progress result in response")
 	}

@@ -2,6 +2,7 @@ package newrelic
 
 import (
 	"fmt"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
@@ -224,16 +225,17 @@ type QueryTracesTool struct {
 	client *Client
 }
 
-func (t *QueryTracesTool) Name() string        { return "query_traces" }
-func (t *QueryTracesTool) Description() string { return "Query distributed traces" }
-func (t *QueryTracesTool) Title() string       { return "Distributed Traces" }
+func (t *QueryTracesTool) Name() string { return "query_traces" }
+func (t *QueryTracesTool) Description() string {
+	return "Query bounded Span events for an APM service; error-only filtering is not supported by the pinned contract"
+}
+func (t *QueryTracesTool) Title() string { return "Distributed Traces" }
 func (t *QueryTracesTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
 		Properties: map[string]interface{}{
-			"service_name": map[string]interface{}{"type": "string", "description": "Service/entity name to filter traces"},
-			"error_only":   map[string]interface{}{"type": "boolean", "description": "Only return traces with errors"},
-			"duration":     map[string]interface{}{"type": "string", "description": "Time range"},
+			"service_name": map[string]interface{}{"type": "string", "description": "APM application name to filter Span entityGuid"},
+			"duration":     map[string]interface{}{"type": "string", "description": "Time range up to 90 days (default: 1 hour)", "default": "1 hour"},
 			"account_id":   map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
 	}
@@ -242,27 +244,50 @@ func (t *QueryTracesTool) Handle(ctx framework.CallContext, args map[string]inte
 	accountID, _ := args["account_id"].(string)
 	serviceName, _ := args["service_name"].(string)
 	errorOnly, _ := args["error_only"].(bool)
-	duration, _ := args["duration"].(string)
-	if duration == "" {
-		duration = "1 hour"
+	if errorOnly {
+		return framework.TextResult(""), fmt.Errorf("error_only filtering is unsupported for the pinned Span NRQL contract")
 	}
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	duration, _ := args["duration"].(string)
+	duration, err := telemetryDuration(duration, "1 hour")
+	if err != nil {
+		return framework.TextResult(""), err
+	}
+	aid, err := resolveAccountIDInt32(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	where := ""
-	var filters []string
-	if serviceName != "" {
-		filters = append(filters, fmt.Sprintf("entity.name = '%s'", escapeString(serviceName)))
+	entityGUID := ""
+	if strings.TrimSpace(serviceName) != "" {
+		searchQuery := fmt.Sprintf("domainType = 'APM-APPLICATION' AND name = '%s' AND accountId = %d", escapeString(strings.TrimSpace(serviceName)), aid)
+		searchDocument := `query FindTraceService($query: String!, $limit: Int!) {
+		  actor { entitySearch(query: $query, options: {limit: $limit}) { results { entities { guid name } } } }
+		}`
+		actor, err := t.client.actorGraphQueryWithVariables(ctx, searchDocument, map[string]interface{}{"query": searchQuery, "limit": 20})
+		if err != nil {
+			return framework.TextResult(""), fmt.Errorf("failed to find service for trace query: %w", err)
+		}
+		entitySearch, _ := actor["entitySearch"].(map[string]interface{})
+		results, _ := entitySearch["results"].(map[string]interface{})
+		entities, _ := results["entities"].([]interface{})
+		for _, rawEntity := range entities {
+			entity, _ := rawEntity.(map[string]interface{})
+			if name, _ := entity["name"].(string); name == strings.TrimSpace(serviceName) {
+				entityGUID, _ = entity["guid"].(string)
+				if entityGUID != "" {
+					break
+				}
+			}
+		}
+		if entityGUID == "" {
+			return framework.TextResult("No traces found"), nil
+		}
 	}
-	if errorOnly {
-		filters = append(filters, "error = true")
+	nrql := "SELECT traceId, name, entityGuid, timestamp FROM Span"
+	if entityGUID != "" {
+		nrql += " WHERE entityGuid = '" + escapeString(entityGUID) + "'"
 	}
-	if len(filters) > 0 {
-		where = " WHERE " + strings.Join(filters, " AND ")
-	}
-	nrql := fmt.Sprintf("SELECT traceId, duration, entity.name, error FROM Transaction SINCE %s ago%s LIMIT 50", duration, where)
-	results, err := t.client.executeNRQL(ctx, aid, nrql)
+	nrql += " SINCE " + duration + " ago LIMIT 50"
+	results, err := t.client.executeNRQLWithVariables(ctx, fmt.Sprintf("%d", aid), nrql)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("trace query failed: %w", err)
 	}
@@ -281,10 +306,10 @@ func (t *QueryTracesTool) OutputSchema() *mcp.ToolOutputSchema {
 				"items": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
-						"traceId":     map[string]interface{}{"type": "string", "description": "Unique trace identifier"},
-						"duration":    map[string]interface{}{"type": "number", "description": "Trace duration in milliseconds"},
-						"entity.name": map[string]interface{}{"type": "string", "description": "Service name"},
-						"error":       map[string]interface{}{"type": "boolean", "description": "Whether trace contains errors"},
+						"traceId":    map[string]interface{}{"type": "string", "description": "Unique trace identifier"},
+						"name":       map[string]interface{}{"type": "string", "description": "Span name"},
+						"entityGuid": map[string]interface{}{"type": "string", "description": "Entity GUID associated with the span"},
+						"timestamp":  map[string]interface{}{"type": "number", "description": "Span start time in epoch milliseconds"},
 					},
 				},
 			},
@@ -316,22 +341,30 @@ func (t *GetApplicationMetricsTool) Schema() mcp.ToolInputSchema {
 		Type: "object",
 		Properties: map[string]interface{}{
 			"app_name":   map[string]interface{}{"type": "string", "description": "Application name"},
+			"duration":   map[string]interface{}{"type": "string", "description": "Time range up to 90 days (default: 1 hour)", "default": "1 hour"},
 			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
+		Required: []string{"app_name"},
 	}
 }
 func (t *GetApplicationMetricsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	appName, _ := args["app_name"].(string)
-	if appName == "" {
+	if strings.TrimSpace(appName) == "" {
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: app_name")
 	}
+	appName = strings.TrimSpace(appName)
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := resolveAccountIDInt32(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	nrql := fmt.Sprintf("SELECT throughput, errorRate, responseTime, apdex FROM APMApplication WHERE appName = '%s' SINCE 1 hour ago", escapeString(appName))
-	results, err := t.client.executeNRQL(ctx, aid, nrql)
+	duration, _ := args["duration"].(string)
+	duration, err = telemetryDuration(duration, "1 hour")
+	if err != nil {
+		return framework.TextResult(""), err
+	}
+	nrql := transactionMetricsNRQL(appName, duration)
+	results, err := t.client.executeNRQLWithVariables(ctx, fmt.Sprintf("%d", aid), nrql)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("metrics query failed: %w", err)
 	}
@@ -350,10 +383,8 @@ func (t *GetApplicationMetricsTool) OutputSchema() *mcp.ToolOutputSchema {
 				"items": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
-						"throughput":   map[string]interface{}{"type": "number", "description": "Requests per minute"},
-						"errorRate":    map[string]interface{}{"type": "number", "description": "Error percentage"},
-						"responseTime": map[string]interface{}{"type": "number", "description": "Average response time in seconds"},
-						"apdex":        map[string]interface{}{"type": "number", "description": "Apdex score (0-1)"},
+						"transactionCount": map[string]interface{}{"type": "number", "description": "Transaction event count in the selected time window"},
+						"averageDuration":  map[string]interface{}{"type": "number", "description": "Average Transaction duration in seconds"},
 					},
 				},
 			},
@@ -431,7 +462,7 @@ type GetTransactionTracesTool struct {
 
 func (t *GetTransactionTracesTool) Name() string { return "get_transaction_traces" }
 func (t *GetTransactionTracesTool) Description() string {
-	return "Get slowest transaction traces for an application"
+	return "Unsupported: the pinned API evidence does not establish slow-transaction trace fields or a safe NRQL contract"
 }
 func (t *GetTransactionTracesTool) Title() string { return "Transaction Traces" }
 func (t *GetTransactionTracesTool) Schema() mcp.ToolInputSchema {
@@ -458,14 +489,15 @@ func (t *GetTransactionTracesTool) Schema() mcp.ToolInputSchema {
 			},
 			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
+		Required: []string{"app_name"},
 	}
 }
 func (t *GetTransactionTracesTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	appName, _ := args["app_name"].(string)
-	if appName == "" {
+	if strings.TrimSpace(appName) == "" {
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: app_name")
 	}
-	return framework.TextResult(fmt.Sprintf("Transaction traces for %s", appName)), nil
+	return framework.TextResult(""), fmt.Errorf("get_transaction_traces is unsupported: pinned NerdGraph documentation does not establish the selected transaction trace fields")
 }
 func (t *GetTransactionTracesTool) OutputSchema() *mcp.ToolOutputSchema {
 	schema := mcp.ToolOutputSchema{
@@ -518,49 +550,76 @@ func (t *GetTraceDetailsTool) Schema() mcp.ToolInputSchema {
 				"type":        "string",
 				"description": "The trace ID to analyze",
 			},
-			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
+			"timestamp":  map[string]interface{}{"type": "number", "description": "Optional trace start time in epoch milliseconds to disambiguate trace IDs"},
+			"account_id": map[string]interface{}{"type": "string", "description": "Compatibility hint; trace lookup is by ID and is not account-scoped"},
 		},
+		Required: []string{"trace_id"},
 	}
 }
 func (t *GetTraceDetailsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	traceID, _ := args["trace_id"].(string)
+	traceID = strings.TrimSpace(traceID)
 	if traceID == "" {
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: trace_id")
 	}
-	return framework.TextResult(fmt.Sprintf("Trace details for %s", traceID)), nil
+	variables := map[string]interface{}{"traceId": traceID}
+	if timestamp, exists := args["timestamp"]; exists {
+		value, ok := timestamp.(float64)
+		if !ok || math.IsNaN(value) || math.IsInf(value, 0) || value <= 0 {
+			return framework.TextResult(""), fmt.Errorf("timestamp must be a positive epoch-millisecond number")
+		}
+		variables["timestamp"] = int64(value)
+	}
+	gql := `query GetTraceDetails($traceId: String!, $timestamp: EpochMilliseconds) {
+	  actor {
+		distributedTracing {
+		  trace(traceId: $traceId, timestamp: $timestamp) {
+			id timestamp durationMs backendDurationMs entityCount sessionId
+			spanConnections { parent child }
+			spans {
+			  attributes clientType durationMs entityGuid id name parentId processBoundary timestamp traceId
+			  spanAnomalies { anomalousValue anomalyType averageMeasure }
+			}
+		  }
+		}
+	  }
+	}`
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, variables)
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("failed to query trace details: %w", err)
+	}
+	distributedTracing, _ := actor["distributedTracing"].(map[string]interface{})
+	trace, _ := distributedTracing["trace"].(map[string]interface{})
+	if trace == nil {
+		return framework.TextResult(fmt.Sprintf("Trace '%s' not found", traceID)), nil
+	}
+	return framework.TextResult(formatSingleResult(trace)), nil
 }
 func (t *GetTraceDetailsTool) OutputSchema() *mcp.ToolOutputSchema {
-	schema := mcp.ToolOutputSchema{
-		Type: "object",
-		Properties: map[string]interface{}{
-			"trace": map[string]interface{}{
-				"type":        "object",
-				"description": "Detailed trace information with spans",
-				"properties": map[string]interface{}{
-					"traceId":  map[string]interface{}{"type": "string", "description": "Trace ID"},
-					"duration": map[string]interface{}{"type": "number", "description": "Total trace duration in milliseconds"},
-					"spans": map[string]interface{}{
-						"type":        "array",
-						"description": "List of spans in the trace",
-						"items": map[string]interface{}{
-							"type": "object",
-							"properties": map[string]interface{}{
-								"spanId":      map[string]interface{}{"type": "string", "description": "Unique span ID"},
-								"parentId":    map[string]interface{}{"type": "string", "description": "Parent span ID (null for root)"},
-								"name":        map[string]interface{}{"type": "string", "description": "Span operation name"},
-								"duration":    map[string]interface{}{"type": "number", "description": "Span duration in milliseconds"},
-								"service":     map[string]interface{}{"type": "string", "description": "Service that generated the span"},
-								"timestamp":   map[string]interface{}{"type": "string", "description": "When span started"},
-								"error":       map[string]interface{}{"type": "boolean", "description": "Whether span had errors"},
-								"errorDetail": map[string]interface{}{"type": "string", "description": "Error message if error occurred"},
-							},
-						},
-					},
-				},
-			},
-		},
-	}
-	return &schema
+	return &mcp.ToolOutputSchema{Type: "object", Properties: map[string]interface{}{
+		"id":                map[string]interface{}{"type": "string", "description": "Trace identifier"},
+		"timestamp":         map[string]interface{}{"type": "number", "description": "Trace start timestamp in epoch milliseconds"},
+		"durationMs":        map[string]interface{}{"type": "number", "description": "Total trace duration in milliseconds"},
+		"backendDurationMs": map[string]interface{}{"type": "number", "description": "Backend duration in milliseconds"},
+		"entityCount":       map[string]interface{}{"type": "integer", "description": "Number of entities in the trace"},
+		"sessionId":         map[string]interface{}{"type": "string", "description": "Session identifier"},
+		"spans": map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+			"attributes":      map[string]interface{}{"type": "object"},
+			"clientType":      map[string]interface{}{"type": "string"},
+			"durationMs":      map[string]interface{}{"type": "number"},
+			"entityGuid":      map[string]interface{}{"type": "string"},
+			"id":              map[string]interface{}{"type": "string"},
+			"name":            map[string]interface{}{"type": "string"},
+			"parentId":        map[string]interface{}{"type": "string"},
+			"processBoundary": map[string]interface{}{"type": "string"},
+			"timestamp":       map[string]interface{}{"type": "number"},
+			"traceId":         map[string]interface{}{"type": "string"},
+			"spanAnomalies":   map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "object"}},
+		}}},
+		"spanConnections": map[string]interface{}{"type": "array", "items": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+			"parent": map[string]interface{}{"type": "string"}, "child": map[string]interface{}{"type": "string"},
+		}}},
+	}}
 }
 func (t *GetTraceDetailsTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(
@@ -591,7 +650,7 @@ func (t *TailLogsTool) Schema() mcp.ToolInputSchema {
 			},
 			"limit": map[string]interface{}{
 				"type":        "number",
-				"description": "Number of lines to return (default: 50)",
+				"description": "Number of lines to return (default: 50, capped at 200)",
 				"default":     50,
 			},
 			"include_timestamp": map[string]interface{}{
@@ -605,12 +664,16 @@ func (t *TailLogsTool) Schema() mcp.ToolInputSchema {
 }
 func (t *TailLogsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	query, _ := args["query"].(string)
-	limit, _ := args["limit"].(float64)
-	if limit <= 0 {
-		limit = 50
+	limit, err := tailLogsLimit(args)
+	if err != nil {
+		return framework.TextResult(""), err
+	}
+	includeTimestamp := true
+	if value, ok := args["include_timestamp"].(bool); ok {
+		includeTimestamp = value
 	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := resolveAccountIDInt32(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
@@ -624,13 +687,22 @@ func (t *TailLogsTool) Handle(ctx framework.CallContext, args map[string]interfa
 			whereClause = " WHERE " + parsed
 		}
 	}
-	nrql := fmt.Sprintf("SELECT timestamp, message, level, service FROM Log SINCE 5 minutes ago%s LIMIT %.0f", whereClause, limit)
-	results, err := t.client.executeNRQL(ctx, aid, nrql)
+	selectClause := "SELECT message, level, service"
+	if includeTimestamp {
+		selectClause = "SELECT timestamp, message, level, service"
+	}
+	nrql := fmt.Sprintf("%s FROM Log SINCE 5 minutes ago%s LIMIT %d", selectClause, whereClause, limit)
+	results, err := t.client.executeNRQLWithVariables(ctx, fmt.Sprintf("%d", aid), nrql)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("log tail query failed: %w", err)
 	}
 	if len(results) == 0 {
 		return framework.TextResult("No recent log entries found"), nil
+	}
+	if !includeTimestamp {
+		for _, result := range results {
+			delete(result, "timestamp")
+		}
 	}
 	return framework.TextResult(formatResults(results)), nil
 }
@@ -644,7 +716,7 @@ func (t *TailLogsTool) OutputSchema() *mcp.ToolOutputSchema {
 				"items": map[string]interface{}{
 					"type": "object",
 					"properties": map[string]interface{}{
-						"timestamp": map[string]interface{}{"type": "string", "description": "When log was generated (ISO timestamp)"},
+						"timestamp": map[string]interface{}{"type": "number", "description": "When log was generated (epoch milliseconds)"},
 						"message":   map[string]interface{}{"type": "string", "description": "Log message content"},
 						"level":     map[string]interface{}{"type": "string", "description": "Log level (ERROR, WARN, INFO, DEBUG)"},
 						"service":   map[string]interface{}{"type": "string", "description": "Service that generated the log"},
@@ -692,7 +764,9 @@ func (t *GetInfrastructureMetricsTool) Schema() mcp.ToolInputSchema {
 			},
 			"metric_type": map[string]interface{}{
 				"type":        "string",
-				"description": "Type of metrics: cpu, memory, disk, network (default: all)",
+				"description": "Metric group: all, cpu, memory, disk, or network",
+				"enum":        []string{"all", "cpu", "memory", "disk", "network"},
+				"default":     "all",
 			},
 			"duration": map[string]interface{}{
 				"type":        "string",
@@ -700,6 +774,7 @@ func (t *GetInfrastructureMetricsTool) Schema() mcp.ToolInputSchema {
 				"default":     "1 hour",
 			},
 			"account_id": map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
+			"limit":      map[string]interface{}{"type": "number", "description": "Maximum result rows (default 50, capped at 200)", "default": 50},
 		},
 	}
 }
@@ -709,11 +784,23 @@ func (t *GetInfrastructureMetricsTool) Handle(ctx framework.CallContext, args ma
 	clusterName, _ := args["cluster_name"].(string)
 	metricType, _ := args["metric_type"].(string)
 	duration, _ := args["duration"].(string)
-	if duration == "" {
-		duration = "1 hour"
+	duration, err := telemetryDuration(duration, "1 hour")
+	if err != nil {
+		return framework.TextResult(""), err
+	}
+	metricType = strings.ToLower(strings.TrimSpace(metricType))
+	if metricType == "" {
+		metricType = "all"
+	}
+	if !map[string]bool{"all": true, "cpu": true, "memory": true, "disk": true, "network": true}[metricType] {
+		return framework.TextResult(""), fmt.Errorf("metric_type must be all, cpu, memory, disk, or network")
+	}
+	limit, err := entitySearchLimit(args, 50)
+	if err != nil {
+		return framework.TextResult(""), err
 	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := resolveAccountIDInt32(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
@@ -741,8 +828,8 @@ func (t *GetInfrastructureMetricsTool) Handle(ctx framework.CallContext, args ma
 	if len(filters) > 0 {
 		where = " WHERE " + strings.Join(filters, " AND ")
 	}
-	nrql := fmt.Sprintf("%s FROM SystemSample SINCE %s ago%s LIMIT 50", selectClause, duration, where)
-	results, err := t.client.executeNRQL(ctx, aid, nrql)
+	nrql := fmt.Sprintf("%s FROM SystemSample SINCE %s ago%s LIMIT %d", selectClause, duration, where, limit)
+	results, err := t.client.executeNRQLWithVariables(ctx, fmt.Sprintf("%d", aid), nrql)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("infrastructure metrics query failed: %w", err)
 	}

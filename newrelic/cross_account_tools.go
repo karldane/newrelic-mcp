@@ -2,11 +2,35 @@ package newrelic
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
 
 	"github.com/karldane/mcp-framework/framework"
 	"github.com/mark3labs/mcp-go/mcp"
 )
+
+const maxCrossAccountNRQLIDs = 100
+
+func parseCrossAccountIDs(value string) ([]int64, error) {
+	parts := strings.Split(value, ",")
+	if len(parts) == 0 || len(parts) > maxCrossAccountNRQLIDs {
+		return nil, fmt.Errorf("account_ids must contain between 1 and %d IDs", maxCrossAccountNRQLIDs)
+	}
+	ids := make([]int64, 0, len(parts))
+	seen := make(map[int64]bool)
+	for _, part := range parts {
+		part = strings.TrimSpace(part)
+		id, err := strconv.ParseInt(part, 10, 32)
+		if err != nil || id <= 0 {
+			return nil, fmt.Errorf("account_ids must contain only positive 32-bit integers")
+		}
+		if !seen[id] {
+			seen[id] = true
+			ids = append(ids, id)
+		}
+	}
+	return ids, nil
+}
 
 type CrossAccountNRQLTool struct {
 	framework.BaseTool
@@ -15,14 +39,14 @@ type CrossAccountNRQLTool struct {
 
 func (t *CrossAccountNRQLTool) Name() string        { return "cross_account_nrql" }
 func (t *CrossAccountNRQLTool) Description() string { return "Run NRQL query across multiple accounts" }
-func (t *CrossAccountNRQLTool) Title() string        { return "Cross-Account NRQL" }
+func (t *CrossAccountNRQLTool) Title() string       { return "Cross-Account NRQL" }
 func (t *CrossAccountNRQLTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
 		Properties: map[string]interface{}{
 			"query":       map[string]interface{}{"type": "string", "description": "NRQL query"},
-			"account_ids": map[string]interface{}{"type": "string", "description": "Comma-separated account IDs"},
-			"timeout":     map[string]interface{}{"type": "number", "description": "Query timeout in seconds (optional)"},
+			"account_ids": map[string]interface{}{"type": "string", "description": "Comma-separated positive account IDs (maximum 100)"},
+			"timeout":     map[string]interface{}{"type": "number", "description": "Query timeout in seconds (1-300; defaults to 30)", "minimum": 1, "maximum": 300},
 		},
 		Required: []string{"query", "account_ids"},
 	}
@@ -30,24 +54,21 @@ func (t *CrossAccountNRQLTool) Schema() mcp.ToolInputSchema {
 func (t *CrossAccountNRQLTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	query, _ := args["query"].(string)
 	accountIDs, _ := args["account_ids"].(string)
-	if query == "" || accountIDs == "" {
+	if strings.TrimSpace(query) == "" || strings.TrimSpace(accountIDs) == "" {
 		return framework.TextResult(""), fmt.Errorf("query and account_ids are required")
 	}
-	parts := strings.Split(accountIDs, ",")
-	var trimmed []string
-	for _, p := range parts {
-		trimmed = append(trimmed, strings.TrimSpace(p))
+	ids, err := parseCrossAccountIDs(accountIDs)
+	if err != nil {
+		return framework.TextResult(""), err
 	}
-	idsParam := strings.Join(trimmed, ",")
-
 	timeout, _ := args["timeout"].(float64)
-	if timeout <= 0 {
-		timeout = 30
+	timeoutSeconds, err := nrqlTimeoutSeconds(timeout)
+	if err != nil {
+		return framework.TextResult(""), err
 	}
-	safeQuery := escapeString(query)
-	gql := fmt.Sprintf(`{
+	gql := `query CrossAccountNRQL($accountIds: [Int!]!, $query: Nrql!, $timeout: Seconds) {
 	  actor {
-		nrql(accounts: [%s], query: "%s", timeout: %.0f) {
+		nrql(accounts: $accountIds, query: $query, timeout: $timeout) {
 		  results
 		  metadata {
 			timeWindow { begin end }
@@ -55,8 +76,14 @@ func (t *CrossAccountNRQLTool) Handle(ctx framework.CallContext, args map[string
 		  }
 		}
 	  }
-	}`, idsParam, safeQuery, timeout)
-	actor, err := t.client.actorGraphQuery(ctx, gql)
+	}`
+	accountVariables := make([]interface{}, len(ids))
+	for i, id := range ids {
+		accountVariables[i] = id
+	}
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{
+		"accountIds": accountVariables, "query": strings.TrimSpace(query), "timeout": timeoutSeconds,
+	})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("cross-account NRQL query failed: %w", err)
 	}

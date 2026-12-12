@@ -267,24 +267,13 @@ func TestGetApplicationMetricsTool(t *testing.T) {
 
 func TestGetTransactionTracesTool(t *testing.T) {
 	server := NewServer("test-key")
-
-	ctx := context.Background()
-	result, err := server.ExecuteTool(ctx, "get_transaction_traces", map[string]interface{}{
+	_, err := server.ExecuteTool(context.Background(), "get_transaction_traces", map[string]interface{}{
 		"account_id": "12345",
 		"app_name":   "MyApp",
 		"limit":      5,
 	})
-
-	if err != nil {
-		t.Fatalf("Get transaction traces failed: %v", err)
-	}
-
-	if result.RawText == "" {
-		t.Error("Expected non-empty result")
-	}
-
-	if !contains(result.RawText, "MyApp") {
-		t.Errorf("Expected result to contain 'MyApp', got: %s", result.RawText)
+	if err == nil || !contains(err.Error(), "unsupported") {
+		t.Fatalf("get_transaction_traces error = %v, want explicit unsupported error", err)
 	}
 }
 
@@ -300,16 +289,23 @@ func TestGetTransactionTracesToolMissingAppName(t *testing.T) {
 		t.Fatal("Expected error for missing app_name")
 	}
 
-	if err.Error() != "tool get_transaction_traces: missing required parameter: app_name" {
+	if !contains(err.Error(), "app_name") {
 		t.Errorf("Unexpected error message: %v", err)
 	}
 }
 
 func TestGetTraceDetailsTool(t *testing.T) {
-	server := NewServer("test-key")
-
-	ctx := context.Background()
-	result, err := server.ExecuteTool(ctx, "get_trace_details", map[string]interface{}{
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{
+			"distributedTracing": map[string]interface{}{"trace": map[string]interface{}{
+				"id": "abc123def456", "durationMs": float64(10), "spans": []interface{}{map[string]interface{}{"id": "span-1", "name": "GET /", "traceId": "abc123def456"}},
+			}},
+		}}})
+	}))
+	defer mockNR.Close()
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	result, err := server.ExecuteTool(context.Background(), "get_trace_details", map[string]interface{}{
 		"account_id": "12345",
 		"trace_id":   "abc123def456",
 	})
@@ -339,7 +335,7 @@ func TestGetTraceDetailsToolMissingTraceID(t *testing.T) {
 		t.Fatal("Expected error for missing trace_id")
 	}
 
-	if err.Error() != "tool get_trace_details: missing required parameter: trace_id" {
+	if !contains(err.Error(), "trace_id") {
 		t.Errorf("Unexpected error message: %v", err)
 	}
 }
