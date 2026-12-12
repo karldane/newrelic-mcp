@@ -648,7 +648,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 404,
+          "line": 408,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -775,7 +775,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 350,
+          "line": 354,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -905,7 +905,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 377,
+          "line": 381,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -1082,7 +1082,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 323,
+          "line": 327,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -4456,7 +4456,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 548,
+          "line": 552,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -4583,7 +4583,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 494,
+          "line": 498,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -4713,7 +4713,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 521,
+          "line": 525,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],
@@ -4886,7 +4886,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 467,
+          "line": 471,
           "source": "newrelic/synthetic_monitor_crud_tools.go"
         }
       ],

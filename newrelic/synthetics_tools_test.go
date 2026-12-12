@@ -716,6 +716,21 @@ func TestTypedSyntheticMonitorCreateMutations(t *testing.T) {
 			},
 		},
 		{
+			name: "simple browser normalizes browser and device enums", tool: "create_simple_browser_monitor", root: "syntheticsCreateSimpleBrowserMonitor", inputKey: "monitor",
+			args: map[string]interface{}{"name": "Browser", "uri": "https://example.test", "browsers": "chrome,edge", "devices": "desktop,mobile_portrait", "account_id": "12345"},
+			checkInput: func(t *testing.T, variables map[string]interface{}) {
+				monitor, _ := variables["monitor"].(map[string]interface{})
+				browsers, _ := monitor["browsers"].([]interface{})
+				devices, _ := monitor["devices"].([]interface{})
+				if len(browsers) != 2 || browsers[0] != "CHROME" || browsers[1] != "EDGE" {
+					t.Fatalf("browser enum values = %#v, want normalized uppercase values", browsers)
+				}
+				if len(devices) != 2 || devices[0] != "DESKTOP" || devices[1] != "MOBILE_PORTRAIT" {
+					t.Fatalf("device enum values = %#v, want normalized uppercase values", devices)
+				}
+			},
+		},
+		{
 			name: "scripted API", tool: "create_scripted_api_monitor", root: "syntheticsCreateScriptApiMonitor", inputKey: "monitor",
 			args: map[string]interface{}{"name": "API", "script": `const response = await fetch("https://example.test");`, "locations": "US_EAST_1", "account_id": "12345"},
 			checkInput: func(t *testing.T, variables map[string]interface{}) {

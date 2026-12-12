@@ -118,10 +118,12 @@ func syntheticMonitorFields(args map[string]interface{}, monitorType string, cre
 			if err != nil {
 				return nil, err
 			}
-			for _, browser := range browsers {
-				if _, err := syntheticEnum(browser, []string{"CHROME", "EDGE", "FIREFOX", "NONE"}, "", "browser"); err != nil {
+			for i, browser := range browsers {
+				normalized, err := syntheticEnum(browser, []string{"CHROME", "EDGE", "FIREFOX", "NONE"}, "", "browser")
+				if err != nil {
 					return nil, err
 				}
+				browsers[i] = normalized
 			}
 			monitor["browsers"] = browsers
 		}
@@ -130,10 +132,12 @@ func syntheticMonitorFields(args map[string]interface{}, monitorType string, cre
 			if err != nil {
 				return nil, err
 			}
-			for _, device := range devices {
-				if _, err := syntheticEnum(device, []string{"DESKTOP", "MOBILE_LANDSCAPE", "MOBILE_PORTRAIT", "TABLET_LANDSCAPE", "TABLET_PORTRAIT", "NONE"}, "", "device"); err != nil {
+			for i, device := range devices {
+				normalized, err := syntheticEnum(device, []string{"DESKTOP", "MOBILE_LANDSCAPE", "MOBILE_PORTRAIT", "TABLET_LANDSCAPE", "TABLET_PORTRAIT", "NONE"}, "", "device")
+				if err != nil {
 					return nil, err
 				}
+				devices[i] = normalized
 			}
 			monitor["devices"] = devices
 		}
