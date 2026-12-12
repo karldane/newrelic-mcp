@@ -10,6 +10,9 @@ import (
 
 func workflowApplicationError(result map[string]interface{}) string {
 	errors, _ := result["errors"].([]interface{})
+	if len(errors) == 0 {
+		return ""
+	}
 	messages := make([]string, 0, len(errors))
 	for _, rawError := range errors {
 		apiError, _ := rawError.(map[string]interface{})
@@ -17,41 +20,10 @@ func workflowApplicationError(result map[string]interface{}) string {
 			messages = append(messages, message)
 		}
 	}
+	if len(messages) == 0 {
+		return "workflow response included an application error without a description"
+	}
 	return strings.Join(messages, "; ")
-}
-
-func readWorkflowForUpdate(ctx framework.CallContext, client *Client, accountID int64, workflowID string) (map[string]interface{}, error) {
-	gql := `query ReadWorkflowForUpdate($accountId: Int!, $filters: AiWorkflowsFilters!) {
-	  actor {
-		account(id: $accountId) {
-		  aiWorkflows {
-			workflows(filters: $filters) {
-			  entities {
-				id name
-				destinationConfigurations { channelId notificationTriggers updateOriginalMessage }
-			  }
-			}
-		  }
-		}
-	  }
-	}`
-	actor, err := client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{
-		"accountId": accountID, "filters": map[string]interface{}{"id": workflowID},
-	})
-	if err != nil {
-		return nil, err
-	}
-	account, _ := actor["account"].(map[string]interface{})
-	aiWorkflows, _ := account["aiWorkflows"].(map[string]interface{})
-	workflows, _ := aiWorkflows["workflows"].(map[string]interface{})
-	entities, _ := workflows["entities"].([]interface{})
-	for _, rawEntity := range entities {
-		entity, _ := rawEntity.(map[string]interface{})
-		if entity["id"] == workflowID {
-			return entity, nil
-		}
-	}
-	return nil, nil
 }
 
 type ListWorkflowsTool struct {
@@ -418,37 +390,8 @@ func (t *UpdateWorkflowTool) Handle(ctx framework.CallContext, args map[string]i
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	existing, err := readWorkflowForUpdate(ctx, t.client, aid, workflowID)
-	if err != nil {
-		return framework.TextResult(""), fmt.Errorf("failed to query workflow: %w", err)
-	}
-	if existing == nil {
-		return framework.TextResult(""), fmt.Errorf("workflow %q was not found", workflowID)
-	}
-	currentDestinations, ok := existing["destinationConfigurations"].([]interface{})
-	if !ok {
-		return framework.TextResult(""), fmt.Errorf("workflow response is missing destination configurations; refusing to replace them")
-	}
-	destinations := make([]interface{}, 0, len(currentDestinations))
-	for _, rawDestination := range currentDestinations {
-		destination, ok := rawDestination.(map[string]interface{})
-		if !ok {
-			return framework.TextResult(""), fmt.Errorf("workflow contains an invalid destination configuration")
-		}
-		channelID, _ := destination["channelId"].(string)
-		if channelID == "" {
-			return framework.TextResult(""), fmt.Errorf("workflow contains a destination without a channel ID")
-		}
-		input := map[string]interface{}{"channelId": channelID}
-		for _, field := range []string{"notificationTriggers", "updateOriginalMessage"} {
-			if value, exists := destination[field]; exists {
-				input[field] = value
-			}
-		}
-		destinations = append(destinations, input)
-	}
 	deleteUnusedChannels, _ := args["delete_unused_channels"].(bool)
-	updateData := map[string]interface{}{"id": workflowID, "name": name, "destinationConfigurations": destinations}
+	updateData := map[string]interface{}{"id": workflowID, "name": name}
 	gql := `mutation UpdateWorkflow($accountId: Int!, $deleteUnusedChannels: Boolean!, $updateWorkflowData: AiWorkflowsUpdateWorkflowInput!) {
 	  aiWorkflowsUpdateWorkflow(accountId: $accountId, deleteUnusedChannels: $deleteUnusedChannels, updateWorkflowData: $updateWorkflowData) {
 		workflow { id name }

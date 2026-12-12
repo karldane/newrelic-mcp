@@ -26,7 +26,7 @@ func teamServer(t *testing.T, response map[string]interface{}, query func(string
 	return NewServerWithEndpoint("test-key", mock.URL)
 }
 func teamData(entities interface{}) map[string]interface{} {
-	return map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entityManagement": map[string]interface{}{"entitySearch": map[string]interface{}{"results": map[string]interface{}{"entities": entities}}}}}}
+	return map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entityManagement": map[string]interface{}{"entitySearch": map[string]interface{}{"entities": entities}}}}}
 }
 
 func TestListTeamsReturnsCapturedFields(t *testing.T) {
@@ -44,6 +44,26 @@ func TestListTeamsReturnsCapturedFields(t *testing.T) {
 		if !contains(result.RawText, want) {
 			t.Errorf("expected %q in result: %s", want, result.RawText)
 		}
+	}
+}
+
+func TestListTeamsUsesDirectEntitySearchEntities(t *testing.T) {
+	response := map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{
+		"entityManagement": map[string]interface{}{"entitySearch": map[string]interface{}{
+			"entities": []interface{}{map[string]interface{}{"id": "team-2", "name": "Observability", "type": "TEAM"}},
+		}},
+	}}}
+	server := teamServer(t, response, func(query string) {
+		if !strings.Contains(query, "entities {") || strings.Contains(query, "results {") {
+			t.Errorf("team query does not match EntityManagementEntitySearchResult: %s", query)
+		}
+	})
+	result, err := server.ExecuteTool(context.Background(), "list_teams", nil)
+	if err != nil {
+		t.Fatalf("list_teams failed: %v", err)
+	}
+	if !strings.Contains(result.RawText, "Observability") {
+		t.Fatalf("direct entitySearch entity was not returned: %s", result.RawText)
 	}
 }
 func TestListTeamsEmptyAndNullResults(t *testing.T) {

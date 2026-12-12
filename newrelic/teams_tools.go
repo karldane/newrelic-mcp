@@ -42,17 +42,15 @@ func (t *ListTeamsTool) Handle(ctx framework.CallContext, args map[string]interf
   actor {
     entityManagement {
       entitySearch(query: "%s") {
-        results {
-          entities {
-            ... on EntityManagementTeamEntity {
-              id
-              name
-              description
-              aliases
-              hierarchyLevelId
-              parentId
-              type
-            }
+        entities {
+          ... on EntityManagementTeamEntity {
+            id
+            name
+            description
+            aliases
+            hierarchyLevelId
+            parentId
+            type
           }
         }
       }
@@ -65,8 +63,7 @@ func (t *ListTeamsTool) Handle(ctx framework.CallContext, args map[string]interf
 	}
 	management, _ := actor["entityManagement"].(map[string]interface{})
 	search, _ := management["entitySearch"].(map[string]interface{})
-	results, _ := search["results"].(map[string]interface{})
-	raw, _ := results["entities"].([]interface{})
+	raw, _ := search["entities"].([]interface{})
 	var teams []map[string]interface{}
 	for _, item := range raw {
 		if team, ok := item.(map[string]interface{}); ok {

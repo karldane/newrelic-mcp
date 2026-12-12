@@ -60,13 +60,17 @@ func (t *ListServiceLevelsTool) Handle(ctx framework.CallContext, args map[strin
 	  actor {
 		entity(guid: $guid) {
 		  guid
-		  ... on EntityInterfaceWithServiceLevel {
-			serviceLevel {
-			  indicators {
+		  serviceLevel {
+			indicators {
 				id
 				name
 				description
-				sli
+				objectives {
+				  name
+				  description
+				  target
+				  timeWindow { rolling { count unit } }
+				}
 			  }
 			}
 		  }
@@ -127,9 +131,20 @@ func (t *ListServiceLevelsTool) OutputSchema() *mcp.ToolOutputSchema {
 							"type":        "string",
 							"description": "Description of the service level indicator",
 						},
-						"sli": map[string]interface{}{
-							"type":        "object",
-							"description": "Service level indicator configuration and metrics",
+						"objectives": map[string]interface{}{
+							"type":        "array",
+							"description": "SLO objectives for the service level indicator",
+							"items": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+								"name":        map[string]interface{}{"type": "string"},
+								"description": map[string]interface{}{"type": "string"},
+								"target":      map[string]interface{}{"type": "number"},
+								"timeWindow": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+									"rolling": map[string]interface{}{"type": "object", "properties": map[string]interface{}{
+										"count": map[string]interface{}{"type": "integer"},
+										"unit":  map[string]interface{}{"type": "string"},
+									}},
+								}},
+							}},
 						},
 					},
 				},
@@ -282,32 +297,107 @@ func (t *UpdateServiceLevelTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
 		Properties: map[string]interface{}{
+			"entity_guid": map[string]interface{}{"type": "string", "description": "Entity GUID that owns the SLI"},
 			"sli_id":      map[string]interface{}{"type": "string", "description": "SLI ID"},
 			"target":      map[string]interface{}{"type": "number", "description": "New SLO target percentage"},
-			"time_window": map[string]interface{}{"type": "string", "description": "WEEK or MONTH (optional)"},
-			"account_id":  map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
+			"time_window": map[string]interface{}{"type": "string", "description": "Optional WEEK or MONTH objective selector; required when the SLI has multiple rolling objectives"},
 		},
-		Required: []string{"sli_id", "target"},
+		Required: []string{"entity_guid", "sli_id", "target"},
 	}
 }
 func (t *UpdateServiceLevelTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
+	entityGUID, _ := args["entity_guid"].(string)
 	sliID, _ := args["sli_id"].(string)
 	target, _ := args["target"].(float64)
-	if strings.TrimSpace(sliID) == "" || target <= 0 || target > 100 {
-		return framework.TextResult(""), fmt.Errorf("sli_id and target are required")
+	if strings.TrimSpace(entityGUID) == "" || strings.TrimSpace(sliID) == "" || target <= 0 || target > 100 {
+		return framework.TextResult(""), fmt.Errorf("entity_guid, sli_id, and a valid target are required")
 	}
-	timeWindow, _ := args["time_window"].(string)
-	windowCount, err := serviceLevelWindow(timeWindow)
+	entityGUID, sliID = strings.TrimSpace(entityGUID), strings.TrimSpace(sliID)
+	requestedWindow, _ := args["time_window"].(string)
+	windowCount := 0
+	if strings.TrimSpace(requestedWindow) != "" {
+		var err error
+		windowCount, err = serviceLevelWindow(requestedWindow)
+		if err != nil {
+			return framework.TextResult(""), err
+		}
+	}
+	readQuery := `query ReadServiceLevelForUpdate($guid: EntityGuid!) {
+	  actor {
+		entity(guid: $guid) {
+		  serviceLevel {
+			indicators {
+			  id
+			  objectives { name description target timeWindow { rolling { count unit } } }
+			}
+		  }
+		}
+	  }
+	}`
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, readQuery, map[string]interface{}{"guid": entityGUID})
 	if err != nil {
-		return framework.TextResult(""), err
+		return framework.TextResult(""), fmt.Errorf("failed to query service level: %w", err)
 	}
-	indicator := map[string]interface{}{"objectives": []interface{}{map[string]interface{}{
-		"target": target, "timeWindow": map[string]interface{}{"rolling": map[string]interface{}{"count": windowCount, "unit": "DAY"}},
-	}}}
-	gql := `mutation UpdateServiceLevel($id: ID!, $indicator: ServiceLevelIndicatorUpdateInput!) {
-	  serviceLevelUpdate(id: $id, indicator: $indicator) { id name }
+	entity, _ := actor["entity"].(map[string]interface{})
+	serviceLevel, _ := entity["serviceLevel"].(map[string]interface{})
+	indicators, _ := serviceLevel["indicators"].([]interface{})
+	var existing map[string]interface{}
+	for _, rawIndicator := range indicators {
+		indicator, _ := rawIndicator.(map[string]interface{})
+		if indicator["id"] == sliID {
+			existing = indicator
+			break
+		}
+	}
+	if existing == nil {
+		return framework.TextResult(""), fmt.Errorf("service level %q was not found on entity %q", sliID, entityGUID)
+	}
+	objectives, _ := existing["objectives"].([]interface{})
+	if len(objectives) == 0 {
+		return framework.TextResult(""), fmt.Errorf("service level %q has no objectives to update", sliID)
+	}
+	selected := -1
+	if windowCount == 0 && len(objectives) == 1 {
+		selected = 0
+	} else if windowCount == 0 {
+		return framework.TextResult(""), fmt.Errorf("time_window is required when the SLI has multiple objectives")
+	} else {
+		for i, rawObjective := range objectives {
+			objective, _ := rawObjective.(map[string]interface{})
+			count, unit, ok := serviceLevelObjectiveRollingWindow(objective)
+			if ok && count == windowCount && unit == "DAY" {
+				if selected >= 0 {
+					return framework.TextResult(""), fmt.Errorf("time_window %q matches multiple objectives", requestedWindow)
+				}
+				selected = i
+			}
+		}
+		if selected < 0 {
+			return framework.TextResult(""), fmt.Errorf("service level %q has no objective matching time_window %q", sliID, requestedWindow)
+		}
+	}
+	updatedObjectives := make([]interface{}, 0, len(objectives))
+	for i, rawObjective := range objectives {
+		objective, _ := rawObjective.(map[string]interface{})
+		input := make(map[string]interface{}, 4)
+		for _, field := range []string{"name", "description", "target", "timeWindow"} {
+			if value, exists := objective[field]; exists {
+				input[field] = value
+			}
+		}
+		if input["target"] == nil || input["timeWindow"] == nil {
+			return framework.TextResult(""), fmt.Errorf("service level %q contains an objective missing target or timeWindow", sliID)
+		}
+		if i == selected {
+			input["target"] = target
+		}
+		updatedObjectives = append(updatedObjectives, input)
+	}
+	indicatorInput := map[string]interface{}{"objectives": updatedObjectives}
+	gql := `mutation UpdateServiceLevel($guid: EntityGuid!, $id: ID!, $indicator: ServiceLevelIndicatorUpdateInput!) {
+	  serviceLevelUpdate(guid: $guid, id: $id, indicator: $indicator) { id name }
 }`
-	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"id": strings.TrimSpace(sliID), "indicator": indicator})
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"guid": entityGUID, "id": sliID, "indicator": indicatorInput})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to update service level: %w", err)
 	}
@@ -320,6 +410,25 @@ func (t *UpdateServiceLevelTool) Handle(ctx framework.CallContext, args map[stri
 		return framework.TextResult(""), fmt.Errorf("service level update returned no indicator ID")
 	}
 	return framework.TextResult(fmt.Sprintf("Updated service level: %s", id)), nil
+}
+
+func serviceLevelObjectiveRollingWindow(objective map[string]interface{}) (int, string, bool) {
+	timeWindow, _ := objective["timeWindow"].(map[string]interface{})
+	rolling, _ := timeWindow["rolling"].(map[string]interface{})
+	unit, _ := rolling["unit"].(string)
+	var count int
+	switch value := rolling["count"].(type) {
+	case float64:
+		count = int(value)
+		if float64(count) != value {
+			return 0, "", false
+		}
+	case int:
+		count = value
+	default:
+		return 0, "", false
+	}
+	return count, strings.ToUpper(unit), count > 0 && unit != ""
 }
 func (t *UpdateServiceLevelTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(

@@ -516,8 +516,40 @@ func TestCreateSlackChannelUsesChannelInput(t *testing.T) {
 		t.Fatalf("channel variable = %#v, want typed Slack channel input", channel)
 	}
 	property, _ := properties[0].(map[string]interface{})
-	if property["key"] != "channel_id" || property["value"] != "C123" {
-		t.Fatalf("channel properties = %#v", properties)
+	if property["key"] != "channelId" || property["value"] != "C123" {
+		t.Fatalf("channel properties = %#v, want the documented channelId property", properties)
+	}
+}
+
+func TestCreateNotificationChannelRejectsConstraintErrorWithoutDescription(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"aiNotificationsCreateChannel": map[string]interface{}{
+			"channel": map[string]interface{}{"id": "channel-1", "name": "Ops"},
+			"error":   map[string]interface{}{"__typename": "AiNotificationsConstraintsError", "constraints": []interface{}{map[string]interface{}{"name": "destinationId", "dependencies": []interface{}{"destination"}}}},
+			"errors":  []interface{}{},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	_, err := server.ExecuteTool(context.Background(), "create_slack_channel", map[string]interface{}{
+		"name": "Ops", "destination_id": "dest-1", "slack_channel_id": "C123", "account_id": "12345",
+	})
+	if err == nil {
+		t.Fatal("create_slack_channel reported success despite an application constraint error")
+	}
+	if !contains(err.Error(), "API error") {
+		t.Fatalf("create_slack_channel error = %v, want explicit application-error failure", err)
+	}
+	for _, fragment := range []string{"error {", "AiNotificationsConstraintsError", "constraints { name dependencies }"} {
+		if !contains(captured.Query, fragment) {
+			t.Fatalf("create channel query lacks schema-backed error selection %q: %s", fragment, captured.Query)
+		}
 	}
 }
 
@@ -606,6 +638,11 @@ func TestDeleteNotificationChannelUsesChannelId(t *testing.T) {
 	}
 	if !contains(result.RawText, "channel-1") || !contains(captured.Query, "aiNotificationsDeleteChannel(accountId: $accountId, channelId: $channelId)") {
 		t.Fatalf("output=%q query=%s", result.RawText, captured.Query)
+	}
+	for _, fragment := range []string{"error { ...AiNotificationsErrorDetails }", "errors { ...AiNotificationsErrorDetails }", "AiNotificationsConstraintsError"} {
+		if !contains(captured.Query, fragment) {
+			t.Fatalf("delete notification channel query lacks union error selection %q: %s", fragment, captured.Query)
+		}
 	}
 	if captured.Variables["channelId"] != "channel-1" {
 		t.Fatalf("channelId variable = %#v", captured.Variables["channelId"])

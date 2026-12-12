@@ -135,9 +135,7 @@ func (t *GetWorkloadTool) Handle(ctx framework.CallContext, args map[string]inte
 		  guid
 		  name
 		  ... on WorkloadEntity {
-			workload {
-			  status
-			}
+			workloadStatus { description statusSource statusValue summary }
 		  }
 		}
 	  }
@@ -176,13 +174,22 @@ func (t *GetWorkloadTool) OutputSchema() *mcp.ToolOutputSchema {
 						"type":        "string",
 						"description": "Name of the workload",
 					},
-					"workload": map[string]interface{}{
+					"workloadStatus": map[string]interface{}{
 						"type":        "object",
-						"description": "Workload-specific details",
+						"description": "Current workload status",
 						"properties": map[string]interface{}{
-							"status": map[string]interface{}{
+							"description": map[string]interface{}{
+								"type": "string",
+							},
+							"statusSource": map[string]interface{}{
+								"type": "string",
+							},
+							"statusValue": map[string]interface{}{
 								"type":        "string",
 								"description": "Current operational status of the workload",
+							},
+							"summary": map[string]interface{}{
+								"type": "string",
 							},
 						},
 					},

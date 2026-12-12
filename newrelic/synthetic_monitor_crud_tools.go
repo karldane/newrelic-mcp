@@ -162,6 +162,9 @@ func syntheticMonitorFields(args map[string]interface{}, monitorType string, cre
 
 func syntheticsApplicationError(result map[string]interface{}) string {
 	errors, _ := result["errors"].([]interface{})
+	if len(errors) == 0 {
+		return ""
+	}
 	for _, rawError := range errors {
 		if apiError, ok := rawError.(map[string]interface{}); ok {
 			if description, ok := apiError["description"].(string); ok && description != "" {
@@ -169,7 +172,7 @@ func syntheticsApplicationError(result map[string]interface{}) string {
 			}
 		}
 	}
-	return ""
+	return "synthetic monitor response included an application error without a description"
 }
 
 func createSyntheticMonitor(ctx framework.CallContext, client *Client, args map[string]interface{}, toolType, mutationRoot, inputType string) (string, error) {

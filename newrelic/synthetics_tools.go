@@ -136,7 +136,7 @@ func (t *GetSyntheticMonitorTool) Handle(ctx framework.CallContext, args map[str
 	gql := `query GetSyntheticMonitor($guid: EntityGuid!) {
 	  actor {
 		entity(guid: $guid) {
-		  ... on SyntheticMonitorEntityOutline {
+		  ... on SyntheticMonitorEntity {
 			guid
 			name
 			accountId

@@ -11,7 +11,7 @@ import (
 
 func dashboardFixture() map[string]interface{} {
 	return map[string]interface{}{
-		"guid": "dashboard-guid", "name": "Original dashboard", "description": "Preserve me", "permissions": "PUBLIC_READ_ONLY",
+		"guid": "dashboard-guid", "accountId": float64(67890), "name": "Original dashboard", "description": "Preserve me", "permissions": "PUBLIC_READ_ONLY",
 		"pages": []interface{}{
 			map[string]interface{}{
 				"guid": "page-one", "name": "Overview", "description": "Overview page",
@@ -137,6 +137,74 @@ func TestAddDashboardWidgetPreservesExistingDashboardContent(t *testing.T) {
 	if newWidget["title"] != "Added widget" {
 		t.Fatalf("appended widget = %#v, want title Added widget", newWidget)
 	}
+	if !strings.Contains(requests[0].Query, "guid accountId") {
+		t.Fatalf("dashboard read does not select accountId: %s", requests[0].Query)
+	}
+	rawConfiguration, _ := newWidget["rawConfiguration"].(map[string]interface{})
+	nrqlQueries, _ := rawConfiguration["nrqlQueries"].([]interface{})
+	query, _ := nrqlQueries[0].(map[string]interface{})
+	accountIDs, _ := query["accountIds"].([]interface{})
+	if len(accountIDs) != 1 || accountIDs[0] != float64(67890) {
+		t.Fatalf("added widget accountIds = %#v, want dashboard account 67890, not the key's default account", accountIDs)
+	}
+}
+
+func TestDashboardWritesRequireMatchingEntityResult(t *testing.T) {
+	cases := []struct {
+		name       string
+		tool       string
+		args       map[string]interface{}
+		entityGuid interface{}
+	}{
+		{
+			name: "update without entity result", tool: "update_dashboard",
+			args: map[string]interface{}{"guid": "dashboard-guid", "name": "Renamed", "account_id": "12345"},
+		},
+		{
+			name: "add widget without entity result", tool: "add_dashboard_widget",
+			args: map[string]interface{}{"dashboard_guid": "dashboard-guid", "widget_title": "New", "nrql_query": "SELECT count(*) FROM Transaction"},
+		},
+		{
+			name: "update with mismatched entity result", tool: "update_dashboard",
+			args:       map[string]interface{}{"guid": "dashboard-guid", "name": "Renamed", "account_id": "12345"},
+			entityGuid: "another-dashboard",
+		},
+		{
+			name: "add widget with mismatched entity result", tool: "add_dashboard_widget",
+			args:       map[string]interface{}{"dashboard_guid": "dashboard-guid", "widget_title": "New", "nrql_query": "SELECT count(*) FROM Transaction"},
+			entityGuid: "another-dashboard",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				var request capturedGraphQLRequest
+				if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
+					t.Errorf("decode GraphQL request: %v", err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				if strings.Contains(request.Query, "dashboardUpdate(") {
+					result := map[string]interface{}{"errors": []interface{}{}}
+					if tc.entityGuid != nil {
+						result["entityResult"] = map[string]interface{}{"guid": tc.entityGuid, "name": "Unexpected"}
+					} else {
+						result["entityResult"] = nil
+					}
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"dashboardUpdate": result}})
+					return
+				}
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": dashboardFixture()}}})
+			}))
+			defer api.Close()
+
+			server := NewServerWithEndpoint("test-key", api.URL, true)
+			server.client.accountID = "12345"
+			_, err := server.ExecuteTool(context.Background(), tc.tool, tc.args)
+			if err == nil || !strings.Contains(err.Error(), "did not confirm") {
+				t.Fatalf("%s error = %v, want an unconfirmed update failure", tc.tool, err)
+			}
+		})
+	}
 }
 
 func TestGetDashboardDataQueriesEachNRQLWidget(t *testing.T) {
@@ -175,6 +243,36 @@ func TestGetDashboardDataQueriesEachNRQLWidget(t *testing.T) {
 	}
 	if !contains(result.RawText, "Existing widget") || !contains(result.RawText, "Overview") {
 		t.Fatalf("dashboard data output = %q, want widget identity and data", result.RawText)
+	}
+}
+
+func TestDashboardDurationLeavesQuotedSinceLiteralUnchanged(t *testing.T) {
+	query := `SELECT count(*) FROM Log WHERE message = 'SINCE 1 hour ago'`
+	want := query + ` SINCE 2 hours ago`
+	got, err := dashboardDuration(query, "2 hours")
+	if err != nil {
+		t.Fatalf("dashboardDuration failed: %v", err)
+	}
+	if got != want {
+		t.Fatalf("dashboardDuration query = %q, want %q", got, want)
+	}
+}
+
+func TestDashboardDurationRewritesUnquotedSinceClause(t *testing.T) {
+	query := `SELECT count(*) FROM Log WHERE message = 'SINCE 1 hour ago' SINCE 1 day ago`
+	want := `SELECT count(*) FROM Log WHERE message = 'SINCE 1 hour ago' SINCE 2 hours ago`
+	got, err := dashboardDuration(query, "2 hours")
+	if err != nil {
+		t.Fatalf("dashboardDuration failed: %v", err)
+	}
+	if got != want {
+		t.Fatalf("dashboardDuration query = %q, want %q", got, want)
+	}
+}
+
+func TestDashboardDurationRejectsWindowsOver90Days(t *testing.T) {
+	if _, err := dashboardDuration("SELECT count(*) FROM Log", "100 days"); err == nil {
+		t.Fatal("dashboardDuration accepted a range beyond the telemetry maximum")
 	}
 }
 

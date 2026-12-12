@@ -142,7 +142,7 @@ func (t *AddEntityTagsTool) Handle(ctx framework.CallContext, args map[string]in
 	  ) {
 		errors {
 		  type
-		  description
+		  message
 		}
 	  }
 	}`
@@ -158,7 +158,7 @@ func (t *AddEntityTagsTool) Handle(ctx framework.CallContext, args map[string]in
 	if len(errs) > 0 {
 		desc := "unknown"
 		if errObj, ok := errs[0].(map[string]interface{}); ok {
-			if d, ok2 := errObj["description"].(string); ok2 {
+			if d, ok2 := errObj["message"].(string); ok2 {
 				desc = d
 			}
 		}
@@ -260,7 +260,7 @@ func (t *RemoveEntityTagsTool) Handle(ctx framework.CallContext, args map[string
 	  ) {
 		errors {
 		  type
-		  description
+		  message
 		}
 	  }
 	}`
@@ -276,7 +276,7 @@ func (t *RemoveEntityTagsTool) Handle(ctx framework.CallContext, args map[string
 	if len(errs) > 0 {
 		desc := "unknown"
 		if errObj, ok := errs[0].(map[string]interface{}); ok {
-			if d, ok2 := errObj["description"].(string); ok2 {
+			if d, ok2 := errObj["message"].(string); ok2 {
 				desc = d
 			}
 		}
@@ -359,7 +359,7 @@ func (t *ReplaceEntityTagsTool) Handle(ctx framework.CallContext, args map[strin
 	  ) {
 		errors {
 		  type
-		  description
+		  message
 		}
 	  }
 	}`
@@ -375,7 +375,7 @@ func (t *ReplaceEntityTagsTool) Handle(ctx framework.CallContext, args map[strin
 	if len(errs) > 0 {
 		desc := "unknown"
 		if errObj, ok := errs[0].(map[string]interface{}); ok {
-			if d, ok2 := errObj["description"].(string); ok2 {
+			if d, ok2 := errObj["message"].(string); ok2 {
 				desc = d
 			}
 		}

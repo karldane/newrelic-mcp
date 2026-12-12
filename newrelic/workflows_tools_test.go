@@ -563,6 +563,30 @@ func TestCreateWorkflowUsesRealDestinationsAndMutingHandling(t *testing.T) {
 	}
 }
 
+func TestCreateWorkflowRejectsApplicationErrorWithoutDescription(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{
+			"aiWorkflowsCreateWorkflow": map[string]interface{}{
+				"workflow": map[string]interface{}{"id": "workflow-1", "name": "Escalations"},
+				"errors":   []interface{}{map[string]interface{}{"type": "VALIDATION_ERROR", "description": ""}},
+			},
+		}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	_, err := server.ExecuteTool(context.Background(), "create_workflow", map[string]interface{}{
+		"name": "Escalations", "channel_ids": "channel-1", "account_id": "12345",
+	})
+	if err == nil {
+		t.Fatal("create_workflow reported success despite an application error with an empty description")
+	}
+	if !contains(err.Error(), "API error") {
+		t.Fatalf("create_workflow error = %v, want explicit application-error failure", err)
+	}
+}
+
 func TestUpdateWorkflowPreservesDestinations(t *testing.T) {
 	requests := make([]capturedGraphQLRequest, 0, 2)
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -599,20 +623,60 @@ func TestUpdateWorkflowPreservesDestinations(t *testing.T) {
 	if err != nil {
 		t.Fatalf("update_workflow failed: %v", err)
 	}
-	if len(requests) != 2 || !contains(result.RawText, "workflow-1") {
-		t.Fatalf("requests=%d output=%q, want read then update and identity", len(requests), result.RawText)
+	if len(requests) != 1 || !contains(result.RawText, "workflow-1") {
+		t.Fatalf("requests=%d output=%q, want one partial rename mutation and identity", len(requests), result.RawText)
 	}
-	if !contains(requests[1].Query, "aiWorkflowsUpdateWorkflow(accountId: $accountId, deleteUnusedChannels: $deleteUnusedChannels, updateWorkflowData: $updateWorkflowData)") {
-		t.Fatalf("update query = %s", requests[1].Query)
+	if !contains(requests[0].Query, "aiWorkflowsUpdateWorkflow(accountId: $accountId, deleteUnusedChannels: $deleteUnusedChannels, updateWorkflowData: $updateWorkflowData)") {
+		t.Fatalf("update query = %s", requests[0].Query)
 	}
-	update, _ := requests[1].Variables["updateWorkflowData"].(map[string]interface{})
-	destinations, _ := update["destinationConfigurations"].([]interface{})
-	if update["name"] != "Renamed" || len(destinations) != 2 {
-		t.Fatalf("updateWorkflowData = %#v, want renamed workflow and both destinations", update)
+	update, _ := requests[0].Variables["updateWorkflowData"].(map[string]interface{})
+	if update["name"] != "Renamed" || update["id"] != "workflow-1" {
+		t.Fatalf("updateWorkflowData = %#v, want renamed workflow identity", update)
 	}
-	first, _ := destinations[0].(map[string]interface{})
-	if first["channelId"] != "channel-1" || first["updateOriginalMessage"] != true {
-		t.Fatalf("first preserved destination = %#v", first)
+	if _, exists := update["destinationConfigurations"]; exists {
+		t.Fatalf("name-only update replaced destinations: %#v", update)
+	}
+}
+
+func TestUpdateWorkflowUsesPartialRenameWithoutReplacingDestinations(t *testing.T) {
+	requests := make([]capturedGraphQLRequest, 0, 2)
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var captured capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		requests = append(requests, captured)
+		w.Header().Set("Content-Type", "application/json")
+		if contains(captured.Query, "aiWorkflowsUpdateWorkflow(") {
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"aiWorkflowsUpdateWorkflow": map[string]interface{}{
+				"workflow": map[string]interface{}{"id": "workflow-1", "name": "Renamed"}, "errors": []interface{}{},
+			}}})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{
+			"account": map[string]interface{}{"aiWorkflows": map[string]interface{}{"workflows": map[string]interface{}{"entities": []interface{}{
+				map[string]interface{}{"id": "workflow-1", "destinationConfigurations": []interface{}{map[string]interface{}{"channelId": "channel-1"}}},
+			}}}},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	result, err := server.ExecuteTool(context.Background(), "update_workflow", map[string]interface{}{
+		"workflow_id": "workflow-1", "name": "Renamed", "account_id": "12345", "delete_unused_channels": false,
+	})
+	if err != nil {
+		t.Fatalf("update_workflow failed: %v", err)
+	}
+	if len(requests) != 1 || !contains(result.RawText, "Renamed") {
+		t.Fatalf("requests=%d output=%q, want one partial rename mutation", len(requests), result.RawText)
+	}
+	updateData, _ := requests[0].Variables["updateWorkflowData"].(map[string]interface{})
+	if updateData["id"] != "workflow-1" || updateData["name"] != "Renamed" {
+		t.Fatalf("updateWorkflowData = %#v, want only the requested workflow identity/name", updateData)
+	}
+	if _, exists := updateData["destinationConfigurations"]; exists {
+		t.Fatalf("name-only update replaced destinations: %#v", updateData)
 	}
 }
 

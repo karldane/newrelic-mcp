@@ -99,7 +99,7 @@ Internal query helpers determine the response-scope:
 | Tool | Description | GraphQL Operation | Risk | Impact |
 |------|-------------|-------------------|------|--------|
 | `list_synthetic_monitors` | List all synthetic monitors | `actor.entitySearch` (domain:SYNTH, type:MONITOR) | Low | Read |
-| `get_synthetic_monitor` | Get a synthetic monitor by GUID | `actor.entity` (SyntheticMonitorEntityOutline) | Low | Read |
+| `get_synthetic_monitor` | Get a synthetic monitor by GUID | `actor.entity` (SyntheticMonitorEntity) | Low | Read |
 | `list_private_locations` | List private locations | `actor.entitySearch` (domain:SYNTH, type:PRIVATE_LOCATION) | Low | Read |
 | `create_private_location` | Create a private synthetic location | `syntheticsCreatePrivateLocation` | Med | Write |
 | `update_private_location` | Update a private synthetic location | `syntheticsUpdatePrivateLocation` | Med | Write |
@@ -165,9 +165,9 @@ Internal query helpers determine the response-scope:
 
 | Tool | Description | GraphQL Operation | Risk | Impact |
 |------|-------------|-------------------|------|--------|
-| `list_service_levels` | List SLIs for an entity | `actor.entity` (... EntityInterfaceWithServiceLevel) | Low | Read |
+| `list_service_levels` | List SLIs and objectives for an entity | `actor.entity.serviceLevel.indicators` | Low | Read |
 | `create_service_level` | Create an SLI with SLO | `serviceLevelCreate` | Med | Write |
-| `update_service_level` | Update an SLI's SLO target | `serviceLevelUpdate` | Low | Write |
+| `update_service_level` | Update a selected SLI objective target | `serviceLevelUpdate(guid, id, indicator)` | Low | Write |
 
 ### Tag Management (tagging)
 
@@ -196,7 +196,7 @@ Internal query helpers determine the response-scope:
 | Tool | Description | GraphQL Operation | Risk | Impact |
 |------|-------------|-------------------|------|--------|
 | `list_workloads` | List workload entities for an account | `actor.entitySearch` (accountId and type:WORKLOAD) | Low | Read |
-| `get_workload` | Get a workload by GUID | `actor.entity` (WorkloadEntity) | Low | Read |
+| `get_workload` | Get a workload by GUID | `actor.entity.workloadStatus` (WorkloadEntity) | Low | Read |
 
 > `list_workloads` uses documented `entitySearch` filtering and a bounded limit;
 > the deprecated `Account.workload.collection` path is not used.

@@ -25,7 +25,11 @@ func TestListPrivateLocationsAppliesLimitAndAccountScope(t *testing.T) {
 }
 
 func TestListSyntheticMonitorsTool(t *testing.T) {
+	var captured capturedGraphQLRequest
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
 		response := map[string]interface{}{
 			"data": map[string]interface{}{
 				"actor": map[string]interface{}{
@@ -72,6 +76,9 @@ func TestListSyntheticMonitorsTool(t *testing.T) {
 	}
 	if !contains(result.RawText, "SIMPLE") {
 		t.Errorf("Expected 'SIMPLE' in result, got: %s", result.RawText)
+	}
+	if !contains(captured.Query, "... on SyntheticMonitorEntityOutline {") {
+		t.Fatalf("entitySearch must use the EntityOutline implementation type: %s", captured.Query)
 	}
 }
 
@@ -157,6 +164,30 @@ func TestGetSyntheticMonitorTool(t *testing.T) {
 	}
 	if !contains(result.RawText, "SIMPLE") {
 		t.Errorf("Expected 'SIMPLE' in result, got: %s", result.RawText)
+	}
+}
+
+func TestGetSyntheticMonitorUsesPossibleSchemaType(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": map[string]interface{}{
+			"guid": "monitor-guid", "name": "Browser", "accountId": 12345, "monitorType": "SIMPLE",
+		}}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	if _, err := server.ExecuteTool(context.Background(), "get_synthetic_monitor", map[string]interface{}{
+		"monitor_guid": "monitor-guid", "account_id": "12345",
+	}); err != nil {
+		t.Fatalf("get_synthetic_monitor failed: %v", err)
+	}
+	if !contains(captured.Query, "... on SyntheticMonitorEntity {") || contains(captured.Query, "SyntheticMonitorEntityOutline") {
+		t.Fatalf("synthetic monitor query uses an impossible Entity fragment: %s", captured.Query)
 	}
 }
 
@@ -779,6 +810,28 @@ func TestTypedSyntheticMonitorMutationErrorsAreReturned(t *testing.T) {
 	})
 	if err == nil || !contains(err.Error(), "invalid browser configuration") {
 		t.Fatalf("create_simple_browser_monitor error = %v, want API error", err)
+	}
+}
+
+func TestTypedSyntheticMonitorRejectsApplicationErrorWithoutDescription(t *testing.T) {
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"syntheticsCreateSimpleBrowserMonitor": map[string]interface{}{
+			"monitor": map[string]interface{}{"guid": "monitor-1", "name": "Browser"},
+			"errors":  []interface{}{map[string]interface{}{"type": "VALIDATION_ERROR", "description": ""}},
+		}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	_, err := server.ExecuteTool(context.Background(), "create_simple_browser_monitor", map[string]interface{}{
+		"name": "Browser", "uri": "https://example.test", "account_id": "12345",
+	})
+	if err == nil {
+		t.Fatal("create_simple_browser_monitor reported success despite an application error with an empty description")
+	}
+	if !contains(err.Error(), "API error") {
+		t.Fatalf("create_simple_browser_monitor error = %v, want explicit application-error failure", err)
 	}
 }
 

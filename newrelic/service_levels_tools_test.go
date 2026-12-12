@@ -17,8 +17,8 @@ func TestListServiceLevelsTool(t *testing.T) {
 						"guid": "ENTITY-1",
 						"serviceLevel": map[string]interface{}{
 							"indicators": []map[string]interface{}{
-								{"id": "sli-1", "name": "Error Budget", "sli": "valid/total"},
-								{"id": "sli-2", "name": "Latency SLO", "sli": "fast/slow"},
+								{"id": "sli-1", "name": "Error Budget", "objectives": []interface{}{map[string]interface{}{"target": float64(99.9)}}},
+								{"id": "sli-2", "name": "Latency SLO", "objectives": []interface{}{map[string]interface{}{"target": float64(95)}}},
 							},
 						},
 					},
@@ -41,6 +41,40 @@ func TestListServiceLevelsTool(t *testing.T) {
 	}
 	if !contains(result.RawText, "Error Budget") {
 		t.Errorf("Expected 'Error Budget' in result, got: %s", result.RawText)
+	}
+}
+
+func TestListServiceLevelsUsesSupportedEntityFields(t *testing.T) {
+	var captured capturedGraphQLRequest
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": map[string]interface{}{
+			"serviceLevel": map[string]interface{}{"indicators": []interface{}{map[string]interface{}{
+				"id": "sli-1", "name": "Availability", "description": "Monthly objective",
+				"objectives": []interface{}{map[string]interface{}{"target": float64(99.9), "timeWindow": map[string]interface{}{"rolling": map[string]interface{}{"count": float64(30), "unit": "DAY"}}}},
+			}}},
+		}}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL)
+	if _, err := server.ExecuteTool(context.Background(), "list_service_levels", map[string]interface{}{"entity_guid": "entity-1"}); err != nil {
+		t.Fatalf("list_service_levels failed: %v", err)
+	}
+	if contains(captured.Query, "EntityInterfaceWithServiceLevel") || contains(captured.Query, " sli ") || !contains(captured.Query, "serviceLevel {") || !contains(captured.Query, "objectives {") {
+		t.Fatalf("service level query uses unsupported fields/types: %s", captured.Query)
+	}
+	properties := (&ListServiceLevelsTool{}).OutputSchema().Properties
+	serviceLevel := properties["indicators"].(map[string]interface{})
+	indicatorProperties := serviceLevel["items"].(map[string]interface{})["properties"].(map[string]interface{})
+	if _, exists := indicatorProperties["sli"]; exists {
+		t.Fatalf("output schema advertises unsupported sli field: %#v", indicatorProperties)
+	}
+	if _, exists := indicatorProperties["objectives"]; !exists {
+		t.Fatalf("output schema omits supported objectives: %#v", indicatorProperties)
 	}
 }
 
@@ -147,7 +181,19 @@ func TestCreateServiceLevelMissingParams(t *testing.T) {
 
 func TestUpdateServiceLevelWriteEnabled(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var captured capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
 		w.Header().Set("Content-Type", "application/json")
+		if contains(captured.Query, "ReadServiceLevelForUpdate") {
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": map[string]interface{}{
+				"serviceLevel": map[string]interface{}{"indicators": []interface{}{map[string]interface{}{"id": "sli-1", "objectives": []interface{}{map[string]interface{}{
+					"target": float64(99), "timeWindow": map[string]interface{}{"rolling": map[string]interface{}{"count": float64(30), "unit": "DAY"}},
+				}}}}},
+			}}}})
+			return
+		}
 		json.NewEncoder(w).Encode(map[string]interface{}{
 			"data": map[string]interface{}{
 				"serviceLevelUpdate": map[string]interface{}{
@@ -162,10 +208,7 @@ func TestUpdateServiceLevelWriteEnabled(t *testing.T) {
 	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
 	ctx := context.Background()
 	result, err := server.ExecuteTool(ctx, "update_service_level", map[string]interface{}{
-		"sli_id":      "sli-1",
-		"target":      float64(99.9),
-		"time_window": "WEEK",
-		"account_id":  "12345",
+		"entity_guid": "entity-1", "sli_id": "sli-1", "target": float64(99.9),
 	})
 
 	if err != nil {
@@ -250,9 +293,21 @@ func TestCreateServiceLevelUsesEntityGuidAndIndicator(t *testing.T) {
 func TestUpdateServiceLevelUsesIdAndIndicatorObjectives(t *testing.T) {
 	var captured capturedGraphQLRequest
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+		var request capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&request); err != nil {
 			t.Errorf("decode GraphQL request: %v", err)
 		}
+		if contains(request.Query, "ReadServiceLevelForUpdate") {
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": map[string]interface{}{
+				"serviceLevel": map[string]interface{}{"indicators": []interface{}{map[string]interface{}{"id": "sli-9", "objectives": []interface{}{map[string]interface{}{
+					"name": "Monthly", "description": "Keep this", "target": float64(99),
+					"timeWindow": map[string]interface{}{"rolling": map[string]interface{}{"count": float64(30), "unit": "DAY"}},
+				}}}}},
+			}}}})
+			return
+		}
+		captured = request
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"serviceLevelUpdate": map[string]interface{}{
 			"id": "sli-9", "name": "Latency", "errors": []interface{}{},
@@ -262,15 +317,15 @@ func TestUpdateServiceLevelUsesIdAndIndicatorObjectives(t *testing.T) {
 
 	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
 	result, err := server.ExecuteTool(context.Background(), "update_service_level", map[string]interface{}{
-		"sli_id": "sli-9", "target": float64(99.95), "time_window": "MONTH",
+		"entity_guid": "entity-guid", "sli_id": "sli-9", "target": float64(99.95), "time_window": "MONTH",
 	})
 	if err != nil {
 		t.Fatalf("update_service_level failed: %v", err)
 	}
-	if !contains(result.RawText, "sli-9") || !contains(captured.Query, "serviceLevelUpdate(id: $id, indicator: $indicator)") {
+	if !contains(result.RawText, "sli-9") || !contains(captured.Query, "serviceLevelUpdate(guid: $guid, id: $id, indicator: $indicator)") {
 		t.Fatalf("output=%q query=%s", result.RawText, captured.Query)
 	}
-	if captured.Variables["id"] != "sli-9" || contains(captured.Query, "sli-9") {
+	if captured.Variables["id"] != "sli-9" || captured.Variables["guid"] != "entity-guid" || contains(captured.Query, "sli-9") {
 		t.Fatalf("SLI ID was not bound as a variable: %#v", captured)
 	}
 	indicator, _ := captured.Variables["indicator"].(map[string]interface{})
@@ -280,6 +335,120 @@ func TestUpdateServiceLevelUsesIdAndIndicatorObjectives(t *testing.T) {
 	rolling, _ := timeWindow["rolling"].(map[string]interface{})
 	if objective["target"] != float64(99.95) || rolling["count"] != float64(30) || rolling["unit"] != "DAY" {
 		t.Fatalf("objective input = %#v, want a 30-day objective", objective)
+	}
+}
+
+func TestUpdateServiceLevelPreservesExistingMonthObjectiveWhenWindowOmitted(t *testing.T) {
+	requests := make([]capturedGraphQLRequest, 0, 2)
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var captured capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		requests = append(requests, captured)
+		w.Header().Set("Content-Type", "application/json")
+		if contains(captured.Query, "serviceLevelUpdate(") {
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"serviceLevelUpdate": map[string]interface{}{"id": "sli-9", "name": "Latency"}}})
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": map[string]interface{}{
+			"serviceLevel": map[string]interface{}{"indicators": []interface{}{map[string]interface{}{
+				"id": "sli-9", "objectives": []interface{}{map[string]interface{}{
+					"name": "Monthly objective", "description": "Preserve description", "target": float64(99),
+					"timeWindow": map[string]interface{}{"rolling": map[string]interface{}{"count": float64(30), "unit": "DAY"}},
+				}},
+			}}},
+		}}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	_, err := server.ExecuteTool(context.Background(), "update_service_level", map[string]interface{}{
+		"entity_guid": "entity-1", "sli_id": "sli-9", "target": float64(99.95),
+	})
+	if err != nil {
+		t.Fatalf("update_service_level failed: %v", err)
+	}
+	if len(requests) != 2 || !contains(requests[0].Query, "ReadServiceLevelForUpdate") {
+		t.Fatalf("requests = %d, want objective read then update", len(requests))
+	}
+	indicator, _ := requests[1].Variables["indicator"].(map[string]interface{})
+	objectives, _ := indicator["objectives"].([]interface{})
+	objective, _ := objectives[0].(map[string]interface{})
+	timeWindow, _ := objective["timeWindow"].(map[string]interface{})
+	rolling, _ := timeWindow["rolling"].(map[string]interface{})
+	if objective["name"] != "Monthly objective" || objective["description"] != "Preserve description" || objective["target"] != float64(99.95) || rolling["count"] != float64(30) || rolling["unit"] != "DAY" {
+		t.Fatalf("updated objective = %#v, want preserved monthly objective metadata/window and new target", objective)
+	}
+}
+
+func TestUpdateServiceLevelPreservesOtherObjectives(t *testing.T) {
+	requests := make([]capturedGraphQLRequest, 0, 2)
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var captured capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		requests = append(requests, captured)
+		w.Header().Set("Content-Type", "application/json")
+		if contains(captured.Query, "serviceLevelUpdate(") {
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"serviceLevelUpdate": map[string]interface{}{"id": "sli-9", "name": "Latency"}}})
+			return
+		}
+		monthly := map[string]interface{}{"name": "Monthly", "description": "Month", "target": float64(99), "timeWindow": map[string]interface{}{"rolling": map[string]interface{}{"count": float64(30), "unit": "DAY"}}}
+		weekly := map[string]interface{}{"name": "Weekly", "description": "Week", "target": float64(98), "timeWindow": map[string]interface{}{"rolling": map[string]interface{}{"count": float64(7), "unit": "DAY"}}}
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": map[string]interface{}{
+			"serviceLevel": map[string]interface{}{"indicators": []interface{}{map[string]interface{}{"id": "sli-9", "objectives": []interface{}{monthly, weekly}}}},
+		}}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	_, err := server.ExecuteTool(context.Background(), "update_service_level", map[string]interface{}{
+		"entity_guid": "entity-1", "sli_id": "sli-9", "target": float64(99.95), "time_window": "MONTH",
+	})
+	if err != nil {
+		t.Fatalf("update_service_level failed: %v", err)
+	}
+	if len(requests) != 2 {
+		t.Fatalf("GraphQL requests = %d, want objective read and update", len(requests))
+	}
+	indicator, _ := requests[1].Variables["indicator"].(map[string]interface{})
+	objectives, _ := indicator["objectives"].([]interface{})
+	if len(objectives) != 2 {
+		t.Fatalf("updated objectives = %#v, want both existing objectives", objectives)
+	}
+	monthly, _ := objectives[0].(map[string]interface{})
+	weekly, _ := objectives[1].(map[string]interface{})
+	if monthly["target"] != float64(99.95) || weekly["target"] != float64(98) || weekly["name"] != "Weekly" {
+		t.Fatalf("updated objectives = %#v, want selected target changed and other objective preserved", objectives)
+	}
+}
+
+func TestUpdateServiceLevelRequiresWindowToDisambiguateObjectives(t *testing.T) {
+	requests := 0
+	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var captured capturedGraphQLRequest
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
+		requests++
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{"actor": map[string]interface{}{"entity": map[string]interface{}{
+			"serviceLevel": map[string]interface{}{"indicators": []interface{}{map[string]interface{}{"id": "sli-9", "objectives": []interface{}{
+				map[string]interface{}{"target": float64(99), "timeWindow": map[string]interface{}{"rolling": map[string]interface{}{"count": float64(30), "unit": "DAY"}}},
+				map[string]interface{}{"target": float64(98), "timeWindow": map[string]interface{}{"rolling": map[string]interface{}{"count": float64(7), "unit": "DAY"}}},
+			}}}},
+		}}}})
+	}))
+	defer mockNR.Close()
+
+	server := NewServerWithEndpoint("test-key", mockNR.URL, true)
+	_, err := server.ExecuteTool(context.Background(), "update_service_level", map[string]interface{}{
+		"entity_guid": "entity-1", "sli_id": "sli-9", "target": float64(99.95),
+	})
+	if err == nil || !contains(err.Error(), "time_window is required") || requests != 1 {
+		t.Fatalf("error=%v requests=%d, want explicit disambiguation before mutation", err, requests)
 	}
 }
 

@@ -45,6 +45,42 @@ func TestGetEntityTagsTool(t *testing.T) {
 	}
 }
 
+func TestTagMutationsSelectSchemaBackedErrorMessage(t *testing.T) {
+	cases := []struct {
+		tool string
+		root string
+		args map[string]interface{}
+	}{
+		{"add_entity_tags", "taggingAddTagsToEntity", map[string]interface{}{"entity_guid": "entity-1", "tags": "env=prod", "account_id": "12345"}},
+		{"remove_entity_tags", "taggingDeleteTagFromEntity", map[string]interface{}{"entity_guid": "entity-1", "tag_keys": "env", "account_id": "12345"}},
+		{"replace_entity_tags", "taggingReplaceTagsOnEntity", map[string]interface{}{"entity_guid": "entity-1", "tags": "env=prod", "account_id": "12345"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.tool, func(t *testing.T) {
+			var captured capturedGraphQLRequest
+			api := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+					t.Errorf("decode GraphQL request: %v", err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{"data": map[string]interface{}{tc.root: map[string]interface{}{
+					"errors": []interface{}{map[string]interface{}{"type": "VALIDATION_ERROR", "message": "tag denied"}},
+				}}})
+			}))
+			defer api.Close()
+
+			server := NewServerWithEndpoint("test-key", api.URL, true)
+			_, err := server.ExecuteTool(context.Background(), tc.tool, tc.args)
+			if err == nil || !contains(err.Error(), "tag denied") {
+				t.Fatalf("%s error = %v, want the TaggingMutationError message", tc.tool, err)
+			}
+			if !contains(captured.Query, "message") || contains(captured.Query, "description") {
+				t.Fatalf("%s selected fields inconsistent with TaggingMutationError: %s", tc.tool, captured.Query)
+			}
+		})
+	}
+}
+
 func TestGetEntityTagsToolNoTags(t *testing.T) {
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		response := map[string]interface{}{

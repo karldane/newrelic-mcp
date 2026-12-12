@@ -8,16 +8,20 @@ import (
 	"github.com/mark3labs/mcp-go/mcp"
 )
 
+const aiNotificationsErrorFragment = `fragment AiNotificationsErrorDetails on AiNotificationsError {
+	... on AiNotificationsResponseError { type description details }
+	... on AiNotificationsSuggestionError { type description details }
+	... on AiNotificationsDataValidationError { details fields { field message } }
+	... on AiNotificationsConstraintsError { constraints { name dependencies } }
+}`
+
 const notificationChannelCreateMutation = `mutation CreateNotificationChannel($accountId: Int!, $channel: AiNotificationsChannelInput!) {
 	aiNotificationsCreateChannel(accountId: $accountId, channel: $channel) {
 		channel { id name }
-		errors {
-			... on AiNotificationsResponseError { type description }
-			... on AiNotificationsSuggestionError { type description }
-			... on AiNotificationsDataValidationError { details }
-		}
+		error { ...AiNotificationsErrorDetails }
+		errors { ...AiNotificationsErrorDetails }
 	}
-}`
+}` + aiNotificationsErrorFragment
 
 func notificationProduct(value string) (string, error) {
 	product := strings.TrimSpace(value)
@@ -36,19 +40,60 @@ func notificationProduct(value string) (string, error) {
 }
 
 func notificationMutationError(result map[string]interface{}) string {
-	if apiError, ok := result["error"].(map[string]interface{}); ok {
-		if message, ok := apiError["description"].(string); ok && message != "" {
+	if rawError, exists := result["error"]; exists && rawError != nil {
+		if message := notificationApplicationErrorMessage(rawError); message != "" {
 			return message
 		}
+		return "New Relic returned a notification application error without details"
 	}
 	errors, _ := result["errors"].([]interface{})
+	if len(errors) == 0 {
+		return ""
+	}
+	messages := make([]string, 0, len(errors))
 	for _, rawError := range errors {
-		apiError, _ := rawError.(map[string]interface{})
-		for _, key := range []string{"description", "details", "constraints"} {
-			if message, ok := apiError[key].(string); ok && message != "" {
-				return message
+		if message := notificationApplicationErrorMessage(rawError); message != "" {
+			messages = append(messages, message)
+		}
+	}
+	if len(messages) == 0 {
+		return "New Relic returned notification application errors without details"
+	}
+	return strings.Join(messages, "; ")
+}
+
+func notificationApplicationErrorMessage(rawError interface{}) string {
+	apiError, _ := rawError.(map[string]interface{})
+	for _, key := range []string{"description", "details", "message"} {
+		if message, ok := apiError[key].(string); ok && strings.TrimSpace(message) != "" {
+			return strings.TrimSpace(message)
+		}
+	}
+	if constraints, ok := apiError["constraints"].([]interface{}); ok && len(constraints) > 0 {
+		var names []string
+		for _, rawConstraint := range constraints {
+			constraint, _ := rawConstraint.(map[string]interface{})
+			if name, ok := constraint["name"].(string); ok && name != "" {
+				names = append(names, name)
 			}
 		}
+		if len(names) > 0 {
+			return "notification constraints failed: " + strings.Join(names, ", ")
+		}
+		return "notification constraints failed"
+	}
+	if fields, ok := apiError["fields"].([]interface{}); ok && len(fields) > 0 {
+		var messages []string
+		for _, rawField := range fields {
+			field, _ := rawField.(map[string]interface{})
+			if message, ok := field["message"].(string); ok && strings.TrimSpace(message) != "" {
+				messages = append(messages, strings.TrimSpace(message))
+			}
+		}
+		if len(messages) > 0 {
+			return strings.Join(messages, "; ")
+		}
+		return "notification field validation failed"
 	}
 	return ""
 }
@@ -301,7 +346,7 @@ func (t *CreateSlackChannelTool) Handle(ctx framework.CallContext, args map[stri
 	accountID, _ := args["account_id"].(string)
 	channelID, err := createNotificationChannel(ctx, t.client, accountID, map[string]interface{}{
 		"name": strings.TrimSpace(name), "destinationId": strings.TrimSpace(destID), "type": "SLACK", "product": product,
-		"properties": []interface{}{map[string]interface{}{"key": "channel_id", "value": strings.TrimSpace(slackChannelID)}},
+		"properties": []interface{}{map[string]interface{}{"key": "channelId", "value": strings.TrimSpace(slackChannelID)}},
 	}, "Slack")
 	if err != nil {
 		return framework.TextResult(""), err
@@ -515,9 +560,10 @@ func (t *DeleteNotificationChannelTool) Handle(ctx framework.CallContext, args m
 	gql := `mutation DeleteNotificationChannel($accountId: Int!, $channelId: ID!) {
 	  aiNotificationsDeleteChannel(accountId: $accountId, channelId: $channelId) {
 		ids
-		errors { type description }
+		error { ...AiNotificationsErrorDetails }
+		errors { ...AiNotificationsErrorDetails }
 	  }
-}`
+}` + aiNotificationsErrorFragment
 	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"accountId": aid, "channelId": channelID})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to delete notification channel: %w", err)

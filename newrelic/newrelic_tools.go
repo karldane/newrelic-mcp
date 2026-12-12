@@ -1268,20 +1268,20 @@ func (t *AddDashboardWidgetTool) Handle(ctx framework.CallContext, args map[stri
 	if err != nil {
 		return framework.TextResult(""), err
 	}
-	accountID, err := resolveEntitySearchAccountID(ctx, t.client, "")
-	if err != nil {
-		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
-	}
-	numericAccountID, err := strconv.ParseInt(accountID, 10, 32)
-	if err != nil {
-		return framework.TextResult(""), fmt.Errorf("invalid account ID: %w", err)
-	}
 	dashboardEntity, err := readDashboardForUpdate(ctx, t.client, strings.TrimSpace(dashboardGUID))
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query dashboard: %w", err)
 	}
 	if dashboardEntity == nil {
 		return framework.TextResult(""), fmt.Errorf("dashboard %q was not found", dashboardGUID)
+	}
+	accountID, err := dashboardAccountID(dashboardEntity["accountId"])
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("dashboard has no valid account ID: %w", err)
+	}
+	numericAccountID, err := strconv.ParseInt(accountID, 10, 32)
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("invalid dashboard account ID: %w", err)
 	}
 	dashboard, err := dashboardInputFromEntity(dashboardEntity)
 	if err != nil {

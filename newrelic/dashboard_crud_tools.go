@@ -14,14 +14,13 @@ import (
 
 const maxDashboardNRQLQueries = 50
 
-var dashboardDurationPattern = regexp.MustCompile(`^[1-9][0-9]* (minute|minutes|hour|hours|day|days|week|weeks)$`)
-var dashboardSincePattern = regexp.MustCompile(`(?i)\bSINCE\s+[1-9][0-9]*\s+(minutes?|hours?|days?|weeks?)\s+ago\b`)
+var dashboardSinceClausePattern = regexp.MustCompile(`(?i)^SINCE\s+[1-9][0-9]*\s+(minutes?|hours?|days?|weeks?)\s+ago\b`)
 
 const dashboardReadForUpdateQuery = `query ReadDashboardForUpdate($guid: EntityGuid!) {
 	actor {
 		entity(guid: $guid) {
 			... on DashboardEntity {
-				guid name description permissions
+				guid accountId name description permissions
 				pages {
 					guid name description
 					widgets {
@@ -199,20 +198,72 @@ func updateDashboardWithVariables(ctx framework.CallContext, client *Client, gui
 		}
 		return nil, fmt.Errorf("dashboard update failed: %s", strings.Join(messages, "; "))
 	}
+	entityResult, _ := result["entityResult"].(map[string]interface{})
+	confirmedGUID, _ := entityResult["guid"].(string)
+	if confirmedGUID != guid {
+		return nil, fmt.Errorf("dashboard update response did not confirm dashboard %q", guid)
+	}
 	return result, nil
 }
 
 func dashboardDuration(query, duration string) (string, error) {
-	if !dashboardDurationPattern.MatchString(duration) {
-		return "", fmt.Errorf("duration must be a positive number of minutes, hours, days, or weeks")
+	duration, err := telemetryDuration(duration, "")
+	if err != nil {
+		return "", err
 	}
-	if dashboardSincePattern.MatchString(query) {
-		return dashboardSincePattern.ReplaceAllString(query, "SINCE "+duration+" ago"), nil
+	position, found, err := dashboardSincePosition(query)
+	if err != nil {
+		return "", err
 	}
-	if strings.Contains(strings.ToUpper(query), " SINCE ") {
-		return "", fmt.Errorf("widget NRQL has an unsupported SINCE clause")
+	if found {
+		match := dashboardSinceClausePattern.FindStringIndex(query[position:])
+		if match == nil {
+			return "", fmt.Errorf("widget NRQL has an unsupported SINCE clause")
+		}
+		end := position + match[1]
+		return query[:position] + "SINCE " + duration + " ago" + query[end:], nil
 	}
 	return strings.TrimSpace(query) + " SINCE " + duration + " ago", nil
+}
+
+func dashboardSincePosition(query string) (int, bool, error) {
+	quote := byte(0)
+	position := -1
+	for i := 0; i < len(query); {
+		current := query[i]
+		if quote != 0 {
+			if current == '\\' && i+1 < len(query) {
+				i += 2
+				continue
+			}
+			if current == quote {
+				quote = 0
+			}
+			i++
+			continue
+		}
+		if current == '\'' || current == '"' {
+			quote = current
+			i++
+			continue
+		}
+		if i+len("SINCE") <= len(query) && strings.EqualFold(query[i:i+len("SINCE")], "SINCE") &&
+			(i == 0 || !dashboardNRQLWordByte(query[i-1])) &&
+			(i+len("SINCE") == len(query) || !dashboardNRQLWordByte(query[i+len("SINCE")])) {
+			if position >= 0 {
+				return 0, false, fmt.Errorf("widget NRQL contains multiple SINCE clauses")
+			}
+			position = i
+			i += len("SINCE")
+			continue
+		}
+		i++
+	}
+	return position, position >= 0, nil
+}
+
+func dashboardNRQLWordByte(value byte) bool {
+	return value == '_' || value >= 'a' && value <= 'z' || value >= 'A' && value <= 'Z' || value >= '0' && value <= '9'
 }
 
 func dashboardWidgetNRQLQueries(dashboard map[string]interface{}, fallbackAccountID, duration string) ([]dashboardNRQLRequest, error) {

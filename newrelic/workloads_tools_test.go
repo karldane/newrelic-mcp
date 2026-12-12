@@ -230,15 +230,19 @@ func TestListWorkloadsToolNullNestedContainers(t *testing.T) {
 }
 
 func TestGetWorkloadTool(t *testing.T) {
+	var captured capturedGraphQLRequest
 	mockNR := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := json.NewDecoder(r.Body).Decode(&captured); err != nil {
+			t.Errorf("decode GraphQL request: %v", err)
+		}
 		response := map[string]interface{}{
 			"data": map[string]interface{}{
 				"actor": map[string]interface{}{
 					"entity": map[string]interface{}{
 						"guid": "wl-1",
 						"name": "Production Stack",
-						"workload": map[string]interface{}{
-							"status": "HEALTHY",
+						"workloadStatus": map[string]interface{}{
+							"statusValue": "HEALTHY", "summary": "All systems healthy",
 						},
 					},
 				},
@@ -260,6 +264,16 @@ func TestGetWorkloadTool(t *testing.T) {
 	}
 	if !contains(result.RawText, "Production Stack") {
 		t.Errorf("Expected 'Production Stack' in result, got: %s", result.RawText)
+	}
+	if !contains(result.RawText, "HEALTHY") || !contains(captured.Query, "workloadStatus {") || contains(captured.Query, "workload {") {
+		t.Fatalf("workload query/result uses unsupported field: query=%s result=%s", captured.Query, result.RawText)
+	}
+	entitySchema := (&GetWorkloadTool{}).OutputSchema().Properties["entity"].(map[string]interface{})["properties"].(map[string]interface{})
+	if _, exists := entitySchema["workload"]; exists {
+		t.Fatalf("output schema advertises unsupported workload field: %#v", entitySchema)
+	}
+	if _, exists := entitySchema["workloadStatus"]; !exists {
+		t.Fatalf("output schema omits workloadStatus: %#v", entitySchema)
 	}
 }
 
