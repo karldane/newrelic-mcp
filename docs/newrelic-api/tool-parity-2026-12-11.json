@@ -1185,7 +1185,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 574,
+          "line": 575,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -1610,7 +1610,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 484,
+          "line": 485,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -1648,6 +1648,49 @@
         }
       ],
       "status": "partial"
+    },
+    {
+      "category": "cloud-integrations",
+      "documentation": [
+        {
+          "baseline": "newrelic-api-2026-12-11",
+          "path": "docs/apis/nerdgraph/examples/nerdgraph-cloud-integrations-api-tutorial.md",
+          "sha256": "a8b4711ee33279696756703ff1a2c459b30b2351d69416f0536e3c1cab4f0146",
+          "source": "pinned official New Relic docs",
+          "sourceUrl": "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-cloud-integrations-api-tutorial.mdx"
+        }
+      ],
+      "name": "list_cloud_providers",
+      "notes": "Registered by newrelic.Server.registerTools; status requires schema and documentation evidence.",
+      "parameters": [
+        "account_id"
+      ],
+      "registered": true,
+      "safety": "read",
+      "schemaEvidence": [
+        {
+          "kind": "exact-operation-name",
+          "name": "actor",
+          "source": "schema/introspection.json"
+        },
+        {
+          "kind": "schema-field",
+          "name": "actor",
+          "path": "__schema.queryType.fields[name=actor]",
+          "source": "schema/introspection.json",
+          "type": {
+            "kind": "OBJECT",
+            "name": "Actor",
+            "ofType": null
+          }
+        },
+        {
+          "kind": "implementation-source",
+          "line": 16,
+          "source": "newrelic/cloud_tools.go"
+        }
+      ],
+      "status": "implemented"
     },
     {
       "category": "dashboards",
@@ -2224,7 +2267,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 426,
+          "line": 427,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -2471,7 +2514,7 @@
         },
         {
           "kind": "implementation-source",
-          "line": 643,
+          "line": 644,
           "source": "newrelic/newrelic.go"
         }
       ],
@@ -2792,7 +2835,7 @@
     "Tool implementation changes"
   ],
   "region": "eu",
-  "registeredCount": 57,
+  "registeredCount": 58,
   "registeredTools": [
     "acknowledge_alert_violation",
     "add_dashboard_widget",
@@ -2828,6 +2871,7 @@
     "get_workload",
     "list_alerts",
     "list_applications",
+    "list_cloud_providers",
     "list_dashboards",
     "list_destinations",
     "list_notification_channels",

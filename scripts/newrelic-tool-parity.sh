@@ -77,6 +77,7 @@ section_categories = {
     "list_applications": "apm", "list_teams": "teams", "get_apm_metrics": "apm", "get_application_metrics": "apm",
     "query_traces": "traces", "get_transaction_traces": "traces", "get_trace_details": "traces",
     "search_logs": "logs", "tail_logs": "logs", "get_infrastructure_metrics": "infrastructure",
+    "list_cloud_providers": "cloud-integrations",
 }
 prefix_categories = {
     "alert": "alerting", "nrql_alert": "alerting", "synthetic": "synthetics",

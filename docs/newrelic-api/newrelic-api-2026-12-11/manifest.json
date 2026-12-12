@@ -18,7 +18,8 @@
     "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.mdx",
     "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.mdx",
     "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.mdx",
-    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-teams-tutorial.mdx"
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-teams-tutorial.mdx",
+    "https://raw.githubusercontent.com/newrelic/docs-website/d78c5792e70dcb717e81aba51ff4f6cb4c1542ec/src/content/docs/apis/nerdgraph/examples/nerdgraph-cloud-integrations-api-tutorial.mdx"
   ],
   "artifacts": [
     {
@@ -80,6 +81,10 @@
     {
       "path": "docs/apis/nerdgraph/examples/nerdgraph-teams-tutorial.md",
       "sha256": "206031d75504e89a66d8f282f2622e5428876a649f5669a0a09de3d5915f00d4"
+    },
+    {
+      "path": "docs/apis/nerdgraph/examples/nerdgraph-cloud-integrations-api-tutorial.md",
+      "sha256": "a8b4711ee33279696756703ff1a2c459b30b2351d69416f0536e3c1cab4f0146"
     },
     {
       "path": "schema/introspection.json",

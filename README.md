@@ -187,6 +187,12 @@ Internal query helpers determine the response-scope:
 > contract must be refreshed and independently evidenced before this status is
 > changed.
 
+### Cloud Integrations
+
+| Tool | Description | GraphQL Operation | Risk | Impact |
+|------|-------------|-------------------|------|--------|
+| `list_cloud_providers` | List cloud providers available to an account | `actor.account.cloud.providers` | Low | Read |
+
 ## NerdGraph Reference
 
 All tools access the [New Relic NerdGraph API](https://docs.newrelic.com/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph/). The following NerdGraph query/mutation names are used:
@@ -416,7 +422,7 @@ See LICENSE file for full terms.
 
 ## Tool Inventory
 
-The server registers **56 tools** total:
+The server registers **58 tools** total:
 
 - **9 NRQL / APM / Trace tools**: nrql_query, nrql_async_query, nrql_query_progress, list_applications, get_apm_metrics, get_application_metrics, query_traces, get_transaction_traces, get_trace_details
 - **10 Alert tools**: list_alerts, get_alert_policy, get_alert_conditions, get_alert_violations, list_nrql_alert_conditions, create_alert_policy, update_alert_policy, delete_alert_policy, create_alert_condition, acknowledge_alert_violation
@@ -431,3 +437,4 @@ The server registers **56 tools** total:
 - **2 Entity tools**: search_entities, delete_entity
 - **1 Cross-account NRQL tool**: cross_account_nrql
 - **2 Workload tools**: list_workloads, get_workload
+- **1 Cloud integration tool**: list_cloud_providers

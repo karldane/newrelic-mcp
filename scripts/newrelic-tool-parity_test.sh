@@ -26,7 +26,7 @@ python3 - "$json1" <<'PY'
 import json, sys
 
 data = json.load(open(sys.argv[1], encoding="utf-8"))
-assert data["registeredCount"] == 56, data["registeredCount"]
+assert data["registeredCount"] == 58, data["registeredCount"]
 entries = data["entries"]
 assert len({entry["name"] for entry in entries}) == len(entries)
 assert all(set(("name", "status", "category", "registered", "schemaEvidence", "documentation", "parameters", "safety", "notes")) <= set(entry) for entry in entries)
@@ -43,6 +43,9 @@ for name in ("create_email_channel", "create_slack_channel", "delete_notificatio
     assert entry["documentation"], entry
 search = next(entry for entry in entries if entry["name"] == "search_entities")
 assert search["category"] == "entities" and search["documentation"], search
+cloud = next(entry for entry in entries if entry["name"] == "list_cloud_providers")
+assert cloud["status"] == "implemented" and cloud["category"] == "cloud-integrations", cloud
+assert cloud["documentation"] and cloud["safety"] == "read", cloud
 workloads = next(entry for entry in entries if entry["name"] == "list_workloads")
 assert workloads["status"] == "partial" and "deprecated" in workloads["notes"].lower(), workloads
 missing = next(entry for entry in entries if entry["name"] == "create_simple_browser_monitor")

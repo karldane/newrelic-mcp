@@ -412,6 +412,7 @@ func (s *Server) registerTools() {
 	// Tier 3: Workloads tools
 	s.RegisterTool(&ListWorkloadsTool{client: s.client})
 	s.RegisterTool(&GetWorkloadTool{client: s.client})
+	s.RegisterTool(&ListCloudProvidersTool{client: s.client})
 	// Write tools - disabled by default
 	s.RegisterTool(&AcknowledgeAlertViolationTool{client: s.client})
 	s.RegisterTool(&RealCreateAlertConditionTool{client: s.client})

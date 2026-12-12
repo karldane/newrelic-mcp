@@ -37,6 +37,9 @@
     ],
     "teams": [
       "docs/apis/nerdgraph/examples/nerdgraph-teams-tutorial.md"
+    ],
+    "cloud-integrations": [
+      "docs/apis/nerdgraph/examples/nerdgraph-cloud-integrations-api-tutorial.md"
     ]
   }
 }

@@ -125,7 +125,8 @@ Extend the newrelic-mcp backend with new tools covering all major NerdGraph API 
 | # | Tool | Description | Parameters | GraphQL Pattern | Type |
 |---|---|---|---|---|---|
 | 45 | `list_workloads` | List all workloads | `account_id`, `limit` | `actor.account.workloads` query | read |
-| 46 | `get_workload` | Get a workload by GUID | `workload_guid` | `actor.entity(guid) { ... on WorkloadEntity { ... } }` query | read |
+| 46 | `list_cloud_providers` | List cloud providers available to an account | `account_id` | `actor.account.cloud.providers` query | read |
+| 47 | `get_workload` | Get a workload by GUID | `workload_guid` | `actor.entity(guid) { ... on WorkloadEntity { ... } }` query | read |
 
 ---
 

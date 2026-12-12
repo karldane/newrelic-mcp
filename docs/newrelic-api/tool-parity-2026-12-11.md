@@ -1,6 +1,6 @@
 # New Relic NerdGraph tool parity inventory (2026-12-11)
 
-Baseline: `newrelic-api-2026-12-11` (`eu` schema). Registered tools measured from `newrelic/newrelic.go`: **57** (including `nrql_async_query` and `nrql_query_progress`).
+Baseline: `newrelic-api-2026-12-11` (`eu` schema). Registered tools measured from `newrelic/newrelic.go`: **58** (including `nrql_async_query` and `nrql_query_progress`).
 
 **Workload limitation:** `list_workloads` remains **partial**. Its legacy `workloads`/`workloadStatus` fields are deprecated or unproven against the pinned EU schema; validate the schema-backed `collection`/`collections` contract before changing that status.
 
@@ -35,7 +35,7 @@ The JSON file is the canonical deterministic record; this table is rendered from
 | `get_alert_conditions` | implemented | alerting | yes | actor, actor, newrelic/newrelic_tools.go:113 | docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md (a6d00751d655) | read |
 | `get_alert_policy` | implemented | alerting | yes | actor, actor, newrelic/alert_policy_tools.go:16 | docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md (a6d00751d655) | read |
 | `get_alert_violations` | implemented | alerting | yes | actor, actor, newrelic/newrelic_tools.go:375 | docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md (a6d00751d655) | read |
-| `get_apm_metrics` | partial | apm | yes | actor, actor, newrelic/newrelic.go:574 | none recorded | read |
+| `get_apm_metrics` | partial | apm | yes | actor, actor, newrelic/newrelic.go:575 | none recorded | read |
 | `get_application_metrics` | partial | apm | yes | actor, actor, newrelic/newrelic_tools.go:306 | none recorded | read |
 | `get_dashboard` | implemented | dashboards | yes | actor, actor, newrelic/dashboard_crud_tools.go:16 | docs/apis/nerdgraph/examples/nerdgraph-dashboards.md (81803e0cd2c4) | read |
 | `get_dashboard_data` | implemented | dashboards | yes | actor, actor, newrelic/newrelic_tools.go:898 | docs/apis/nerdgraph/examples/nerdgraph-dashboards.md (81803e0cd2c4) | read |
@@ -46,8 +46,9 @@ The JSON file is the canonical deterministic record; this table is rendered from
 | `get_transaction_traces` | partial | traces | yes | newrelic/newrelic_tools.go:444, NRQL | none recorded | read |
 | `get_workflow` | implemented | workflows | yes | actor, actor, newrelic/workflows_tools.go:119 | docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md (736de4bf8db5) | read |
 | `get_workload` | implemented | workloads | yes | actor, actor, newrelic/workloads_tools.go:120 | docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md (1fe59ea6bf2a) | read |
-| `list_alerts` | implemented | alerting | yes | actor, actor, newrelic/newrelic.go:484 | docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md (a6d00751d655) | read |
+| `list_alerts` | implemented | alerting | yes | actor, actor, newrelic/newrelic.go:485 | docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md (a6d00751d655) | read |
 | `list_applications` | partial | apm | yes | actor, actor, newrelic/newrelic_tools.go:17 | none recorded | read |
+| `list_cloud_providers` | implemented | cloud-integrations | yes | actor, actor, newrelic/cloud_tools.go:16 | docs/apis/nerdgraph/examples/nerdgraph-cloud-integrations-api-tutorial.md (a8b4711ee332) | read |
 | `list_dashboards` | implemented | dashboards | yes | actor, actor, newrelic/newrelic_tools.go:809 | docs/apis/nerdgraph/examples/nerdgraph-dashboards.md (81803e0cd2c4) | read |
 | `list_destinations` | implemented | notifications | yes | actor, actor, newrelic/notifications_tools.go:106 | docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md (736de4bf8db5) | read |
 | `list_notification_channels` | implemented | notifications | yes | actor, actor, newrelic/notifications_tools.go:15 | docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md (736de4bf8db5) | read |
@@ -60,13 +61,13 @@ The JSON file is the canonical deterministic record; this table is rendered from
 | `list_workloads` | partial | workloads | yes | actor, actor, newrelic/workloads_tools.go:15 | docs/apis/nerdgraph/examples/nerdgraph-workloads-api-tutorials.md (1fe59ea6bf2a) | read |
 | `mute_alert_condition` | documented-but-missing | alerting | no | none recorded | docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md (a6d00751d655) | write |
 | `nrql_async_query` | implemented | querying | yes | actor, actor, newrelic/async_nrql_tools.go:184 | docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md (3c1311420ba2), docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md (753df898c9d4) | read |
-| `nrql_query` | implemented | querying | yes | actor, actor, newrelic/newrelic.go:426 | docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md (3c1311420ba2), docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md (753df898c9d4) | read |
+| `nrql_query` | implemented | querying | yes | actor, actor, newrelic/newrelic.go:427 | docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md (3c1311420ba2), docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md (753df898c9d4) | read |
 | `nrql_query_progress` | implemented | querying | yes | actor, actor, newrelic/async_nrql_tools.go:223 | docs/apis/nerdgraph/examples/async-queries-nrql-tutorial.md (3c1311420ba2), docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph.md (753df898c9d4) | read |
 | `query_traces` | partial | traces | yes | actor, actor, newrelic/newrelic_tools.go:224 | none recorded | read |
 | `remove_entity_tags` | implemented | tags | yes | taggingDeleteTagFromEntity, taggingDeleteTagFromEntity, newrelic/tags_tools.go:219 | docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md (24be6fc0bd7d) | write |
 | `replace_entity_tags` | implemented | tags | yes | taggingReplaceTagsOnEntity, taggingReplaceTagsOnEntity, newrelic/tags_tools.go:321 | docs/apis/nerdgraph/examples/nerdgraph-tagging-api-tutorial.md (24be6fc0bd7d) | write |
 | `search_entities` | implemented | entities | yes | actor, actor, newrelic/entity_ops_tools.go:16 | docs/apis/nerdgraph/examples/nerdgraph-entities-api-tutorial.md (c937011ace87) | read |
-| `search_logs` | partial | logs | yes | actor, actor, newrelic/newrelic.go:643 | none recorded | read |
+| `search_logs` | partial | logs | yes | actor, actor, newrelic/newrelic.go:644 | none recorded | read |
 | `tail_logs` | partial | logs | yes | actor, actor, newrelic/newrelic_tools.go:591 | none recorded | read |
 | `test_workflow` | documented-but-missing | workflows | no | none recorded | docs/apis/nerdgraph/examples/nerdgraph-api-workflows.md (736de4bf8db5) | write |
 | `update_alert_condition` | documented-but-missing | alerting | no | none recorded | docs/apis/nerdgraph/examples/nerdgraph-api-alerts-policies.md (a6d00751d655) | write |
@@ -78,6 +79,6 @@ The JSON file is the canonical deterministic record; this table is rendered from
 
 ## Evidence and scope
 
-- **Registered:** 57 unique tool names extracted from Go registration calls; the count is independent of README prose.
+- **Registered:** 58 unique tool names extracted from Go registration calls; the count is independent of README prose.
 - **Status:** `implemented` requires schema and documentation evidence; `partial` identifies registered tools lacking one or more evidence dimensions; `documented-but-missing` identifies specification candidates without a registration.
 - **Out of scope:** live API calls, credential validation, undocumented capabilities outside the pinned schema/docs snapshot, and tool implementation changes.
