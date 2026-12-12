@@ -21,6 +21,22 @@ func alertAccountID(ctx framework.CallContext, client *Client, providedID string
 	return parsed, nil
 }
 
+func alertIncidentPreference(value string, useDefault bool) (string, error) {
+	preference := strings.ToUpper(strings.TrimSpace(value))
+	if preference == "" && useDefault {
+		preference = "PER_CONDITION"
+	}
+	if preference == "" {
+		return "", nil
+	}
+	switch preference {
+	case "CUSTOM", "PER_CONDITION", "PER_CONDITION_AND_TARGET", "PER_POLICY":
+		return preference, nil
+	default:
+		return "", fmt.Errorf("incident_preference must be CUSTOM, PER_CONDITION, PER_CONDITION_AND_TARGET, or PER_POLICY")
+	}
+}
+
 type GetAlertPolicyTool struct {
 	framework.BaseTool
 	client *Client
@@ -45,15 +61,15 @@ func (t *GetAlertPolicyTool) Handle(ctx framework.CallContext, args map[string]i
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: policy_id")
 	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := alertAccountID(ctx, t.client, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`{
+	gql := `query GetAlertPolicy($accountId: Int!, $policyId: ID!) {
 	  actor {
-		account(id: %s) {
+		account(id: $accountId) {
 		  alerts {
-			policy(id: "%s") {
+			policy(id: $policyId) {
 			  id
 			  name
 			  incidentPreference
@@ -61,8 +77,8 @@ func (t *GetAlertPolicyTool) Handle(ctx framework.CallContext, args map[string]i
 		  }
 		}
 	  }
-	}`, aid, policyID)
-	acct, err := t.client.nerdGraphQuery(ctx, gql)
+	}`
+	acct, err := t.client.nerdGraphQueryWithVariables(ctx, gql, map[string]interface{}{"accountId": aid, "policyId": policyID})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query alert policy: %w", err)
 	}
@@ -103,7 +119,7 @@ func (t *GetAlertPolicyTool) OutputSchema() *mcp.ToolOutputSchema {
 					},
 					"incidentPreference": map[string]interface{}{
 						"type":        "string",
-						"description": "Incident rollup preference (PER_POLICY, PER_CONDITION, or PER_CONDITION_AND_TARGET)",
+						"description": "Incident rollup preference (CUSTOM, PER_POLICY, PER_CONDITION, or PER_CONDITION_AND_TARGET)",
 					},
 				},
 			},
@@ -127,7 +143,7 @@ func (t *CreateAlertPolicyTool) Schema() mcp.ToolInputSchema {
 		Type: "object",
 		Properties: map[string]interface{}{
 			"name":                map[string]interface{}{"type": "string", "description": "Policy name"},
-			"incident_preference": map[string]interface{}{"type": "string", "description": "PER_POLICY, PER_CONDITION, or PER_CONDITION_AND_TARGET", "default": "PER_CONDITION"},
+			"incident_preference": map[string]interface{}{"type": "string", "description": "CUSTOM, PER_POLICY, PER_CONDITION, or PER_CONDITION_AND_TARGET", "default": "PER_CONDITION"},
 			"account_id":          map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
 		Required: []string{"name"},
@@ -139,25 +155,29 @@ func (t *CreateAlertPolicyTool) Handle(ctx framework.CallContext, args map[strin
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: name")
 	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := t.client.getOrDetectAccountIDInt32(ctx, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
 	incidentPref, _ := args["incident_preference"].(string)
-	if incidentPref == "" {
-		incidentPref = "PER_CONDITION"
+	incidentPref, err = alertIncidentPreference(incidentPref, true)
+	if err != nil {
+		return framework.TextResult(""), err
 	}
-	gql := fmt.Sprintf(`mutation {
+	gql := `mutation CreateAlertPolicy($accountId: Int!, $policy: AlertsPolicyInput!) {
 	  alertsPolicyCreate(
-		accountId: %s
-		policy: { name: "%s", incidentPreference: %s }
+		accountId: $accountId
+		policy: $policy
 	  ) {
 		id
 		name
 		incidentPreference
 	  }
-	}`, aid, escapeString(name), incidentPref)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+	}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{
+		"accountId": aid,
+		"policy":    map[string]interface{}{"name": name, "incidentPreference": incidentPref},
+	})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to create alert policy: %w", err)
 	}
@@ -220,7 +240,7 @@ func (t *UpdateAlertPolicyTool) Schema() mcp.ToolInputSchema {
 		Properties: map[string]interface{}{
 			"policy_id":           map[string]interface{}{"type": "string", "description": "Alert policy ID"},
 			"name":                map[string]interface{}{"type": "string", "description": "New policy name"},
-			"incident_preference": map[string]interface{}{"type": "string", "description": "PER_POLICY, PER_CONDITION, or PER_CONDITION_AND_TARGET"},
+			"incident_preference": map[string]interface{}{"type": "string", "description": "CUSTOM, PER_POLICY, PER_CONDITION, or PER_CONDITION_AND_TARGET"},
 			"account_id":          map[string]interface{}{"type": "string", "description": "Account ID (optional)"},
 		},
 		Required: []string{"policy_id", "name"},
@@ -233,28 +253,31 @@ func (t *UpdateAlertPolicyTool) Handle(ctx framework.CallContext, args map[strin
 		return framework.TextResult(""), fmt.Errorf("policy_id and name are required")
 	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := t.client.getOrDetectAccountIDInt32(ctx, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	safeName := escapeString(name)
 	incidentPref, _ := args["incident_preference"].(string)
-	var prefPart string
-	if incidentPref != "" {
-		prefPart = fmt.Sprintf(", incidentPreference: %s", incidentPref)
+	incidentPref, err = alertIncidentPreference(incidentPref, false)
+	if err != nil {
+		return framework.TextResult(""), err
 	}
-	gql := fmt.Sprintf(`mutation {
+	policy := map[string]interface{}{"name": name}
+	if incidentPref != "" {
+		policy["incidentPreference"] = incidentPref
+	}
+	gql := `mutation UpdateAlertPolicy($accountId: Int!, $id: ID!, $policy: AlertsPolicyUpdateInput!) {
 	  alertsPolicyUpdate(
-		accountId: %s
-		id: "%s"
-		policy: { name: "%s"%s }
+		accountId: $accountId
+		id: $id
+		policy: $policy
 	  ) {
 		id
 		name
 		incidentPreference
 	  }
-	}`, aid, policyID, safeName, prefPart)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+	}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"accountId": aid, "id": policyID, "policy": policy})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to update alert policy: %w", err)
 	}
@@ -327,16 +350,16 @@ func (t *DeleteAlertPolicyTool) Handle(ctx framework.CallContext, args map[strin
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: policy_id")
 	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := t.client.getOrDetectAccountIDInt32(ctx, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`mutation {
-	  alertsPolicyDelete(accountId: %s, id: "%s") {
+	gql := `mutation DeleteAlertPolicy($accountId: Int!, $id: ID!) {
+	  alertsPolicyDelete(accountId: $accountId, id: $id) {
 		id
 	  }
-	}`, aid, policyID)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+	}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"accountId": aid, "id": policyID})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to delete alert policy: %w", err)
 	}

@@ -72,13 +72,13 @@ func (t *ListWorkflowsTool) Schema() mcp.ToolInputSchema {
 }
 func (t *ListWorkflowsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := t.client.getOrDetectAccountIDInt32(ctx, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`{
+	gql := `query ListWorkflows($accountId: Int!) {
 	  actor {
-		account(id: %s) {
+		account(id: $accountId) {
 		  aiWorkflows {
 			workflows {
 			  entities {
@@ -91,8 +91,8 @@ func (t *ListWorkflowsTool) Handle(ctx framework.CallContext, args map[string]in
 		  }
 		}
 	  }
-	}`, aid)
-	acct, err := t.client.nerdGraphQuery(ctx, gql)
+	}`
+	acct, err := t.client.nerdGraphQueryWithVariables(ctx, gql, map[string]interface{}{"accountId": aid})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query workflows: %w", err)
 	}
@@ -181,15 +181,15 @@ func (t *GetWorkflowTool) Handle(ctx framework.CallContext, args map[string]inte
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: workflow_id")
 	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := t.client.getOrDetectAccountIDInt32(ctx, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`{
+	gql := `query GetWorkflow($accountId: Int!, $filters: AiWorkflowsFilters!) {
 	  actor {
-		account(id: %s) {
+		account(id: $accountId) {
 		  aiWorkflows {
-			workflows(filters: {id: "%s"}) {
+			workflows(filters: $filters) {
 			  entities {
 				id
 				name
@@ -199,8 +199,11 @@ func (t *GetWorkflowTool) Handle(ctx framework.CallContext, args map[string]inte
 		  }
 		}
 	  }
-	}`, aid, workflowID)
-	acct, err := t.client.nerdGraphQuery(ctx, gql)
+	}`
+	acct, err := t.client.nerdGraphQueryWithVariables(ctx, gql, map[string]interface{}{
+		"accountId": aid,
+		"filters":   map[string]interface{}{"id": workflowID},
+	})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query workflow: %w", err)
 	}

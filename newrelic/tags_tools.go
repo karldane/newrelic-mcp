@@ -15,7 +15,7 @@ type GetEntityTagsTool struct {
 
 func (t *GetEntityTagsTool) Name() string        { return "get_entity_tags" }
 func (t *GetEntityTagsTool) Description() string { return "Get all tags for an entity" }
-func (t *GetEntityTagsTool) Title() string        { return "Entity Tags" }
+func (t *GetEntityTagsTool) Title() string       { return "Entity Tags" }
 func (t *GetEntityTagsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -30,9 +30,9 @@ func (t *GetEntityTagsTool) Handle(ctx framework.CallContext, args map[string]in
 	if entityGUID == "" {
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: entity_guid")
 	}
-	gql := fmt.Sprintf(`{
+	gql := `query GetEntityTags($guid: EntityGuid!) {
 	  actor {
-		entity(guid: "%s") {
+		entity(guid: $guid) {
 		  guid
 		  tags {
 			key
@@ -40,8 +40,8 @@ func (t *GetEntityTagsTool) Handle(ctx framework.CallContext, args map[string]in
 		  }
 		}
 	  }
-	}`, entityGUID)
-	actor, err := t.client.actorGraphQuery(ctx, gql)
+	}`
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{"guid": entityGUID})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query entity tags: %w", err)
 	}
@@ -107,9 +107,11 @@ type AddEntityTagsTool struct {
 	client *Client
 }
 
-func (t *AddEntityTagsTool) Name() string        { return "add_entity_tags" }
-func (t *AddEntityTagsTool) Description() string { return "Add tags to an entity (requires --write-enabled)" }
-func (t *AddEntityTagsTool) Title() string        { return "Add Tags" }
+func (t *AddEntityTagsTool) Name() string { return "add_entity_tags" }
+func (t *AddEntityTagsTool) Description() string {
+	return "Add tags to an entity (requires --write-enabled)"
+}
+func (t *AddEntityTagsTool) Title() string { return "Add Tags" }
 func (t *AddEntityTagsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -132,31 +134,19 @@ func (t *AddEntityTagsTool) Handle(ctx framework.CallContext, args map[string]in
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	tagPairs := strings.Split(tagsStr, ",")
-	var tagInputs []string
-	for _, pair := range tagPairs {
-		pair = strings.TrimSpace(pair)
-		parts := strings.SplitN(pair, "=", 2)
-		key := strings.TrimSpace(parts[0])
-		val := ""
-		if len(parts) > 1 {
-			val = strings.TrimSpace(parts[1])
-		}
-		tagInputs = append(tagInputs, fmt.Sprintf(`{ key: "%s", values: ["%s"] }`, escapeString(key), escapeString(val)))
-	}
-	tagsParam := "[" + strings.Join(tagInputs, ",") + "]"
-	gql := fmt.Sprintf(`mutation {
+	tags := entityTagInputs(tagsStr)
+	gql := `mutation AddEntityTags($guid: EntityGuid!, $tags: [TaggingTagInput!]!) {
 	  taggingAddTagsToEntity(
-		guid: "%s"
-		tags: %s
+		guid: $guid
+		tags: $tags
 	  ) {
 		errors {
 		  type
 		  description
 		}
 	  }
-	}`, entityGUID, tagsParam)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+	}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"guid": entityGUID, "tags": tags})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to add tags: %w", err)
 	}
@@ -175,6 +165,21 @@ func (t *AddEntityTagsTool) Handle(ctx framework.CallContext, args map[string]in
 		return framework.TextResult(""), fmt.Errorf("API error: %s", desc)
 	}
 	return framework.TextResult(fmt.Sprintf("Added tags to %s", entityGUID)), nil
+}
+
+func entityTagInputs(tags string) []interface{} {
+	pairs := strings.Split(tags, ",")
+	inputs := make([]interface{}, 0, len(pairs))
+	for _, pair := range pairs {
+		parts := strings.SplitN(strings.TrimSpace(pair), "=", 2)
+		key := strings.TrimSpace(parts[0])
+		value := ""
+		if len(parts) > 1 {
+			value = strings.TrimSpace(parts[1])
+		}
+		inputs = append(inputs, map[string]interface{}{"key": key, "values": []string{value}})
+	}
+	return inputs
 }
 func (t *AddEntityTagsTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(
@@ -216,9 +221,11 @@ type RemoveEntityTagsTool struct {
 	client *Client
 }
 
-func (t *RemoveEntityTagsTool) Name() string        { return "remove_entity_tags" }
-func (t *RemoveEntityTagsTool) Description() string { return "Remove tags from an entity (requires --write-enabled)" }
-func (t *RemoveEntityTagsTool) Title() string        { return "Remove Tags" }
+func (t *RemoveEntityTagsTool) Name() string { return "remove_entity_tags" }
+func (t *RemoveEntityTagsTool) Description() string {
+	return "Remove tags from an entity (requires --write-enabled)"
+}
+func (t *RemoveEntityTagsTool) Title() string { return "Remove Tags" }
 func (t *RemoveEntityTagsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -242,23 +249,22 @@ func (t *RemoveEntityTagsTool) Handle(ctx framework.CallContext, args map[string
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
 	parts := strings.Split(tagKeys, ",")
-	var quoted []string
+	keys := make([]string, 0, len(parts))
 	for _, p := range parts {
-		quoted = append(quoted, fmt.Sprintf("%q", strings.TrimSpace(p)))
+		keys = append(keys, strings.TrimSpace(p))
 	}
-	keysParam := "[" + strings.Join(quoted, ",") + "]"
-	gql := fmt.Sprintf(`mutation {
+	gql := `mutation RemoveEntityTags($guid: EntityGuid!, $tagKeys: [String!]!) {
 	  taggingDeleteTagFromEntity(
-		guid: "%s"
-		tagKeys: %s
+		guid: $guid
+		tagKeys: $tagKeys
 	  ) {
 		errors {
 		  type
 		  description
 		}
 	  }
-	}`, entityGUID, keysParam)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+	}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"guid": entityGUID, "tagKeys": keys})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to remove tags: %w", err)
 	}
@@ -318,9 +324,11 @@ type ReplaceEntityTagsTool struct {
 	client *Client
 }
 
-func (t *ReplaceEntityTagsTool) Name() string        { return "replace_entity_tags" }
-func (t *ReplaceEntityTagsTool) Description() string { return "Replace all tags on an entity (requires --write-enabled)" }
-func (t *ReplaceEntityTagsTool) Title() string        { return "Replace Tags" }
+func (t *ReplaceEntityTagsTool) Name() string { return "replace_entity_tags" }
+func (t *ReplaceEntityTagsTool) Description() string {
+	return "Replace all tags on an entity (requires --write-enabled)"
+}
+func (t *ReplaceEntityTagsTool) Title() string { return "Replace Tags" }
 func (t *ReplaceEntityTagsTool) Schema() mcp.ToolInputSchema {
 	return mcp.ToolInputSchema{
 		Type: "object",
@@ -343,31 +351,19 @@ func (t *ReplaceEntityTagsTool) Handle(ctx framework.CallContext, args map[strin
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	tagPairs := strings.Split(tagsStr, ",")
-	var tagInputs []string
-	for _, pair := range tagPairs {
-		pair = strings.TrimSpace(pair)
-		parts := strings.SplitN(pair, "=", 2)
-		key := strings.TrimSpace(parts[0])
-		val := ""
-		if len(parts) > 1 {
-			val = strings.TrimSpace(parts[1])
-		}
-		tagInputs = append(tagInputs, fmt.Sprintf(`{ key: "%s", values: ["%s"] }`, escapeString(key), escapeString(val)))
-	}
-	tagsParam := "[" + strings.Join(tagInputs, ",") + "]"
-	gql := fmt.Sprintf(`mutation {
+	tags := entityTagInputs(tagsStr)
+	gql := `mutation ReplaceEntityTags($guid: EntityGuid!, $tags: [TaggingTagInput!]!) {
 	  taggingReplaceTagsOnEntity(
-		guid: "%s"
-		tags: %s
+		guid: $guid
+		tags: $tags
 	  ) {
 		errors {
 		  type
 		  description
 		}
 	  }
-	}`, entityGUID, tagsParam)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+	}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"guid": entityGUID, "tags": tags})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to replace tags: %w", err)
 	}

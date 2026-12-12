@@ -133,7 +133,11 @@ func (c *Client) actorGraphQueryWithVariables(ctx context.Context, gql string, v
 }
 
 func (c *Client) nerdGraphQuery(ctx context.Context, gql string) (map[string]interface{}, error) {
-	result, err := c.Query(ctx, gql, nil)
+	return c.nerdGraphQueryWithVariables(ctx, gql, nil)
+}
+
+func (c *Client) nerdGraphQueryWithVariables(ctx context.Context, gql string, variables map[string]interface{}) (map[string]interface{}, error) {
+	result, err := c.Query(ctx, gql, variables)
 	if err != nil {
 		return nil, err
 	}
@@ -188,6 +192,18 @@ func (c *Client) getOrDetectAccountID(ctx context.Context, providedID string) (s
 		return providedID, nil
 	}
 	return c.GetAccountID(ctx)
+}
+
+func (c *Client) getOrDetectAccountIDInt32(ctx context.Context, providedID string) (int64, error) {
+	accountID, err := c.getOrDetectAccountID(ctx, providedID)
+	if err != nil {
+		return 0, err
+	}
+	parsed, err := strconv.ParseInt(accountID, 10, 32)
+	if err != nil || parsed <= 0 {
+		return 0, fmt.Errorf("invalid account_id: must be a positive 32-bit integer")
+	}
+	return parsed, nil
 }
 
 // executeNRQL sends an NRQL query via NerdGraph and returns the results array.

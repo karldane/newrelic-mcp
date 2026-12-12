@@ -133,9 +133,9 @@ func (t *GetSyntheticMonitorTool) Handle(ctx framework.CallContext, args map[str
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`{
+	gql := `query GetSyntheticMonitor($guid: EntityGuid!) {
 	  actor {
-		entity(guid: "%s") {
+		entity(guid: $guid) {
 		  ... on SyntheticMonitorEntityOutline {
 			guid
 			name
@@ -144,8 +144,8 @@ func (t *GetSyntheticMonitorTool) Handle(ctx framework.CallContext, args map[str
 		  }
 		}
 	  }
-	}`, monitorGUID)
-	actor, err := t.client.actorGraphQuery(ctx, gql)
+	}`
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{"guid": monitorGUID})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query monitor: %w", err)
 	}
@@ -299,47 +299,52 @@ func (t *CreatePingMonitorTool) Handle(ctx framework.CallContext, args map[strin
 		return framework.TextResult(""), fmt.Errorf("name and uri are required")
 	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
-	if err != nil {
-		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
-	}
 	locations, _ := args["locations"].(string)
-	locArray := `["US_EAST_1", "US_WEST_1"]`
-	if locations != "" {
-		parts := strings.Split(locations, ",")
-		var quoted []string
-		for _, p := range parts {
-			quoted = append(quoted, fmt.Sprintf("%q", strings.TrimSpace(p)))
-		}
-		locArray = "[" + strings.Join(quoted, ",") + "]"
-	}
 	period, _ := args["period"].(string)
 	if period == "" {
 		period = "EVERY_5_MINUTES"
+	}
+	if !validSyntheticMonitorPeriod(period) {
+		return framework.TextResult(""), fmt.Errorf("invalid period: unsupported synthetic monitor period")
 	}
 	status, _ := args["status"].(string)
 	if status == "" {
 		status = "ENABLED"
 	}
-	uriEscaped := escapeString(uri)
-	gql := fmt.Sprintf(`mutation {
-	  syntheticsCreateSimpleMonitor(
-		accountId: %s
-		monitor: {
-		  name: "%s"
-		  uri: "%s"
-		  locations: { public: %s }
-		  period: %s
-		  status: %s
+	if status != "ENABLED" && status != "DISABLED" {
+		return framework.TextResult(""), fmt.Errorf("invalid status: expected ENABLED or DISABLED")
+	}
+	publicLocations := make([]string, 0)
+	if locations == "" {
+		publicLocations = []string{"US_EAST_1", "US_WEST_1"}
+	} else {
+		for _, location := range strings.Split(locations, ",") {
+			publicLocations = append(publicLocations, strings.TrimSpace(location))
 		}
+	}
+	accountNumber, err := t.client.getOrDetectAccountIDInt32(ctx, accountID)
+	if err != nil {
+		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
+	}
+	monitor := map[string]interface{}{
+		"name":      name,
+		"uri":       uri,
+		"locations": map[string]interface{}{"public": publicLocations},
+		"period":    period,
+		"status":    status,
+	}
+	gql := `mutation CreateSimpleMonitor($accountId: Int!, $monitor: SyntheticsCreateSimpleMonitorInput!) {
+	  syntheticsCreateSimpleMonitor(
+		accountId: $accountId
+		monitor: $monitor
 	  ) {
 		errors {
 		  type
 		  description
 		}
 	  }
-	}`, aid, escapeString(name), uriEscaped, locArray, period, status)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+	}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"accountId": accountNumber, "monitor": monitor})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to create monitor: %w", err)
 	}
@@ -356,6 +361,15 @@ func (t *CreatePingMonitorTool) Handle(ctx framework.CallContext, args map[strin
 		return framework.TextResult(""), fmt.Errorf("API error creating monitor")
 	}
 	return framework.TextResult(fmt.Sprintf("Created ping monitor: %s", name)), nil
+}
+
+func validSyntheticMonitorPeriod(value string) bool {
+	switch value {
+	case "EVERY_MINUTE", "EVERY_5_MINUTES", "EVERY_10_MINUTES", "EVERY_15_MINUTES", "EVERY_30_MINUTES", "EVERY_HOUR", "EVERY_6_HOURS", "EVERY_12_HOURS", "EVERY_DAY":
+		return true
+	default:
+		return false
+	}
 }
 func (t *CreatePingMonitorTool) EnforcerProfile(args map[string]interface{}) *framework.EnforcerProfile {
 	return framework.NewEnforcerProfile(
@@ -416,12 +430,12 @@ func (t *DeleteSyntheticMonitorTool) Handle(ctx framework.CallContext, args map[
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`mutation {
-	  syntheticsDeleteMonitor(guid: "%s") {
+	gql := `mutation DeleteSyntheticMonitor($guid: EntityGuid!) {
+	  syntheticsDeleteMonitor(guid: $guid) {
 		deletedGuid
 	  }
-	}`, monitorGUID)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+	}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"guid": monitorGUID})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to delete monitor: %w", err)
 	}

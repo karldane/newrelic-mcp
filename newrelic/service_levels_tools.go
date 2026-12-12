@@ -56,9 +56,9 @@ func (t *ListServiceLevelsTool) Handle(ctx framework.CallContext, args map[strin
 	if entityGUID == "" {
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: entity_guid")
 	}
-	gql := fmt.Sprintf(`{
+	gql := `query ListServiceLevels($guid: EntityGuid!) {
 	  actor {
-		entity(guid: "%s") {
+		entity(guid: $guid) {
 		  guid
 		  ... on EntityInterfaceWithServiceLevel {
 			serviceLevel {
@@ -72,8 +72,8 @@ func (t *ListServiceLevelsTool) Handle(ctx framework.CallContext, args map[strin
 		  }
 		}
 	  }
-	}`, entityGUID)
-	actor, err := t.client.actorGraphQuery(ctx, gql)
+	}`
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{"guid": entityGUID})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query service levels: %w", err)
 	}

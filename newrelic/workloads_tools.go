@@ -129,9 +129,9 @@ func (t *GetWorkloadTool) Handle(ctx framework.CallContext, args map[string]inte
 	if workloadGUID == "" {
 		return framework.TextResult(""), fmt.Errorf("missing required parameter: workload_guid")
 	}
-	gql := fmt.Sprintf(`{
+	gql := `query GetWorkload($guid: EntityGuid!) {
 	  actor {
-		entity(guid: "%s") {
+		entity(guid: $guid) {
 		  guid
 		  name
 		  ... on WorkloadEntity {
@@ -141,8 +141,8 @@ func (t *GetWorkloadTool) Handle(ctx framework.CallContext, args map[string]inte
 		  }
 		}
 	  }
-	}`, workloadGUID)
-	actor, err := t.client.actorGraphQuery(ctx, gql)
+	}`
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{"guid": workloadGUID})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query workload: %w", err)
 	}

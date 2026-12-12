@@ -97,13 +97,13 @@ func (t *ListNotificationChannelsTool) Schema() mcp.ToolInputSchema {
 }
 func (t *ListNotificationChannelsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := t.client.getOrDetectAccountIDInt32(ctx, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`{
+	gql := `query ListNotificationChannels($accountId: Int!) {
 	  actor {
-		account(id: %s) {
+		account(id: $accountId) {
 		  aiNotifications {
 			channels {
 			  entities {
@@ -116,8 +116,8 @@ func (t *ListNotificationChannelsTool) Handle(ctx framework.CallContext, args ma
 		  }
 		}
 	  }
-	}`, aid)
-	acct, err := t.client.nerdGraphQuery(ctx, gql)
+	}`
+	acct, err := t.client.nerdGraphQueryWithVariables(ctx, gql, map[string]interface{}{"accountId": aid})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query notification channels: %w", err)
 	}
@@ -188,13 +188,13 @@ func (t *ListDestinationsTool) Schema() mcp.ToolInputSchema {
 }
 func (t *ListDestinationsTool) Handle(ctx framework.CallContext, args map[string]interface{}) (framework.ToolResult, error) {
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := t.client.getOrDetectAccountIDInt32(ctx, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`{
+	gql := `query ListNotificationDestinations($accountId: Int!) {
 	  actor {
-		account(id: %s) {
+		account(id: $accountId) {
 		  aiNotifications {
 			destinations {
 			  entities {
@@ -208,8 +208,8 @@ func (t *ListDestinationsTool) Handle(ctx framework.CallContext, args map[string
 		  }
 		}
 	  }
-	}`, aid)
-	acct, err := t.client.nerdGraphQuery(ctx, gql)
+	}`
+	acct, err := t.client.nerdGraphQueryWithVariables(ctx, gql, map[string]interface{}{"accountId": aid})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query destinations: %w", err)
 	}

@@ -326,9 +326,9 @@ func (t *GetDashboardTool) Handle(ctx framework.CallContext, args map[string]int
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`{
+	gql := `query GetDashboard($guid: EntityGuid!) {
 	  actor {
-		entity(guid: "%s") {
+		entity(guid: $guid) {
 		  ... on DashboardEntity {
 			guid
 			name
@@ -346,8 +346,8 @@ func (t *GetDashboardTool) Handle(ctx framework.CallContext, args map[string]int
 		  }
 		}
 	  }
-	}`, guid)
-	actor, err := t.client.actorGraphQuery(ctx, gql)
+	}`
+	actor, err := t.client.actorGraphQueryWithVariables(ctx, gql, map[string]interface{}{"guid": guid})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to query dashboard: %w", err)
 	}
@@ -465,7 +465,7 @@ func (t *CreateDashboardTool) Handle(ctx framework.CallContext, args map[string]
 		return framework.TextResult(""), fmt.Errorf("name and nrql_query are required")
 	}
 	accountID, _ := args["account_id"].(string)
-	aid, err := t.client.getOrDetectAccountID(ctx, accountID)
+	aid, err := t.client.getOrDetectAccountIDInt32(ctx, accountID)
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
@@ -473,6 +473,11 @@ func (t *CreateDashboardTool) Handle(ctx framework.CallContext, args map[string]
 	permissions, _ := args["permissions"].(string)
 	if permissions == "" {
 		permissions = "PRIVATE"
+	}
+	switch permissions {
+	case "PRIVATE", "PUBLIC_READ_ONLY", "PUBLIC_READ_WRITE":
+	default:
+		return framework.TextResult(""), fmt.Errorf("invalid permissions: unsupported dashboard permission")
 	}
 	widgetTitle, _ := args["widget_title"].(string)
 	if widgetTitle == "" {
@@ -482,29 +487,26 @@ func (t *CreateDashboardTool) Handle(ctx framework.CallContext, args map[string]
 	if vis == "" {
 		vis = "viz.billboard"
 	}
-	safeName := escapeString(name)
-	safeDesc := escapeString(desc)
-	safeWidgetTitle := escapeString(widgetTitle)
-	safeNRQL := escapeString(nrqlQuery)
-	gql := fmt.Sprintf(`mutation {
+	dashboard := map[string]interface{}{
+		"name":        name,
+		"description": desc,
+		"permissions": permissions,
+		"pages": []interface{}{map[string]interface{}{
+			"name": "Page 1",
+			"widgets": []interface{}{map[string]interface{}{
+				"visualization": map[string]interface{}{"id": vis},
+				"layout":        map[string]interface{}{"column": 1, "row": 1, "height": 3, "width": 4},
+				"title":         widgetTitle,
+				"rawConfiguration": map[string]interface{}{
+					"nrqlQueries": []interface{}{map[string]interface{}{"accountIds": []int64{aid}, "query": nrqlQuery}},
+				},
+			}},
+		}},
+	}
+	gql := `mutation CreateDashboard($accountId: Int!, $dashboard: DashboardInput!) {
 	  dashboardCreate(
-		accountId: %s
-		dashboard: {
-		  name: "%s"
-		  description: "%s"
-		  permissions: %s
-		  pages: [{
-			name: "Page 1"
-			widgets: [{
-			  visualization: { id: "%s" }
-			  layout: { column: 1, row: 1, height: 3, width: 4 }
-			  title: "%s"
-			  rawConfiguration: {
-				nrqlQueries: [{ accountIds: [%s], query: "%s" }]
-			  }
-			}]
-		  }]
-		}
+		accountId: $accountId
+		dashboard: $dashboard
 	  ) {
 		entityResult {
 		  guid
@@ -512,8 +514,8 @@ func (t *CreateDashboardTool) Handle(ctx framework.CallContext, args map[string]
 		}
 		errors { type description }
 	  }
-	}`, aid, safeName, safeDesc, permissions, vis, safeWidgetTitle, aid, safeNRQL)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+	}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"accountId": aid, "dashboard": dashboard})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to create dashboard: %w", err)
 	}
@@ -721,13 +723,13 @@ func (t *DeleteDashboardTool) Handle(ctx framework.CallContext, args map[string]
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to get account ID: %w", err)
 	}
-	gql := fmt.Sprintf(`mutation {
-	  dashboardDelete(guid: "%s") {
+	gql := `mutation DeleteDashboard($guid: EntityGuid!) {
+	  dashboardDelete(guid: $guid) {
 		status
 		errors { type description }
 	  }
-	}`, guid)
-	data, err := t.client.rawGraphQuery(ctx, gql)
+	}`
+	data, err := t.client.rawGraphQueryWithVariables(ctx, gql, map[string]interface{}{"guid": guid})
 	if err != nil {
 		return framework.TextResult(""), fmt.Errorf("failed to delete dashboard: %w", err)
 	}
