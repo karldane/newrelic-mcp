@@ -24,9 +24,15 @@ cmp "$markdown" "$repo_root/docs/newrelic-api/tool-parity-2026-12-11.md"
 
 python3 - "$json1" <<'PY'
 import json, sys
+from pathlib import Path
 
 data = json.load(open(sys.argv[1], encoding="utf-8"))
 assert data["registeredCount"] == 58, data["registeredCount"]
+readme = Path("README.md").read_text(encoding="utf-8")
+assert "**58 registered MCP tools**" in readme
+assert "`list_teams`" in readme and "`list_cloud_providers`" in readme
+server = json.load(open("server.json", encoding="utf-8"))
+assert "58 tools" in server["description"], server["description"]
 entries = data["entries"]
 assert len({entry["name"] for entry in entries}) == len(entries)
 assert all(set(("name", "status", "category", "registered", "schemaEvidence", "documentation", "parameters", "safety", "notes")) <= set(entry) for entry in entries)

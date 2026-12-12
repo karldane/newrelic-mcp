@@ -4,14 +4,14 @@ A Go-native MCP (Model Context Protocol) server for the New Relic observability 
 
 ## Overview
 
-- **57 registered MCP tools** measured from `Server.registerTools` (including
-  `nrql_async_query` and `nrql_query_progress`); see the
+- **58 registered MCP tools** measured from `Server.registerTools` (including
+  `nrql_async_query`, `nrql_query_progress`, Teams, and cloud-provider tools); see the
   [2026-12-11 parity inventory](docs/newrelic-api/tool-parity-2026-12-11.md)
   for evidence and documented-but-missing candidates.
 - **Safety-first design**: every tool carries `EnforcerProfile` metadata (risk, impact, resource cost, PII flag, idempotency) for automated policy enforcement via MCP Bridge
 - **Write protection**: all mutation tools gated behind a `-write-enabled` flag; disabled by default
 - **Multi-region**: US, EU, and JP data center support (`NEWRELIC_REGION=us|eu|jp`)
-- **TDD-built**: current measured `newrelic` package coverage is 76.3%; the 80% project target remains pending.
+- **TDD-built**: current measured `newrelic` package coverage is 76.9% (`go test ./... -cover`); the 80% project target remains pending.
 
 ## Registries
 

@@ -249,3 +249,78 @@ func TestNRQLAsyncQueryPropagatesGraphQLErrors(t *testing.T) {
 		t.Fatalf("got error %v, want GraphQL error", err)
 	}
 }
+
+func TestNRQLAsyncQueryRejectsInvalidOptionsBeforeNetwork(t *testing.T) {
+	requests := 0
+	server := asyncNRQLServer(t, asyncResponse(map[string]interface{}{}), &requests)
+	_, err := server.ExecuteTool(context.Background(), "nrql_async_query", map[string]interface{}{
+		"account_id": "123", "query": "SELECT 1",
+		"options": map[string]interface{}{"invalid-name": true},
+	})
+	if err == nil || !strings.Contains(err.Error(), "invalid GraphQL input field name") {
+		t.Fatalf("got error %v, want invalid options error", err)
+	}
+	if requests != 0 {
+		t.Fatalf("made %d requests for invalid options", requests)
+	}
+}
+
+func TestGraphQLInputValueRejectsUnsupportedValues(t *testing.T) {
+	for name, value := range map[string]interface{}{
+		"unsupported type":   map[string]interface{}{"value": struct{}{}},
+		"invalid field name": map[string]interface{}{"bad-name": "value"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := graphqlInputValue(value); err == nil {
+				t.Fatal("expected GraphQL input encoding to fail")
+			}
+		})
+	}
+}
+
+func TestNRQLQueryProgressHandlesEmptyResult(t *testing.T) {
+	server := asyncNRQLServer(t, map[string]interface{}{
+		"data": map[string]interface{}{
+			"actor": map[string]interface{}{
+				"account": map[string]interface{}{
+					"nrqlQueryProgress": map[string]interface{}{},
+				},
+			},
+		},
+	}, new(int))
+	result, err := server.ExecuteTool(context.Background(), "nrql_query_progress", map[string]interface{}{
+		"account_id": "123", "query_id": "q-empty",
+	})
+	if err != nil {
+		t.Fatalf("progress query failed: %v", err)
+	}
+	if result.RawText != "No results found" {
+		t.Fatalf("got %q, want empty result message", result.RawText)
+	}
+}
+
+func TestNRQLAsyncQueryPropagatesNRQLError(t *testing.T) {
+	server := asyncNRQLServer(t, asyncResponse(map[string]interface{}{"error": "query timed out"}), new(int))
+	_, err := server.ExecuteTool(context.Background(), "nrql_async_query", map[string]interface{}{
+		"account_id": "123", "query": "SELECT 1",
+	})
+	if err == nil || !strings.Contains(err.Error(), "NRQL error: query timed out") {
+		t.Fatalf("got error %v, want NRQL error", err)
+	}
+}
+
+func TestNRQLQueryProgressRejectsMissingResultContainer(t *testing.T) {
+	server := asyncNRQLServer(t, map[string]interface{}{
+		"data": map[string]interface{}{
+			"actor": map[string]interface{}{
+				"account": map[string]interface{}{},
+			},
+		},
+	}, new(int))
+	_, err := server.ExecuteTool(context.Background(), "nrql_query_progress", map[string]interface{}{
+		"account_id": "123", "query_id": "q-1",
+	})
+	if err == nil || !strings.Contains(err.Error(), "no nrql query progress result") {
+		t.Fatalf("got error %v, want missing result error", err)
+	}
+}
