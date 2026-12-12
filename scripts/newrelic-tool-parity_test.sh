@@ -30,6 +30,44 @@ bash "$script" "$baseline" >"$json1"
 bash "$script" "$baseline" >"$json2"
 cmp "$json1" "$json2"
 
+# Compare the checked-in contract against the actual local MCP tools/list response.
+python3 - "$repo_root" <<'PY'
+import json, os, subprocess, sys
+from pathlib import Path
+
+repo = Path(sys.argv[1])
+env = os.environ.copy()
+env["NEWRELIC_API_KEY"] = "local-contract-capture-only"
+env["NEWRELIC_REGION"] = "eu"
+env.pop("WRITE_ENABLED", None)
+requests = "\n".join([
+    json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+        "protocolVersion": "2025-03-26", "capabilities": {},
+        "clientInfo": {"name": "contract-capture", "version": "1.0"},
+    }}),
+    json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+    json.dumps({"jsonrpc": "2.0", "id": 2, "method": "tools/list", "params": {}}),
+]) + "\n"
+proc = subprocess.run(["go", "run", "."], cwd=repo, env=env, input=requests,
+                      text=True, capture_output=True, check=True, timeout=120)
+response = next((json.loads(line) for line in proc.stdout.splitlines()
+                 if line.startswith("{") and json.loads(line).get("id") == 2), None)
+if response is None or "tools" not in response.get("result", {}):
+    raise SystemExit("local MCP server did not return a tools/list result")
+actual = sorted(response["result"]["tools"], key=lambda tool: tool["name"])
+snapshot = json.loads((repo / "docs/newrelic-api/tool-list-contracts-2026-12-12.json").read_text(encoding="utf-8"))
+expected = sorted(snapshot.get("tools", []), key=lambda tool: tool["name"])
+if actual != expected:
+    actual_names = {tool["name"] for tool in actual}
+    expected_names = {tool["name"] for tool in expected}
+    missing = sorted(actual_names - expected_names)
+    extra = sorted(expected_names - actual_names)
+    changed = sorted(name for name in actual_names & expected_names
+                     if next(tool for tool in actual if tool["name"] == name)
+                     != next(tool for tool in expected if tool["name"] == name))
+    raise SystemExit(f"local tools/list contract mismatch: missing={missing}, extra={extra}, changed={changed}")
+PY
+
 # Checked-in inventory artifacts must be reproducible from the current source.
 cmp "$json1" "$repo_root/docs/newrelic-api/tool-parity-2026-12-12.json"
 markdown="$tmp/inventory.md"
@@ -46,18 +84,21 @@ repo_root = Path(sys.argv[2])
 tool_contract_path = repo_root / "docs/newrelic-api/tool-list-contracts-2026-12-12.json"
 tool_contract_sha = hashlib.sha256(tool_contract_path.read_bytes()).hexdigest()
 assert data["toolContractSnapshot"]["sha256"] == tool_contract_sha
-assert data["registeredCount"] == 58, data["registeredCount"]
+registered_count = len(data["registeredTools"])
+assert data["registeredCount"] == registered_count, data["registeredCount"]
+assert data["toolContractSnapshot"]["registrationCount"] == registered_count
 readme = (repo_root / "README.md").read_text(encoding="utf-8")
-assert "**58 registered MCP tools**" in readme
-assert "- **1 Cloud integration tool**: list_cloud_providers" in readme
-assert "- **1 Teams tool**: list_teams" in readme
+readme_count = re.search(r"\*\*(\d+) registered MCP tools\*\*", readme)
+assert readme_count and int(readme_count.group(1)) == registered_count, readme_count
 group_totals = [int(total) for total in re.findall(r"^- \*\*(\d+) [^*]+\*\*:", readme, re.MULTILINE)]
 assert sum(group_totals) == data["registeredCount"], group_totals
 server = json.load((repo_root / "server.json").open(encoding="utf-8"))
-assert "58 tools" in server["description"], server["description"]
+assert f"{registered_count} tools" in server["description"], server["description"]
 entries = data["entries"]
 assert len({entry["name"] for entry in entries}) == len(entries)
 assert all(set(("name", "status", "category", "registered", "schemaEvidence", "documentation", "parameters", "safety", "notes")) <= set(entry) for entry in entries)
+actionable = sorted(entry["name"] for entry in entries if entry["registered"] and entry["status"] in {"partial", "incorrectly-implemented"})
+assert not actionable, f"registered actionable parity gaps remain: {actionable}"
 implemented = next(entry for entry in entries if entry["name"] == "nrql_query")
 assert implemented["status"] == "implemented" and implemented["registered"] is True
 exact_names = {item["name"] for item in implemented["schemaEvidence"] if item["kind"] == "exact-operation-name"}
@@ -90,30 +131,23 @@ for path, type_name in expected_paths.items():
         type_ref = type_ref["ofType"]
     assert type_ref.get("name") == type_name, (path, contract[path])
 workloads = next(entry for entry in entries if entry["name"] == "list_workloads")
-assert workloads["status"] == "partial" and "deprecated" in workloads["notes"].lower(), workloads
+assert workloads["status"] == "implemented" and "entitysearch" in workloads["notes"].lower(), workloads
 dispositions = json.loads((repo_root / "docs/newrelic-api/tool-parity-dispositions.json").read_text(encoding="utf-8"))["tools"]
 by_name = {entry["name"]: entry for entry in entries}
 for name, audit in dispositions.items():
     assert by_name[name]["status"] == audit["status"], (name, by_name[name]["status"], audit["status"])
     assert audit["finding"] and audit["requiredDisposition"] and audit["verificationCases"], (name, audit)
-assert by_name["search_entities"]["status"] == "incorrectly-implemented"
-assert by_name["add_dashboard_widget"]["status"] == "incorrectly-implemented"
-assert by_name["get_transaction_traces"]["status"] == "incorrectly-implemented"
-for name in (
-    "get_alert_conditions", "create_service_level", "update_service_level",
-    "create_slack_channel", "create_email_channel", "delete_notification_channel",
-    "create_workflow", "update_workflow", "delete_workflow", "delete_entity",
-    "update_dashboard",
-):
-    assert by_name[name]["status"] == "incorrectly-implemented", (name, by_name[name]["status"])
-assert by_name["get_alert_violations"]["status"] == "partial"
-assert by_name["list_workloads"]["status"] == "partial"
+assert by_name["search_entities"]["status"] == "implemented"
+assert by_name["add_dashboard_widget"]["status"] == "implemented"
+assert by_name["get_transaction_traces"]["status"] == "unsupported"
+assert by_name["acknowledge_alert_violation"]["status"] == "unsupported"
+assert by_name["get_alert_violations"]["status"] == "unsupported"
 assert by_name["list_workflows"]["parameters"] == ["account_id"]
 assert by_name["list_notification_channels"]["parameters"] == ["account_id"]
 assert by_name["create_ping_monitor"]["parameters"] == ["account_id", "locations", "name", "period", "status", "uri"]
-missing = next(entry for entry in entries if entry["name"] == "create_simple_browser_monitor")
-assert missing["status"] == "documented-but-missing" and missing["registered"] is False
-assert missing["documentation"], missing
+assert by_name["create_simple_browser_monitor"]["status"] == "implemented" and by_name["create_simple_browser_monitor"]["registered"] is True
+assert by_name["mute_alert_condition"]["status"] == "deferred" and by_name["mute_alert_condition"]["registered"] is False
+assert by_name["update_synthetic_monitor"]["status"] == "deferred" and by_name["update_synthetic_monitor"]["registered"] is False
 for entry in entries:
     for doc in entry["documentation"]:
         assert doc["baseline"] == data["baseline"]

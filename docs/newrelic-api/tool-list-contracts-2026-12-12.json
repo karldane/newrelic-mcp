@@ -1,9 +1,9 @@
 {
   "capture_kind": "Local stdio MCP tools/list response; no New Relic API call",
-  "captured_at": "2026-12-12T08:36:00.858488Z",
-  "registration_count": 58,
+  "captured_at": "2026-12-12T11:44:20.110283Z",
+  "registration_count": 72,
   "snapshot_id": "newrelic-tools-list-2026-12-12",
-  "source_commit": "456646f3d59131659e979388166962126dc4583a",
+  "source_commit": "c35d78b3c265d42351bea356a033804b5ec76927",
   "tools": [
     {
       "_meta": {
@@ -23,7 +23,7 @@
         "readOnlyHint": false,
         "title": "Acknowledge Violation"
       },
-      "description": "Acknowledge an alert violation (disabled without --write-enabled)",
+      "description": "Unsupported: no schema-valid alert violation acknowledgment operation exists in the pinned API",
       "inputSchema": {
         "properties": {
           "comment": {
@@ -95,8 +95,8 @@
             "type": "string"
           },
           "visualization": {
-            "default": "line",
-            "description": "Visualization type (e.g., 'line', 'bar', 'table')",
+            "default": "viz.line",
+            "description": "Visualization ID (e.g., 'viz.line', 'viz.bar', 'viz.table'); short names are accepted",
             "type": "string"
           },
           "widget_title": {
@@ -241,6 +241,25 @@
             "description": "Account ID (optional)",
             "type": "string"
           },
+          "baseline_direction": {
+            "default": "UPPER_ONLY",
+            "description": "Baseline direction (used only when condition_type=BASELINE)",
+            "enum": [
+              "UPPER_ONLY",
+              "LOWER_ONLY",
+              "UPPER_AND_LOWER"
+            ],
+            "type": "string"
+          },
+          "condition_type": {
+            "default": "STATIC",
+            "description": "NRQL condition type; defaults to STATIC",
+            "enum": [
+              "STATIC",
+              "BASELINE"
+            ],
+            "type": "string"
+          },
           "critical_threshold": {
             "description": "Critical threshold value",
             "type": "number"
@@ -258,8 +277,30 @@
             "description": "NRQL query for the condition",
             "type": "string"
           },
+          "operator": {
+            "default": "ABOVE",
+            "description": "Threshold comparison operator",
+            "enum": [
+              "ABOVE",
+              "ABOVE_OR_EQUALS",
+              "BELOW",
+              "BELOW_OR_EQUALS",
+              "EQUALS",
+              "NOT_EQUALS"
+            ],
+            "type": "string"
+          },
           "policy_id": {
             "description": "The alert policy ID",
+            "type": "string"
+          },
+          "threshold_occurrences": {
+            "default": "ALL",
+            "description": "Threshold occurrence behavior",
+            "enum": [
+              "ALL",
+              "AT_LEAST_ONCE"
+            ],
             "type": "string"
           },
           "warning_threshold": {
@@ -329,7 +370,7 @@
           },
           "incident_preference": {
             "default": "PER_CONDITION",
-            "description": "PER_POLICY, PER_CONDITION, or PER_CONDITION_AND_TARGET",
+            "description": "CUSTOM, PER_POLICY, PER_CONDITION, or PER_CONDITION_AND_TARGET",
             "type": "string"
           },
           "name": {
@@ -652,6 +693,276 @@
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": false,
+        "title": "Create Private Location"
+      },
+      "description": "Create a private synthetic location record (requires --write-enabled)",
+      "inputSchema": {
+        "properties": {
+          "account_id": {
+            "description": "Account ID (optional)",
+            "type": "string"
+          },
+          "description": {
+            "description": "Optional private location description",
+            "type": "string"
+          },
+          "name": {
+            "description": "Private location name",
+            "type": "string"
+          },
+          "shared": {
+            "default": false,
+            "description": "Whether this location is shared",
+            "type": "boolean"
+          },
+          "verified_script_execution": {
+            "default": false,
+            "description": "Enable verified script execution",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "create_private_location",
+      "outputSchema": {
+        "properties": {
+          "guid": {
+            "description": "Synthetic monitor GUID",
+            "type": "string"
+          },
+          "name": {
+            "description": "Synthetic monitor name",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Create Private Location"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "write",
+          "pii_exposure": false,
+          "resource_cost": 3,
+          "risk_level": "med"
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Create Scripted API Monitor"
+      },
+      "description": "Create a scripted API monitor (requires --write-enabled)",
+      "inputSchema": {
+        "properties": {
+          "account_id": {
+            "description": "Account ID (optional)",
+            "type": "string"
+          },
+          "locations": {
+            "default": "US_EAST_1,US_WEST_1",
+            "description": "Comma-separated public location IDs",
+            "type": "string"
+          },
+          "name": {
+            "description": "Monitor name",
+            "type": "string"
+          },
+          "period": {
+            "default": "EVERY_5_MINUTES",
+            "enum": [
+              "EVERY_MINUTE",
+              "EVERY_5_MINUTES",
+              "EVERY_10_MINUTES",
+              "EVERY_15_MINUTES",
+              "EVERY_30_MINUTES",
+              "EVERY_HOUR",
+              "EVERY_6_HOURS",
+              "EVERY_12_HOURS",
+              "EVERY_DAY"
+            ],
+            "type": "string"
+          },
+          "runtime_type": {
+            "description": "Optional runtime type (must pair with runtime_type_version)",
+            "type": "string"
+          },
+          "runtime_type_version": {
+            "description": "Optional runtime version (must pair with runtime_type)",
+            "type": "string"
+          },
+          "script": {
+            "description": "Monitor script source; use secure credential references, never embed raw credentials",
+            "type": "string"
+          },
+          "status": {
+            "default": "ENABLED",
+            "enum": [
+              "ENABLED",
+              "DISABLED",
+              "MUTED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "script"
+        ],
+        "type": "object"
+      },
+      "name": "create_scripted_api_monitor",
+      "outputSchema": {
+        "properties": {
+          "guid": {
+            "description": "Synthetic monitor GUID",
+            "type": "string"
+          },
+          "name": {
+            "description": "Synthetic monitor name",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Create Scripted API Monitor"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "write",
+          "pii_exposure": false,
+          "resource_cost": 3,
+          "risk_level": "med"
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Create Scripted Browser Monitor"
+      },
+      "description": "Create a scripted browser monitor (requires --write-enabled)",
+      "inputSchema": {
+        "properties": {
+          "account_id": {
+            "description": "Account ID (optional)",
+            "type": "string"
+          },
+          "browsers": {
+            "description": "Comma-separated browser enum values (default CHROME)",
+            "type": "string"
+          },
+          "devices": {
+            "description": "Comma-separated device enum values (default DESKTOP)",
+            "type": "string"
+          },
+          "locations": {
+            "default": "US_EAST_1,US_WEST_1",
+            "description": "Comma-separated public location IDs",
+            "type": "string"
+          },
+          "name": {
+            "description": "Monitor name",
+            "type": "string"
+          },
+          "period": {
+            "default": "EVERY_5_MINUTES",
+            "enum": [
+              "EVERY_MINUTE",
+              "EVERY_5_MINUTES",
+              "EVERY_10_MINUTES",
+              "EVERY_15_MINUTES",
+              "EVERY_30_MINUTES",
+              "EVERY_HOUR",
+              "EVERY_6_HOURS",
+              "EVERY_12_HOURS",
+              "EVERY_DAY"
+            ],
+            "type": "string"
+          },
+          "runtime_type": {
+            "description": "Optional runtime type (must pair with runtime_type_version)",
+            "type": "string"
+          },
+          "runtime_type_version": {
+            "description": "Optional runtime version (must pair with runtime_type)",
+            "type": "string"
+          },
+          "script": {
+            "description": "Monitor script source; use secure credential references, never embed raw credentials",
+            "type": "string"
+          },
+          "script_type": {
+            "default": "SCRIPTED_BROWSER",
+            "enum": [
+              "NATIVE_PLAYWRIGHT",
+              "SCRIPTED_BROWSER"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "default": "ENABLED",
+            "enum": [
+              "ENABLED",
+              "DISABLED",
+              "MUTED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "script"
+        ],
+        "type": "object"
+      },
+      "name": "create_scripted_browser_monitor",
+      "outputSchema": {
+        "properties": {
+          "guid": {
+            "description": "Synthetic monitor GUID",
+            "type": "string"
+          },
+          "name": {
+            "description": "Synthetic monitor name",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Create Scripted Browser Monitor"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "write",
+          "pii_exposure": false,
+          "resource_cost": 3,
+          "risk_level": "med"
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
         "title": "Create Service Level"
       },
       "description": "Create a service level indicator with SLO (requires --write-enabled)",
@@ -748,6 +1059,100 @@
           "impact_scope": "write",
           "pii_exposure": false,
           "resource_cost": 3,
+          "risk_level": "med"
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Create Simple Browser Monitor"
+      },
+      "description": "Create a simple browser monitor (requires --write-enabled)",
+      "inputSchema": {
+        "properties": {
+          "account_id": {
+            "description": "Account ID (optional)",
+            "type": "string"
+          },
+          "browsers": {
+            "description": "Comma-separated browser enum values (default CHROME)",
+            "type": "string"
+          },
+          "devices": {
+            "description": "Comma-separated device enum values (default DESKTOP)",
+            "type": "string"
+          },
+          "locations": {
+            "default": "US_EAST_1,US_WEST_1",
+            "description": "Comma-separated public location IDs",
+            "type": "string"
+          },
+          "name": {
+            "description": "Monitor name",
+            "type": "string"
+          },
+          "period": {
+            "default": "EVERY_5_MINUTES",
+            "enum": [
+              "EVERY_MINUTE",
+              "EVERY_5_MINUTES",
+              "EVERY_10_MINUTES",
+              "EVERY_15_MINUTES",
+              "EVERY_30_MINUTES",
+              "EVERY_HOUR",
+              "EVERY_6_HOURS",
+              "EVERY_12_HOURS",
+              "EVERY_DAY"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "default": "ENABLED",
+            "enum": [
+              "ENABLED",
+              "DISABLED",
+              "MUTED"
+            ],
+            "type": "string"
+          },
+          "uri": {
+            "description": "URL to monitor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "uri"
+        ],
+        "type": "object"
+      },
+      "name": "create_simple_browser_monitor",
+      "outputSchema": {
+        "properties": {
+          "guid": {
+            "description": "Synthetic monitor GUID",
+            "type": "string"
+          },
+          "name": {
+            "description": "Synthetic monitor name",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Create Simple Browser Monitor"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "write",
+          "pii_exposure": false,
+          "resource_cost": 3,
           "risk_level": "low"
         }
       },
@@ -774,7 +1179,7 @@
             "type": "string"
           },
           "product": {
-            "description": "Product (e.g. ALERTS, ION, NR1)",
+            "description": "Product enum (defaults to ALERTS)",
             "type": "string"
           },
           "slack_channel_id": {
@@ -845,6 +1250,72 @@
         "idempotentHint": false,
         "openWorldHint": false,
         "readOnlyHint": false,
+        "title": "Create Webhook Channel"
+      },
+      "description": "Create a webhook notification channel (requires --write-enabled)",
+      "inputSchema": {
+        "properties": {
+          "account_id": {
+            "description": "Account ID (optional)",
+            "type": "string"
+          },
+          "destination_id": {
+            "description": "Existing webhook destination ID",
+            "type": "string"
+          },
+          "name": {
+            "description": "Channel name",
+            "type": "string"
+          },
+          "payload": {
+            "description": "Webhook payload template (supports New Relic Handlebars variables)",
+            "type": "string"
+          },
+          "product": {
+            "description": "Product enum (defaults to ALERTS)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "destination_id",
+          "payload"
+        ],
+        "type": "object"
+      },
+      "name": "create_webhook_channel",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "description": "Created webhook channel ID",
+            "type": "string"
+          },
+          "name": {
+            "description": "Created webhook channel name",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Create Webhook Channel"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "write",
+          "pii_exposure": false,
+          "resource_cost": 3,
+          "risk_level": "low"
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
         "title": "Create Workflow"
       },
       "description": "Create a workflow (requires --write-enabled)",
@@ -855,11 +1326,16 @@
             "type": "string"
           },
           "channel_ids": {
-            "description": "Comma-separated notification channel IDs",
+            "description": "Comma-separated existing notification channel IDs",
             "type": "string"
           },
-          "enrichments": {
-            "description": "Comma-separated enrichment IDs (optional)",
+          "muting_rules_handling": {
+            "default": "DONT_NOTIFY_FULLY_MUTED_ISSUES",
+            "enum": [
+              "DONT_NOTIFY_FULLY_MUTED_ISSUES",
+              "DONT_NOTIFY_FULLY_OR_PARTIALLY_MUTED_ISSUES",
+              "NOTIFY_ALL_ISSUES"
+            ],
             "type": "string"
           },
           "name": {
@@ -868,7 +1344,8 @@
           }
         },
         "required": [
-          "name"
+          "name",
+          "channel_ids"
         ],
         "type": "object"
       },
@@ -934,7 +1411,7 @@
       "inputSchema": {
         "properties": {
           "account_ids": {
-            "description": "Comma-separated account IDs",
+            "description": "Comma-separated positive account IDs (maximum 100)",
             "type": "string"
           },
           "query": {
@@ -942,7 +1419,9 @@
             "type": "string"
           },
           "timeout": {
-            "description": "Query timeout in seconds (optional)",
+            "description": "Query timeout in seconds (1-300; defaults to 30)",
+            "maximum": 300,
+            "minimum": 1,
             "type": "number"
           }
         },
@@ -995,6 +1474,54 @@
         "type": "object"
       },
       "title": "Cross-Account NRQL"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "delete",
+          "pii_exposure": false,
+          "resource_cost": 3,
+          "risk_level": "high"
+        }
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Delete Alert Condition"
+      },
+      "description": "Delete an alert condition (requires --write-enabled)",
+      "inputSchema": {
+        "properties": {
+          "account_id": {
+            "description": "Account ID (optional)",
+            "type": "string"
+          },
+          "condition_id": {
+            "description": "Condition ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "condition_id"
+        ],
+        "type": "object"
+      },
+      "name": "delete_alert_condition",
+      "outputSchema": {
+        "properties": {
+          "id": {
+            "description": "Deleted condition ID",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Delete Alert Condition"
     },
     {
       "_meta": {
@@ -1135,10 +1662,11 @@
       },
       "description": "Delete entities by GUID (requires --write-enabled)",
       "inputSchema": {
+        "additionalProperties": false,
         "properties": {
-          "account_id": {
-            "description": "Account ID (optional)",
-            "type": "string"
+          "force_delete": {
+            "description": "Explicitly force deletion instead of relying on the API default",
+            "type": "boolean"
           },
           "guids": {
             "description": "Comma-separated entity GUIDs to delete",
@@ -1146,17 +1674,36 @@
           }
         },
         "required": [
-          "guids"
+          "guids",
+          "force_delete"
         ],
         "type": "object"
       },
       "name": "delete_entity",
       "outputSchema": {
         "properties": {
-          "deleted": {
+          "deletedEntities": {
             "description": "List of entity GUIDs that were successfully deleted",
             "items": {
               "type": "string"
+            },
+            "type": "array"
+          },
+          "failures": {
+            "description": "Per-entity deletion failures",
+            "items": {
+              "properties": {
+                "guid": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "type": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
             },
             "type": "array"
           },
@@ -1315,13 +1862,18 @@
             "description": "Account ID (optional)",
             "type": "string"
           },
+          "delete_channels": {
+            "description": "Explicitly decide whether associated channels may be deleted",
+            "type": "boolean"
+          },
           "workflow_id": {
             "description": "Workflow ID",
             "type": "string"
           }
         },
         "required": [
-          "workflow_id"
+          "workflow_id",
+          "delete_channels"
         ],
         "type": "object"
       },
@@ -1385,7 +1937,9 @@
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "policy_id"
+        ],
         "type": "object"
       },
       "name": "get_alert_conditions",
@@ -1468,7 +2022,7 @@
                 "type": "string"
               },
               "incidentPreference": {
-                "description": "Incident rollup preference (PER_POLICY, PER_CONDITION, or PER_CONDITION_AND_TARGET)",
+                "description": "Incident rollup preference (CUSTOM, PER_POLICY, PER_CONDITION, or PER_CONDITION_AND_TARGET)",
                 "type": "string"
               },
               "name": {
@@ -1502,7 +2056,7 @@
         "readOnlyHint": true,
         "title": "Alert Violations"
       },
-      "description": "Get alert violations",
+      "description": "Unsupported: no verified event or NerdGraph contract for alert violations is available in the pinned API evidence",
       "inputSchema": {
         "properties": {
           "account_id": {
@@ -1589,7 +2143,8 @@
             "type": "string"
           },
           "duration": {
-            "description": "Time range (e.g., '1 hour', '24 hours')",
+            "default": "1 hour",
+            "description": "Time range up to 90 days (default: 1 hour)",
             "type": "string"
           }
         },
@@ -1603,20 +2158,12 @@
             "description": "APM application metrics",
             "items": {
               "properties": {
-                "appName": {
-                  "description": "Application name",
-                  "type": "string"
-                },
-                "duration": {
-                  "description": "Average response time in seconds",
+                "averageDuration": {
+                  "description": "Average Transaction duration in seconds",
                   "type": "number"
                 },
-                "errorPercentage": {
-                  "description": "Error rate as percentage",
-                  "type": "number"
-                },
-                "throughput": {
-                  "description": "Requests per minute",
+                "transactionCount": {
+                  "description": "Transaction event count in the selected time window",
                   "type": "number"
                 }
               },
@@ -1658,9 +2205,16 @@
           "app_name": {
             "description": "Application name",
             "type": "string"
+          },
+          "duration": {
+            "default": "1 hour",
+            "description": "Time range up to 90 days (default: 1 hour)",
+            "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "app_name"
+        ],
         "type": "object"
       },
       "name": "get_application_metrics",
@@ -1670,20 +2224,12 @@
             "description": "Application performance metrics",
             "items": {
               "properties": {
-                "apdex": {
-                  "description": "Apdex score (0-1)",
+                "averageDuration": {
+                  "description": "Average Transaction duration in seconds",
                   "type": "number"
                 },
-                "errorRate": {
-                  "description": "Error percentage",
-                  "type": "number"
-                },
-                "responseTime": {
-                  "description": "Average response time in seconds",
-                  "type": "number"
-                },
-                "throughput": {
-                  "description": "Requests per minute",
+                "transactionCount": {
+                  "description": "Transaction event count in the selected time window",
                   "type": "number"
                 }
               },
@@ -1844,59 +2390,40 @@
       "name": "get_dashboard_data",
       "outputSchema": {
         "properties": {
-          "dashboard": {
-            "description": "Dashboard details with widgets",
-            "properties": {
-              "description": {
-                "description": "Dashboard description",
-                "type": "string"
-              },
-              "guid": {
-                "description": "Dashboard GUID",
-                "type": "string"
-              },
-              "name": {
-                "description": "Dashboard name",
-                "type": "string"
-              },
-              "pages": {
-                "description": "Dashboard pages",
-                "items": {
-                  "properties": {
-                    "widgets": {
-                      "description": "Widgets on the page",
-                      "items": {
-                        "properties": {
-                          "id": {
-                            "description": "Widget ID",
-                            "type": "string"
-                          },
-                          "title": {
-                            "description": "Widget title",
-                            "type": "string"
-                          },
-                          "visualization": {
-                            "description": "Widget visualization config",
-                            "properties": {
-                              "id": {
-                                "description": "Visualization type ID",
-                                "type": "string"
-                              }
-                            },
-                            "type": "object"
-                          }
-                        },
-                        "type": "object"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "type": "object"
+          "widgets": {
+            "description": "NRQL-backed widget results, one item per query and account",
+            "items": {
+              "properties": {
+                "accountId": {
+                  "description": "Account queried",
+                  "type": "string"
                 },
-                "type": "array"
-              }
+                "id": {
+                  "description": "Dashboard widget ID",
+                  "type": "string"
+                },
+                "pageName": {
+                  "description": "Dashboard page name",
+                  "type": "string"
+                },
+                "query": {
+                  "description": "Executed NRQL query",
+                  "type": "string"
+                },
+                "results": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "title": {
+                  "description": "Dashboard widget title",
+                  "type": "string"
+                }
+              },
+              "type": "object"
             },
-            "type": "object"
+            "type": "array"
           }
         },
         "required": [],
@@ -2010,8 +2537,21 @@
             "description": "Specific host to query",
             "type": "string"
           },
+          "limit": {
+            "default": 50,
+            "description": "Maximum result rows (default 50, capped at 200)",
+            "type": "number"
+          },
           "metric_type": {
-            "description": "Type of metrics: cpu, memory, disk, network (default: all)",
+            "default": "all",
+            "description": "Metric group: all, cpu, memory, disk, or network",
+            "enum": [
+              "all",
+              "cpu",
+              "memory",
+              "disk",
+              "network"
+            ],
             "type": "string"
           }
         },
@@ -2166,74 +2706,107 @@
       "inputSchema": {
         "properties": {
           "account_id": {
-            "description": "Account ID (optional)",
+            "description": "Compatibility hint; trace lookup is by ID and is not account-scoped",
             "type": "string"
+          },
+          "timestamp": {
+            "description": "Optional trace start time in epoch milliseconds to disambiguate trace IDs",
+            "type": "number"
           },
           "trace_id": {
             "description": "The trace ID to analyze",
             "type": "string"
           }
         },
-        "required": [],
+        "required": [
+          "trace_id"
+        ],
         "type": "object"
       },
       "name": "get_trace_details",
       "outputSchema": {
         "properties": {
-          "trace": {
-            "description": "Detailed trace information with spans",
-            "properties": {
-              "duration": {
-                "description": "Total trace duration in milliseconds",
-                "type": "number"
+          "backendDurationMs": {
+            "description": "Backend duration in milliseconds",
+            "type": "number"
+          },
+          "durationMs": {
+            "description": "Total trace duration in milliseconds",
+            "type": "number"
+          },
+          "entityCount": {
+            "description": "Number of entities in the trace",
+            "type": "integer"
+          },
+          "id": {
+            "description": "Trace identifier",
+            "type": "string"
+          },
+          "sessionId": {
+            "description": "Session identifier",
+            "type": "string"
+          },
+          "spanConnections": {
+            "items": {
+              "properties": {
+                "child": {
+                  "type": "string"
+                },
+                "parent": {
+                  "type": "string"
+                }
               },
-              "spans": {
-                "description": "List of spans in the trace",
-                "items": {
-                  "properties": {
-                    "duration": {
-                      "description": "Span duration in milliseconds",
-                      "type": "number"
-                    },
-                    "error": {
-                      "description": "Whether span had errors",
-                      "type": "boolean"
-                    },
-                    "errorDetail": {
-                      "description": "Error message if error occurred",
-                      "type": "string"
-                    },
-                    "name": {
-                      "description": "Span operation name",
-                      "type": "string"
-                    },
-                    "parentId": {
-                      "description": "Parent span ID (null for root)",
-                      "type": "string"
-                    },
-                    "service": {
-                      "description": "Service that generated the span",
-                      "type": "string"
-                    },
-                    "spanId": {
-                      "description": "Unique span ID",
-                      "type": "string"
-                    },
-                    "timestamp": {
-                      "description": "When span started",
-                      "type": "string"
-                    }
-                  },
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "spans": {
+            "items": {
+              "properties": {
+                "attributes": {
                   "type": "object"
                 },
-                "type": "array"
+                "clientType": {
+                  "type": "string"
+                },
+                "durationMs": {
+                  "type": "number"
+                },
+                "entityGuid": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "parentId": {
+                  "type": "string"
+                },
+                "processBoundary": {
+                  "type": "string"
+                },
+                "spanAnomalies": {
+                  "items": {
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "timestamp": {
+                  "type": "number"
+                },
+                "traceId": {
+                  "type": "string"
+                }
               },
-              "traceId": {
-                "description": "Trace ID",
-                "type": "string"
-              }
+              "type": "object"
             },
-            "type": "object"
+            "type": "array"
+          },
+          "timestamp": {
+            "description": "Trace start timestamp in epoch milliseconds",
+            "type": "number"
           }
         },
         "required": [],
@@ -2259,7 +2832,7 @@
         "readOnlyHint": true,
         "title": "Transaction Traces"
       },
-      "description": "Get slowest transaction traces for an application",
+      "description": "Unsupported: the pinned API evidence does not establish slow-transaction trace fields or a safe NRQL contract",
       "inputSchema": {
         "properties": {
           "account_id": {
@@ -2285,7 +2858,9 @@
             "type": "number"
           }
         },
-        "required": [],
+        "required": [
+          "app_name"
+        ],
         "type": "object"
       },
       "name": "get_transaction_traces",
@@ -2539,7 +3114,8 @@
             "type": "string"
           },
           "limit": {
-            "description": "Max results",
+            "default": 50,
+            "description": "Max results (default 50, capped at 200)",
             "type": "number"
           }
         },
@@ -2662,7 +3238,7 @@
           },
           "limit": {
             "default": 50,
-            "description": "Maximum results (default 50)",
+            "description": "Maximum results (default 50, capped at 200)",
             "type": "number"
           }
         },
@@ -2694,6 +3270,79 @@
         "type": "object"
       },
       "title": "Dashboard List"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "read",
+          "pii_exposure": false,
+          "resource_cost": 2,
+          "risk_level": "low"
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Data Partition Rules"
+      },
+      "description": "List data partition rules without identity fields or deprecated matching criteria",
+      "inputSchema": {
+        "properties": {
+          "account_id": {
+            "description": "Account ID (optional)",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_data_partition_rules",
+      "outputSchema": {
+        "properties": {
+          "dataPartitionRules": {
+            "items": {
+              "properties": {
+                "createdAt": {
+                  "type": "string"
+                },
+                "deleted": {
+                  "type": "boolean"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "nrql": {
+                  "type": "string"
+                },
+                "retentionPolicy": {
+                  "type": "string"
+                },
+                "targetDataPartition": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Data Partition Rules"
     },
     {
       "_meta": {
@@ -2761,6 +3410,85 @@
         "type": "object"
       },
       "title": "Notification Destinations"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "read",
+          "pii_exposure": false,
+          "resource_cost": 2,
+          "risk_level": "low"
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": true,
+        "title": "Log Parsing Rules"
+      },
+      "description": "List log parsing rules without creator/updater identity fields",
+      "inputSchema": {
+        "properties": {
+          "account_id": {
+            "description": "Account ID (optional)",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_log_parsing_rules",
+      "outputSchema": {
+        "properties": {
+          "parsingRules": {
+            "items": {
+              "properties": {
+                "accountId": {
+                  "type": "integer"
+                },
+                "attribute": {
+                  "type": "string"
+                },
+                "deleted": {
+                  "type": "boolean"
+                },
+                "description": {
+                  "type": "string"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "grok": {
+                  "type": "string"
+                },
+                "id": {
+                  "type": "string"
+                },
+                "lucene": {
+                  "type": "string"
+                },
+                "nrql": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Log Parsing Rules"
     },
     {
       "_meta": {
@@ -2926,7 +3654,8 @@
             "type": "string"
           },
           "limit": {
-            "description": "Max results",
+            "default": 50,
+            "description": "Max results (default 50, capped at 200)",
             "type": "number"
           }
         },
@@ -3054,7 +3783,8 @@
             "type": "string"
           },
           "limit": {
-            "description": "Max results",
+            "default": 50,
+            "description": "Max results (default 50, capped at 200)",
             "type": "number"
           }
         },
@@ -3247,12 +3977,17 @@
         "readOnlyHint": true,
         "title": "Workload List"
       },
-      "description": "List workloads for an account",
+      "description": "List workload entities for an account",
       "inputSchema": {
         "properties": {
           "account_id": {
             "description": "Account ID (optional)",
             "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "description": "Maximum results (default 50, capped at 200)",
+            "type": "number"
           }
         },
         "required": [],
@@ -3261,33 +3996,8 @@
       "name": "list_workloads",
       "outputSchema": {
         "properties": {
-          "collection": {
-            "description": "The account's workload collection",
-            "properties": {
-              "guid": {
-                "description": "Unique identifier for the workload",
-                "type": "string"
-              },
-              "name": {
-                "description": "Name of the workload",
-                "type": "string"
-              },
-              "status": {
-                "properties": {
-                  "summary": {
-                    "type": "string"
-                  },
-                  "value": {
-                    "type": "string"
-                  }
-                },
-                "type": "object"
-              }
-            },
-            "type": "object"
-          },
-          "collections": {
-            "description": "Workload collections without status",
+          "entities": {
+            "description": "Workload entities returned by entitySearch",
             "items": {
               "properties": {
                 "guid": {
@@ -3295,6 +4005,26 @@
                 },
                 "name": {
                   "type": "string"
+                },
+                "permalink": {
+                  "type": "string"
+                },
+                "workloadStatus": {
+                  "properties": {
+                    "description": {
+                      "type": "string"
+                    },
+                    "statusSource": {
+                      "type": "string"
+                    },
+                    "statusValue": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  },
+                  "type": "object"
                 }
               },
               "type": "object"
@@ -3333,7 +4063,15 @@
             "type": "string"
           },
           "options": {
-            "description": "NRQL query options (optional)",
+            "description": "NRQL query options",
+            "properties": {
+              "eventNamespaces": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
             "type": "object"
           },
           "query": {
@@ -3341,7 +4079,9 @@
             "type": "string"
           },
           "timeout": {
-            "description": "Query timeout in seconds (optional)",
+            "description": "Query timeout in seconds (1-300; defaults to 30)",
+            "maximum": 300,
+            "minimum": 1,
             "type": "number"
           }
         },
@@ -3408,6 +4148,10 @@
       "description": "Execute NRQL queries",
       "inputSchema": {
         "properties": {
+          "account_id": {
+            "description": "Account ID (optional)",
+            "type": "string"
+          },
           "query": {
             "description": "NRQL query",
             "type": "string"
@@ -3525,7 +4269,7 @@
         "readOnlyHint": true,
         "title": "Distributed Traces"
       },
-      "description": "Query distributed traces",
+      "description": "Query bounded Span events for an APM service; error-only filtering is not supported by the pinned contract",
       "inputSchema": {
         "properties": {
           "account_id": {
@@ -3533,15 +4277,12 @@
             "type": "string"
           },
           "duration": {
-            "description": "Time range",
+            "default": "1 hour",
+            "description": "Time range up to 90 days (default: 1 hour)",
             "type": "string"
           },
-          "error_only": {
-            "description": "Only return traces with errors",
-            "type": "boolean"
-          },
           "service_name": {
-            "description": "Service/entity name to filter traces",
+            "description": "APM application name to filter Span entityGuid",
             "type": "string"
           }
         },
@@ -3555,17 +4296,17 @@
             "description": "List of distributed traces",
             "items": {
               "properties": {
-                "duration": {
-                  "description": "Trace duration in milliseconds",
-                  "type": "number"
-                },
-                "entity.name": {
-                  "description": "Service name",
+                "entityGuid": {
+                  "description": "Entity GUID associated with the span",
                   "type": "string"
                 },
-                "error": {
-                  "description": "Whether trace contains errors",
-                  "type": "boolean"
+                "name": {
+                  "description": "Span name",
+                  "type": "string"
+                },
+                "timestamp": {
+                  "description": "Span start time in epoch milliseconds",
+                  "type": "number"
                 },
                 "traceId": {
                   "description": "Unique trace identifier",
@@ -3736,7 +4477,8 @@
       "inputSchema": {
         "properties": {
           "limit": {
-            "description": "Max results (optional)",
+            "default": 50,
+            "description": "Max results (default 50, capped at 200)",
             "type": "number"
           },
           "query": {
@@ -3809,11 +4551,12 @@
             "type": "string"
           },
           "duration": {
-            "description": "Time range (e.g., '1 hour', '24 hours')",
+            "default": "30 minutes",
+            "description": "Time range up to 90 days (default: 30 minutes)",
             "type": "string"
           },
           "query": {
-            "description": "NRQL log query (optional)",
+            "description": "Optional filter syntax: field:value, quoted values, AND/OR/NOT; supported fields: message, level, service, timestamp",
             "type": "string"
           }
         },
@@ -3886,7 +4629,7 @@
           },
           "limit": {
             "default": 50,
-            "description": "Number of lines to return (default: 50)",
+            "description": "Number of lines to return (default: 50, capped at 200)",
             "type": "number"
           },
           "query": {
@@ -3917,8 +4660,8 @@
                   "type": "string"
                 },
                 "timestamp": {
-                  "description": "When log was generated (ISO timestamp)",
-                  "type": "string"
+                  "description": "When log was generated (epoch milliseconds)",
+                  "type": "number"
                 }
               },
               "type": "object"
@@ -3930,6 +4673,148 @@
         "type": "object"
       },
       "title": "Live Log Stream"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "write",
+          "pii_exposure": false,
+          "resource_cost": 4,
+          "risk_level": "med"
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Test Workflow"
+      },
+      "description": "Send a test notification through a workflow (requires --write-enabled)",
+      "inputSchema": {
+        "properties": {
+          "account_id": {
+            "description": "Account ID (optional)",
+            "type": "string"
+          },
+          "channel_id": {
+            "description": "Existing destination channel ID to test",
+            "type": "string"
+          },
+          "filter_name": {
+            "description": "Optional name for the test issue filter",
+            "type": "string"
+          },
+          "filter_type": {
+            "default": "FILTER",
+            "enum": [
+              "FILTER"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel_id"
+        ],
+        "type": "object"
+      },
+      "name": "test_workflow",
+      "outputSchema": {
+        "properties": {
+          "notificationResponses": {
+            "items": {
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "status": {
+            "description": "Workflow test result status",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Test Workflow"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "write",
+          "pii_exposure": false,
+          "resource_cost": 3,
+          "risk_level": "med"
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Update Alert Condition"
+      },
+      "description": "Update a static or baseline NRQL alert condition (requires --write-enabled)",
+      "inputSchema": {
+        "properties": {
+          "account_id": {
+            "description": "Account ID (optional)",
+            "type": "string"
+          },
+          "condition_id": {
+            "description": "Condition ID",
+            "type": "string"
+          },
+          "condition_type": {
+            "description": "Existing condition type",
+            "enum": [
+              "STATIC",
+              "BASELINE"
+            ],
+            "type": "string"
+          },
+          "enabled": {
+            "description": "Whether the condition is enabled (optional)",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "New condition name (optional)",
+            "type": "string"
+          },
+          "nrql_query": {
+            "description": "Replacement NRQL query (optional)",
+            "type": "string"
+          }
+        },
+        "required": [
+          "condition_id",
+          "condition_type"
+        ],
+        "type": "object"
+      },
+      "name": "update_alert_condition",
+      "outputSchema": {
+        "properties": {
+          "enabled": {
+            "description": "Condition enabled state",
+            "type": "boolean"
+          },
+          "id": {
+            "description": "Updated condition ID",
+            "type": "string"
+          },
+          "name": {
+            "description": "Updated condition name",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Update Alert Condition"
     },
     {
       "_meta": {
@@ -3957,7 +4842,7 @@
             "type": "string"
           },
           "incident_preference": {
-            "description": "PER_POLICY, PER_CONDITION, or PER_CONDITION_AND_TARGET",
+            "description": "CUSTOM, PER_POLICY, PER_CONDITION, or PER_CONDITION_AND_TARGET",
             "type": "string"
           },
           "name": {
@@ -4097,6 +4982,262 @@
           "idempotent": false,
           "impact_scope": "write",
           "pii_exposure": false,
+          "resource_cost": 3,
+          "risk_level": "med"
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Update Private Location"
+      },
+      "description": "Update a private synthetic location (requires --write-enabled)",
+      "inputSchema": {
+        "properties": {
+          "description": {
+            "description": "Updated location description",
+            "type": "string"
+          },
+          "monitor_guid": {
+            "description": "Private location GUID",
+            "type": "string"
+          },
+          "shared": {
+            "description": "Whether this location is shared",
+            "type": "boolean"
+          },
+          "verified_script_execution": {
+            "description": "Enable verified script execution",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "monitor_guid"
+        ],
+        "type": "object"
+      },
+      "name": "update_private_location",
+      "outputSchema": {
+        "properties": {
+          "guid": {
+            "description": "Synthetic monitor GUID",
+            "type": "string"
+          },
+          "name": {
+            "description": "Synthetic monitor name",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Update Private Location"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "write",
+          "pii_exposure": false,
+          "resource_cost": 3,
+          "risk_level": "med"
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Update Scripted API Monitor"
+      },
+      "description": "Update a scripted API monitor (requires --write-enabled)",
+      "inputSchema": {
+        "properties": {
+          "locations": {
+            "description": "Comma-separated public location IDs",
+            "type": "string"
+          },
+          "monitor_guid": {
+            "description": "Monitor GUID to update",
+            "type": "string"
+          },
+          "name": {
+            "description": "Monitor name",
+            "type": "string"
+          },
+          "period": {
+            "enum": [
+              "EVERY_MINUTE",
+              "EVERY_5_MINUTES",
+              "EVERY_10_MINUTES",
+              "EVERY_15_MINUTES",
+              "EVERY_30_MINUTES",
+              "EVERY_HOUR",
+              "EVERY_6_HOURS",
+              "EVERY_12_HOURS",
+              "EVERY_DAY"
+            ],
+            "type": "string"
+          },
+          "runtime_type": {
+            "description": "Optional runtime type (must pair with runtime_type_version)",
+            "type": "string"
+          },
+          "runtime_type_version": {
+            "description": "Optional runtime version (must pair with runtime_type)",
+            "type": "string"
+          },
+          "script": {
+            "description": "Monitor script source; use secure credential references, never embed raw credentials",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ENABLED",
+              "DISABLED",
+              "MUTED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "monitor_guid"
+        ],
+        "type": "object"
+      },
+      "name": "update_scripted_api_monitor",
+      "outputSchema": {
+        "properties": {
+          "guid": {
+            "description": "Synthetic monitor GUID",
+            "type": "string"
+          },
+          "name": {
+            "description": "Synthetic monitor name",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Update Scripted API Monitor"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "write",
+          "pii_exposure": false,
+          "resource_cost": 3,
+          "risk_level": "med"
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Update Scripted Browser Monitor"
+      },
+      "description": "Update a scripted browser monitor (requires --write-enabled)",
+      "inputSchema": {
+        "properties": {
+          "browsers": {
+            "description": "Comma-separated browser enum values (default CHROME)",
+            "type": "string"
+          },
+          "devices": {
+            "description": "Comma-separated device enum values (default DESKTOP)",
+            "type": "string"
+          },
+          "locations": {
+            "description": "Comma-separated public location IDs",
+            "type": "string"
+          },
+          "monitor_guid": {
+            "description": "Monitor GUID to update",
+            "type": "string"
+          },
+          "name": {
+            "description": "Monitor name",
+            "type": "string"
+          },
+          "period": {
+            "enum": [
+              "EVERY_MINUTE",
+              "EVERY_5_MINUTES",
+              "EVERY_10_MINUTES",
+              "EVERY_15_MINUTES",
+              "EVERY_30_MINUTES",
+              "EVERY_HOUR",
+              "EVERY_6_HOURS",
+              "EVERY_12_HOURS",
+              "EVERY_DAY"
+            ],
+            "type": "string"
+          },
+          "runtime_type": {
+            "description": "Optional runtime type (must pair with runtime_type_version)",
+            "type": "string"
+          },
+          "runtime_type_version": {
+            "description": "Optional runtime version (must pair with runtime_type)",
+            "type": "string"
+          },
+          "script": {
+            "description": "Monitor script source; use secure credential references, never embed raw credentials",
+            "type": "string"
+          },
+          "script_type": {
+            "default": "SCRIPTED_BROWSER",
+            "enum": [
+              "NATIVE_PLAYWRIGHT",
+              "SCRIPTED_BROWSER"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ENABLED",
+              "DISABLED",
+              "MUTED"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "monitor_guid"
+        ],
+        "type": "object"
+      },
+      "name": "update_scripted_browser_monitor",
+      "outputSchema": {
+        "properties": {
+          "guid": {
+            "description": "Synthetic monitor GUID",
+            "type": "string"
+          },
+          "name": {
+            "description": "Synthetic monitor name",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Update Scripted Browser Monitor"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "write",
+          "pii_exposure": false,
           "resource_cost": 2,
           "risk_level": "low"
         }
@@ -4182,6 +5323,96 @@
           "impact_scope": "write",
           "pii_exposure": false,
           "resource_cost": 3,
+          "risk_level": "med"
+        }
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false,
+        "title": "Update Simple Browser Monitor"
+      },
+      "description": "Update a simple browser monitor (requires --write-enabled)",
+      "inputSchema": {
+        "properties": {
+          "browsers": {
+            "description": "Comma-separated browser enum values (default CHROME)",
+            "type": "string"
+          },
+          "devices": {
+            "description": "Comma-separated device enum values (default DESKTOP)",
+            "type": "string"
+          },
+          "locations": {
+            "description": "Comma-separated public location IDs",
+            "type": "string"
+          },
+          "monitor_guid": {
+            "description": "Monitor GUID to update",
+            "type": "string"
+          },
+          "name": {
+            "description": "Monitor name",
+            "type": "string"
+          },
+          "period": {
+            "enum": [
+              "EVERY_MINUTE",
+              "EVERY_5_MINUTES",
+              "EVERY_10_MINUTES",
+              "EVERY_15_MINUTES",
+              "EVERY_30_MINUTES",
+              "EVERY_HOUR",
+              "EVERY_6_HOURS",
+              "EVERY_12_HOURS",
+              "EVERY_DAY"
+            ],
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "ENABLED",
+              "DISABLED",
+              "MUTED"
+            ],
+            "type": "string"
+          },
+          "uri": {
+            "description": "URL to monitor",
+            "type": "string"
+          }
+        },
+        "required": [
+          "monitor_guid"
+        ],
+        "type": "object"
+      },
+      "name": "update_simple_browser_monitor",
+      "outputSchema": {
+        "properties": {
+          "guid": {
+            "description": "Synthetic monitor GUID",
+            "type": "string"
+          },
+          "name": {
+            "description": "Synthetic monitor name",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "title": "Update Simple Browser Monitor"
+    },
+    {
+      "_meta": {
+        "enforcer_profile": {
+          "approval_req": false,
+          "idempotent": false,
+          "impact_scope": "write",
+          "pii_exposure": false,
+          "resource_cost": 3,
           "risk_level": "low"
         }
       },
@@ -4198,6 +5429,11 @@
           "account_id": {
             "description": "Account ID (optional)",
             "type": "string"
+          },
+          "delete_unused_channels": {
+            "default": false,
+            "description": "Whether unused notification channels may be deleted",
+            "type": "boolean"
           },
           "name": {
             "description": "New workflow name",

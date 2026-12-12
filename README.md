@@ -4,17 +4,17 @@ A Go-native MCP (Model Context Protocol) server for the New Relic observability 
 
 ## Overview
 
-- **58 registered MCP tools** measured from `Server.registerTools` (including
+- **72 registered MCP tools** measured from `Server.registerTools` (including
   `nrql_async_query`, `nrql_query_progress`, Teams, and cloud-provider tools); see the
   [current parity inventory](docs/newrelic-api/tool-parity-2026-12-12.md)
-  for evidence and documented-but-missing candidates.
+  for evidence and explicitly deferred candidates.
 - **Complete tool contracts and gap dispositions:**
   [`devdocs/SPEC_NERDGRAPH_PARITY.md`](devdocs/SPEC_NERDGRAPH_PARITY.md)
-- **Parity remains incomplete:** registration counts are not proof of working API behavior; the audit records partial and incorrectly implemented tools as well as documented-but-unregistered candidates.
+- **Parity status:** 69 implemented, 3 explicitly unsupported, and no registered `partial` or `incorrectly-implemented` tools; two historical candidates are deferred.
 - **Safety-first design**: every tool carries `EnforcerProfile` metadata (risk, impact, resource cost, PII flag, idempotency) for automated policy enforcement via MCP Bridge
 - **Write protection**: all mutation tools gated behind a `-write-enabled` flag; disabled by default
 - **Multi-region**: US, EU, and JP data center support (`NEWRELIC_REGION=us|eu|jp`)
-- **TDD-built**: current measured `newrelic` package coverage is 86.9% (`go test ./... -cover`), above the 80% project target.
+- **TDD-built**: current measured `newrelic` package coverage is 85.2% (`go test ./... -cover`), above the 80% project target.
 
 ## Registries
 
@@ -71,11 +71,11 @@ Internal query helpers determine the response-scope:
 |------|-------------|-------------------|------|--------|
 | `list_applications` | List all APM-monitored applications | `actor.entitySearch` (domain:APM, type:APPLICATION) | Low | Read |
 | `list_teams` | List New Relic teams | `actor.entityManagement.entitySearch` (type:TEAM) | Low | Read |
-| `get_apm_metrics` | Get APM performance metrics | `actor.account.nrql` (FROM APMApplication) | Low | Read |
-| `get_application_metrics` | Get detailed metrics for a specific app | `actor.account.nrql` (FROM APMApplication) | Low | Read |
-| `query_traces` | Query distributed traces | `actor.account.nrql` (FROM Transaction) | Low | Read |
-| `get_transaction_traces` | Get transaction trace details | NRQL via executeNRQL | Low | Read |
-| `get_trace_details` | Get specific trace details | NRQL via executeNRQL | Low | Read |
+| `get_apm_metrics` | Get APM performance metrics | `actor.account.nrql` (FROM Transaction) | Low | Read |
+| `get_application_metrics` | Get detailed metrics for a specific app | `actor.account.nrql` (FROM Transaction) | Low | Read |
+| `query_traces` | Query bounded Span events | `actor.account.nrql` (FROM Span) | Low | Read |
+| `get_transaction_traces` | Unsupported: pinned docs do not establish this breakdown | Unsupported | Low | Read |
+| `get_trace_details` | Get a trace by trace ID | `actor.distributedTracing.trace` | Low | Read |
 
 ### Alert Policies & Conditions
 
@@ -83,14 +83,16 @@ Internal query helpers determine the response-scope:
 |------|-------------|-------------------|------|--------|
 | `list_alerts` | List all alert policies | `actor.account.alerts.policiesSearch` | Low | Read |
 | `get_alert_policy` | Get a single alert policy by ID | `actor.account.alerts.policy` | Low | Read |
-| `get_alert_conditions` | Get conditions for a policy | `actor.account.alerts.alertConditionsSearch` | Low | Read |
-| `get_alert_violations` | Get active alert violations | `actor.account.nrql` (NRQL alert query) | Low | Read |
+| `get_alert_conditions` | Get NRQL conditions for a policy | `actor.account.alerts.nrqlConditionsSearch` | Low | Read |
+| `get_alert_violations` | Unsupported: no verified event or API operation | Unsupported | Med | Read |
 | `list_nrql_alert_conditions` | List NRQL conditions for a policy | `actor.account.alerts.nrqlConditionsSearch` | Low | Read |
 | `create_alert_policy` | Create a new alert policy | `alertsPolicyCreate` | Low | Write |
 | `update_alert_policy` | Update an alert policy | `alertsPolicyUpdate` | Low | Write |
 | `delete_alert_policy` | Delete an alert policy | `alertsPolicyDelete` | High | Write |
-| `create_alert_condition` | Create an NRQL alert condition | `alertsNrqlConditionCreate` | Med | Write |
-| `acknowledge_alert_violation` | Acknowledge an alert violation | `alertsViolationAcknowledge` | Med | Write |
+| `create_alert_condition` | Create a static or baseline NRQL alert condition | `alertsNrqlConditionStaticCreate` / `alertsNrqlConditionBaselineCreate` | Med | Write |
+| `update_alert_condition` | Update a static or baseline NRQL alert condition | `alertsNrqlConditionStaticUpdate` / `alertsNrqlConditionBaselineUpdate` | Med | Write |
+| `delete_alert_condition` | Delete an NRQL alert condition | `alertsConditionDelete` | High | Write |
+| `acknowledge_alert_violation` | Unsupported: no verified API-key operation | Unsupported | Med | Write |
 
 ### Synthetic Monitoring
 
@@ -99,6 +101,14 @@ Internal query helpers determine the response-scope:
 | `list_synthetic_monitors` | List all synthetic monitors | `actor.entitySearch` (domain:SYNTH, type:MONITOR) | Low | Read |
 | `get_synthetic_monitor` | Get a synthetic monitor by GUID | `actor.entity` (SyntheticMonitorEntityOutline) | Low | Read |
 | `list_private_locations` | List private locations | `actor.entitySearch` (domain:SYNTH, type:PRIVATE_LOCATION) | Low | Read |
+| `create_private_location` | Create a private synthetic location | `syntheticsCreatePrivateLocation` | Med | Write |
+| `update_private_location` | Update a private synthetic location | `syntheticsUpdatePrivateLocation` | Med | Write |
+| `create_simple_browser_monitor` | Create a simple browser monitor | `syntheticsCreateSimpleBrowserMonitor` | Med | Write |
+| `create_scripted_api_monitor` | Create a scripted API monitor | `syntheticsCreateScriptApiMonitor` | Med | Write |
+| `create_scripted_browser_monitor` | Create a scripted browser monitor | `syntheticsCreateScriptBrowserMonitor` | Med | Write |
+| `update_simple_browser_monitor` | Update a simple browser monitor | `syntheticsUpdateSimpleBrowserMonitor` | Med | Write |
+| `update_scripted_api_monitor` | Update a scripted API monitor | `syntheticsUpdateScriptApiMonitor` | Med | Write |
+| `update_scripted_browser_monitor` | Update a scripted browser monitor | `syntheticsUpdateScriptBrowserMonitor` | Med | Write |
 | `create_ping_monitor` | Create a simple ping monitor | `syntheticsCreateSimpleMonitor` | Low | Write |
 | `delete_synthetic_monitor` | Delete a synthetic monitor | `syntheticsDeleteMonitor` | Med | Write |
 
@@ -108,18 +118,20 @@ Internal query helpers determine the response-scope:
 |------|-------------|-------------------|------|--------|
 | `list_dashboards` | List all dashboards | `actor.entitySearch` (domain:DASH, type:DASHBOARD) | Low | Read |
 | `get_dashboard` | Get full dashboard configuration by GUID | `actor.entity` (DashboardEntity) | Low | Read |
-| `get_dashboard_data` | Get dashboard widget data | `actor.entity` (DashboardEntity) | Low | Read |
+| `get_dashboard_data` | Query each supported dashboard widget NRQL definition | `actor.entity` + `actor.account.nrql` | Low | Read |
 | `create_dashboard` | Create a new dashboard | `dashboardCreate` | Low | Write |
 | `update_dashboard` | Update an existing dashboard | `dashboardUpdate` | Low | Write |
 | `delete_dashboard` | Delete a dashboard | `dashboardDelete` | Med | Write |
-| `add_dashboard_widget` | Add a widget to a dashboard | `dashboardUpdate` | Med | Write |
+| `add_dashboard_widget` | Merge a widget into an existing dashboard | `dashboardUpdate` (read/merge/write) | Med | Write |
 
 ### Logs
 
 | Tool | Description | GraphQL Operation | Risk | Impact |
 |------|-------------|-------------------|------|--------|
-| `search_logs` | Search logs with Lucene syntax | `actor.account.nrql` (FROM Log) | Med | Read |
+| `search_logs` | Search logs with the supported filter grammar | `actor.account.nrql` (FROM Log) | Med | Read |
 | `tail_logs` | Stream recent log entries | `actor.account.nrql` (FROM Log) | Med | Read |
+| `list_log_parsing_rules` | List data-minimized log parsing rules | `actor.account.logConfigurations.parsingRules` | Low | Read |
+| `list_data_partition_rules` | List data-minimized log data partition rules | `actor.account.logConfigurations.dataPartitionRules` | Low | Read |
 
 ### Infrastructure
 
@@ -136,6 +148,7 @@ Internal query helpers determine the response-scope:
 | `create_workflow` | Create a new alert workflow | `aiWorkflowsCreateWorkflow` | Low | Write |
 | `update_workflow` | Update a workflow | `aiWorkflowsUpdateWorkflow` | Low | Write |
 | `delete_workflow` | Delete a workflow | `aiWorkflowsDeleteWorkflow` | High | Write |
+| `test_workflow` | Send a test notification through a workflow | `aiWorkflowsTestWorkflow` | Med | Write |
 
 ### Notification Channels & Destinations (aiNotifications)
 
@@ -145,6 +158,7 @@ Internal query helpers determine the response-scope:
 | `list_destinations` | List notification destinations | `actor.account.aiNotifications.destinations` | Low | Read |
 | `create_slack_channel` | Create a Slack notification channel | `aiNotificationsCreateChannel` (type:SLACK) | Low | Write |
 | `create_email_channel` | Create an email notification channel | `aiNotificationsCreateChannel` (type:EMAIL) | Low | Write |
+| `create_webhook_channel` | Create a webhook notification channel | `aiNotificationsCreateChannel` (type:WEBHOOK) | Low | Write |
 | `delete_notification_channel` | Delete a notification channel | `aiNotificationsDeleteChannel` | High | Write |
 
 ### Service Levels
@@ -168,7 +182,7 @@ Internal query helpers determine the response-scope:
 
 | Tool | Description | GraphQL Operation | Risk | Impact |
 |------|-------------|-------------------|------|--------|
-| `search_entities` | Advanced entity search | `actor.entitySearch` (queryBuilder) | Low | Read |
+| `search_entities` | Advanced entity search | `actor.entitySearch(query, options)` | Low | Read |
 | `delete_entity` | Delete entities by GUID | `entityDelete` | High | Write |
 
 ### Cross-Account NRQL
@@ -181,14 +195,11 @@ Internal query helpers determine the response-scope:
 
 | Tool | Description | GraphQL Operation | Risk | Impact |
 |------|-------------|-------------------|------|--------|
-| `list_workloads` | List all workloads for an account | `actor.account.workload.collection` / `collections` (schema-backed; legacy workload fields remain deprecated) | Low | Read |
+| `list_workloads` | List workload entities for an account | `actor.entitySearch` (accountId and type:WORKLOAD) | Low | Read |
 | `get_workload` | Get a workload by GUID | `actor.entity` (WorkloadEntity) | Low | Read |
 
-> **Workload compatibility limitation:** `list_workloads` remains **partial**.
-> Its legacy `workloads`/`workloadStatus` query shape is deprecated or unproven
-> against the pinned EU schema. The schema-backed `collection`/`collections`
-> contract must be refreshed and independently evidenced before this status is
-> changed.
+> `list_workloads` uses documented `entitySearch` filtering and a bounded limit;
+> the deprecated `Account.workload.collection` path is not used.
 
 ### Cloud Integrations
 
@@ -198,17 +209,16 @@ Internal query helpers determine the response-scope:
 
 ## NerdGraph Reference
 
-All tools access the [New Relic NerdGraph API](https://docs.newrelic.com/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph/). The following names describe current handler paths and associated docs only; some handlers are invalid or placeholders. The authoritative parity specification records exact schema validity and behavior:
+All supported tools access the [New Relic NerdGraph API](https://docs.newrelic.com/docs/apis/nerdgraph/get-started/introduction-new-relic-nerdgraph/). A small set of evidence-blocked operations returns explicit unsupported errors; the authoritative parity specification records exact schema validity and behavior:
 
 GraphQL mutations that return both partial data and top-level errors are treated as
 errors. Because the server may have applied the mutation before reporting the
 error, the outcome is uncertain; callers must inspect the account and must not
 blindly retry the operation.
 
-`list_synthetic_monitors` accepts `limit` for compatibility with the published
-tool contract, but the current NerdGraph query does not apply that value. It is
-currently a compatibility no-op; pagination/filter behavior requires a separately
-schema-backed contract and follow-up implementation.
+`list_synthetic_monitors`, `list_private_locations`, and workload listing use
+schema-backed `entitySearch` filters and bounded `options.limit` values. Results
+are explicitly scoped by account where their entity search supports it.
 
 | GraphQL Operation | Documentation |
 |-------------------|---------------|
@@ -216,7 +226,7 @@ schema-backed contract and follow-up implementation.
 | `actor.entitySearch` | [Entity Search](https://docs.newrelic.com/docs/apis/nerdgraph/examples/use-nerdgraph-entity-search/) |
 | `actor.account.nrql` | [NRQL](https://docs.newrelic.com/docs/apis/nerdgraph/examples/use-nerdgraph-query-data-nrql/) |
 | `alertsPolicyCreate / Update / Delete` | [Alert Policies](https://docs.newrelic.com/docs/alerts-applied-intelligence/new-relic-alerts/alert-policies/manage-alert-policies-using-nerdgraph/) |
-| `alertsNrqlConditionCreate` | [NRQL Alert Conditions](https://docs.newrelic.com/docs/alerts-applied-intelligence/new-relic-alerts/alert-conditions/create-nrql-alert-conditions-using-nerdgraph/) |
+| `alertsNrqlConditionStaticCreate / BaselineCreate / StaticUpdate / BaselineUpdate / alertsConditionDelete` | [NRQL Alert Conditions](https://docs.newrelic.com/docs/alerts-applied-intelligence/new-relic-alerts/alert-conditions/create-nrql-alert-conditions-using-nerdgraph/) |
 | `syntheticsCreateSimpleMonitor` | [Synthetic Monitoring](https://docs.newrelic.com/docs/synthetics/synthetic-monitoring/using-monitors/create-simple-browser-monitor-nerdgraph/) |
 | `dashboardCreate / Update / Delete` | [Dashboards](https://docs.newrelic.com/docs/query-your-data/explore-query-data/dashboards/manage-dashboards-nerdgraph/) |
 | `aiWorkflowsCreate / Update / DeleteWorkflow` | [Workflows](https://docs.newrelic.com/docs/alerts-applied-intelligence/applied-intelligence/incident-workflows/use-nerdgraph-manage-workflows/) |
@@ -280,14 +290,14 @@ export NEWRELIC_API_KEY="your-api-key"
 
 ### Enable Write Operations
 
-Write operations require the `-write-enabled` flag:
+Supported write operations require the `-write-enabled` flag:
 
 ```bash
 export NEWRELIC_API_KEY="your-api-key"
 ./newrelic-mcp -write-enabled
 ```
 
-Write tools are disabled by default. When `-write-enabled` is set, all mutations (create, update, delete, acknowledge) become available. Each write tool carries an `EnforcerProfile` with `ImpactWrite` so MCP Bridge operators can enforce policies independently.
+Write tools are disabled by default. When `-write-enabled` is set, supported mutations become available; explicitly unsupported operations still return errors. Each write tool carries an `EnforcerProfile` so MCP Bridge operators can enforce policies independently.
 
 ### Tools List
 
@@ -344,7 +354,7 @@ Write tools are disabled by default and require:
 
 ```json
 {
-  "tool": "get_alert_violations",
+  "tool": "list_alerts",
   "arguments": {}
 }
 ```
@@ -377,7 +387,7 @@ Write tools are disabled by default and require:
 
 ## Architecture
 
-The server wraps the New Relic GraphQL client and registers each tool through the MCP Framework. The tools map 1:1 to NerdGraph operations — no REST API calls are made.
+The server wraps the New Relic GraphQL client and registers each tool through the MCP Framework. Supported tools use schema-backed NerdGraph/NRQL operations; explicitly unsupported tools fail rather than claim false parity. No REST API calls are made.
 
 ```
 Client (MCP Host)
@@ -425,16 +435,18 @@ See LICENSE file for full terms.
 
 ## Tool Inventory
 
-The server registers **58 tools** total:
+The server registers **72 tools** total. Two historical candidate names remain
+unregistered and explicitly deferred; they are not counted as missing
+capabilities.
 
 - **9 NRQL / APM / Trace tools**: nrql_query, nrql_async_query, nrql_query_progress, list_applications, get_apm_metrics, get_application_metrics, query_traces, get_transaction_traces, get_trace_details
-- **10 Alert tools**: list_alerts, get_alert_policy, get_alert_conditions, get_alert_violations, list_nrql_alert_conditions, create_alert_policy, update_alert_policy, delete_alert_policy, create_alert_condition, acknowledge_alert_violation
-- **5 Synthetic Monitoring tools**: list_synthetic_monitors, get_synthetic_monitor, list_private_locations, create_ping_monitor, delete_synthetic_monitor
+- **12 Alert tools**: list_alerts, get_alert_policy, get_alert_conditions, get_alert_violations, list_nrql_alert_conditions, create_alert_policy, update_alert_policy, delete_alert_policy, create_alert_condition, update_alert_condition, delete_alert_condition, acknowledge_alert_violation
+- **13 Synthetic Monitoring tools**: list_synthetic_monitors, get_synthetic_monitor, list_private_locations, create_private_location, update_private_location, create_simple_browser_monitor, create_scripted_api_monitor, create_scripted_browser_monitor, update_simple_browser_monitor, update_scripted_api_monitor, update_scripted_browser_monitor, create_ping_monitor, delete_synthetic_monitor
 - **7 Dashboard tools**: list_dashboards, get_dashboard, get_dashboard_data, create_dashboard, update_dashboard, delete_dashboard, add_dashboard_widget
-- **2 Log tools**: search_logs, tail_logs
+- **4 Log tools**: search_logs, tail_logs, list_log_parsing_rules, list_data_partition_rules
 - **1 Infrastructure tool**: get_infrastructure_metrics
-- **5 Workflow tools**: list_workflows, get_workflow, create_workflow, update_workflow, delete_workflow
-- **5 Notification tools**: list_notification_channels, list_destinations, create_slack_channel, create_email_channel, delete_notification_channel
+- **6 Workflow tools**: list_workflows, get_workflow, create_workflow, update_workflow, delete_workflow, test_workflow
+- **6 Notification tools**: list_notification_channels, list_destinations, create_slack_channel, create_email_channel, create_webhook_channel, delete_notification_channel
 - **3 Service Level tools**: list_service_levels, create_service_level, update_service_level
 - **4 Tag tools**: get_entity_tags, add_entity_tags, remove_entity_tags, replace_entity_tags
 - **2 Entity tools**: search_entities, delete_entity

@@ -52,7 +52,7 @@ dispositions = disposition_data.get("tools", {})
 tool_contract_path = repo / "docs" / "newrelic-api" / "tool-list-contracts-2026-12-12.json"
 tool_contract_data = json.loads(tool_contract_path.read_text(encoding="utf-8"))
 tool_contracts = {tool["name"]: tool for tool in tool_contract_data.get("tools", [])}
-if tool_contract_data.get("registration_count") != 58 or set(tool_contracts) != set(registered):
+if tool_contract_data.get("registration_count") != len(registered) or set(tool_contracts) != set(registered):
     raise SystemExit("tool-list contract snapshot does not match registered tools")
 manifest_artifacts = {item["path"]: item for item in manifest.get("artifacts", [])}
 source_urls = {url.rsplit("/src/content/", 1)[-1].replace(".mdx", ".md"): url for url in manifest.get("source_urls", [])}

@@ -25,8 +25,8 @@ entries = inventory.get("entries", [])
 registered = set(inventory.get("registeredTools", []))
 contract_tools = tool_contract.get("tools", [])
 contract_names = {tool.get("name") for tool in contract_tools}
-if tool_contract.get("registration_count") != 58 or contract_names != registered:
-    raise SystemExit("tool-list contract snapshot does not match the 58 registered tools")
+if tool_contract.get("registration_count") != inventory.get("registeredCount") or contract_names != registered:
+    raise SystemExit("tool-list contract snapshot does not match the registered tool inventory")
 
 sections = re.split(r"^### Tool: `([^`]+)`$", text, flags=re.MULTILINE)
 headings = sections[1::2]
@@ -66,10 +66,18 @@ delete_entity = by_name["delete_entity"]
 if "forceDelete: Boolean!" not in delete_entity or "default `false`" not in delete_entity:
     raise SystemExit("delete_entity contract must document the schema default and the explicit MCP confirmation input")
 
-if len(registered) != 58:
-    raise SystemExit(f"expected 58 registered tools in inventory, got {len(registered)}")
+if len(registered) != inventory.get("registeredCount"):
+    raise SystemExit(f"inventory registration count is inconsistent: {inventory.get('registeredCount')} vs {len(registered)}")
 if not registered.issubset(names):
     raise SystemExit(f"registered inventory names missing from spec: {sorted(registered - names)}")
+
+actionable = sorted(
+    f"{entry.get('name')}={entry.get('status')}"
+    for entry in entries
+    if entry.get("registered") and entry.get("status") in {"partial", "incorrectly-implemented"}
+)
+if actionable:
+    raise SystemExit("registered actionable parity gaps remain: " + ", ".join(actionable))
 
 dispositions_path = repo_root / "docs/newrelic-api/tool-parity-dispositions.json"
 dispositions = json.loads(dispositions_path.read_text(encoding="utf-8"))

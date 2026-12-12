@@ -28,8 +28,9 @@ tools_by_name = {item["name"]: item for item in contract_snapshot["tools"]}
 
 if inventory.get("baseline") != BASELINE_ID or topic_map.get("baseline_id") != BASELINE_ID:
     raise SystemExit("parity artifacts do not share the selected baseline")
-if contract_snapshot.get("registration_count") != 58 or len(tools_by_name) != 58:
-    raise SystemExit("tools/list snapshot does not contain exactly 58 unique registrations")
+registered_names = set(inventory.get("registeredTools", []))
+if contract_snapshot.get("registration_count") != len(registered_names) or set(tools_by_name) != registered_names:
+    raise SystemExit("tools/list snapshot does not match the unique registration inventory")
 if set(inventory.get("registeredTools", [])) != set(tools_by_name):
     raise SystemExit("tools/list snapshot differs from the canonical registration inventory")
 
@@ -284,7 +285,7 @@ def tool_entry(entry: dict) -> str:
     tool = tools_by_name.get(name)
     audit = dispositions.get(name, {})
     status = entry["status"]
-    result = [f"### Tool: `{name}`", "", f"- **Registration:** {'registered' if entry['registered'] else 'not registered'} in the 58-tool server.",
+    result = [f"### Tool: `{name}`", "", f"- **Registration:** {'registered' if entry['registered'] else 'not registered'} in the {inventory['registeredCount']}-tool server.",
               f"- **Parity status:** `{status}`.", f"- **Safety:** {safety_markdown(tool, entry)}"]
     if tool:
         input_schema = tool.get("inputSchema", {})
@@ -358,25 +359,25 @@ CANDIDATE_OPERATIONS = {
 
 
 CAPABILITY_DISPOSITIONS = {
-    "alerting": "Policy reads/writes and NRQL-condition listing exist, but `get_alert_conditions`, condition creation, and violation acknowledgement have concrete mismatches; condition update/delete candidates are typed operations. Per-condition mute is not evidenced; schema muting-rule operations are not a one-to-one condition mute contract.",
-    "apm": "Application listing is incorrectly built (limit placed in queryBuilder and account is not a scope); metric queries are partial because NRQL fields/time semantics and required-input behavior are not fully evidenced.",
-    "dashboards": "CRUD roots are available; `update_dashboard` currently replaces pages with a blank page, `get_dashboard_data` returns configuration rather than data, and `add_dashboard_widget` is a success-like stub. Dashboard live URLs/snapshots remain outside the registered tool set.",
+    "alerting": "Policy and NRQL-condition reads/writes use the pinned operations. Acknowledgment and violation reads remain explicitly unsupported; direct-condition muting remains deferred because muting-rule operations are not a one-to-one condition-mute contract.",
+    "apm": "Application listing is bounded and account-scoped with entitySearch. APM metrics use bounded Transaction NRQL; application metrics require app_name, and both use validated duration/account inputs and query variables.",
+    "dashboards": "Dashboard metadata and widget edits use read/merge/write to preserve existing pages/widgets; get_dashboard_data executes each supported widget NRQL query for the requested duration. Live URLs and snapshots remain outside the registered tool set.",
     "cloud-integrations": "`list_cloud_providers` is read-only and schema-backed. Authentication/link/configure/disable/unlink operations exist in NerdGraph but are write-side integration management and deferred pending explicit account/credential/safety contracts.",
     "data-management": "Historical/streaming export and data-access-control topics are documented but are data-egress/governance capabilities, not current MCP parity scope; handle as separate, permission-reviewed work.",
-    "entities": "Entity search has an invalid queryBuilder shape; entity delete omits required `forceDelete`. Entity collections and relationship management are separate documented capabilities, deferred.",
-    "infrastructure": "Infrastructure metrics use `SystemSample` NRQL but event attributes, units, and accepted filters need validation. Cloud-provider enumeration is separately supported.",
+    "entities": "Entity search uses the schema-valid freeform query/options arguments; entity deletion exposes the forceDelete decision and reports per-entity failures. Entity collections and relationship management are separate documented capabilities, deferred.",
+    "infrastructure": "Infrastructure metrics use the documented `SystemSample` event and validated metric fields, enum values, duration, and entity filters. Cloud-provider enumeration is separately supported.",
     "hosted-mcp": "The official hosted New Relic MCP catalog is a separate MCP tool interface with mixed authentication. Its tool reference explicitly classifies notebook `search_notebooks` and `get_notebook` as OAuth-only; these names are not NerdGraph operations evidenced for this API-key-based standalone server.",
-    "logs": "`search_logs` has an undocumented/limited filter grammar and `tail_logs` ignores `include_timestamp`. Log parsing-rule and data-partition-rule read tools are schema/docs-backed missing capabilities; configuration writes are deferred as high-impact data-routing changes.",
-    "notifications": "Current modern channel mutations use the wrong typed argument shape, deletion uses the wrong argument, and list tools do not expose selected counts. Legacy `AlertsNotificationChannel` operations are deprecated; destinations/channel test/update operations are not registered and need separate secret/scope contracts.",
+    "logs": "`search_logs` accepts a constrained documented filter grammar; `tail_logs` honors include_timestamp and caps the result count. Parsing-rule and data-partition-rule reads are registered with data-minimized selections; configuration writes remain deferred as high-impact data-routing changes.",
+    "notifications": "Channel mutations use typed inputs, channel deletion uses channelId, and channel/destination/workflow lists expose counts. Webhook channel creation and workflow testing are registered; unimplemented destination mutation/testing surfaces remain out of scope unless separately evidenced.",
     "querying": "Synchronous/asynchronous NRQL and progress are registered. Preserve account scoping, query timeouts/limits, and PII metadata; require GraphQL variables for interpolated external values and respect pinned usage/concurrency limits.",
     "scorecards": "Scorecard APIs are documented and present in entity-management schema, but have no registered tool contract in this parity batch; defer pending product-scope and write-safety design.",
     "secrets": "Secure-credential operations are documented for synthetics and schema-backed, but no current MCP tool exists. Defer until secret transport, redaction, PII exposure, and write confirmation are explicitly designed.",
-    "service-levels": "Reads are present; create/update handlers use argument names absent from the pinned root signatures and must be corrected before claiming parity.",
-    "traces": "NRQL-based trace search is partial; transaction and specific-trace detail handlers are placeholders and must not report successful data retrieval.",
-    "synthetics": "List/detail/ping/delete are registered; list limits/account filters are ineffective. Browser/scripted monitor creation, private locations, downtime management, and secure credentials are documented but missing; updates are type-specific, not a generic mutation.",
+    "service-levels": "Reads and create/update operations map to the pinned entityGuid/id and typed indicator inputs with validated objective windows and targets.",
+    "traces": "Bounded Span queries and trace-ID detail lookup are implemented. The unsupported error_only Span filter is rejected; transaction-trace breakdown and alert-violation contracts remain unsupported where pinned evidence is insufficient.",
+    "synthetics": "Entity-search lists are bounded and account-scoped; private location and monitor create/update operations use typed schema inputs. Secure-credential writes and generic monitor updates remain deferred; transaction-specific trace data is unsupported.",
     "tags": "Get/add/remove/replace are registered and map to current tagging schema operations. Keep entity identifiers and tag values safely encoded and preserve mutation errors.",
-    "workflows": "List/get are read paths; list metadata is omitted from formatted output. Create/update/delete handlers omit required or misplace typed arguments and may blank destinations. `test_workflow` is schema-backed but unregistered.",
-    "workloads": "`get_workload` uses a GUID lookup; `list_workloads` still selects the deprecated `Account.workload.collection` field and its output does not normalize collection(s). Do not claim stable list parity.",
+    "workflows": "List/get expose workflow metadata through typed filters. Create/update/delete use typed inputs, preserve destinations on name-only updates, require an explicit channel-deletion choice, and test_workflow uses the schema-backed test operation.",
+    "workloads": "`get_workload` uses a GUID lookup; `list_workloads` uses documented entitySearch filtering for the validated account and WORKLOAD type with a bounded limit.",
     "teams": "`list_teams` uses the documented entity-management search path; no write operations are in this batch.",
 }
 
@@ -387,7 +388,7 @@ def capability_section() -> str:
         artifacts = ", ".join(f"`{path}`" for path in paths)
         disposition = CAPABILITY_DISPOSITIONS.get(topic, "Documented capability reviewed; no matching server tool or actionable parity gap was established in this pass. Keep deferred/out of scope until an API-key NerdGraph operation, schema fields, and use case are evidenced.")
         lines.append(f"| `{topic}` | {artifacts} | {disposition} |")
-    lines.extend(["", "### Additional missing log-configuration read capabilities", "", "The current baseline includes two typed read paths:", "", "- `actor.account(id: Int!).logConfigurations.parsingRules: [LogConfigurationsParsingRule!]`; schema fields include `accountId: Int!`, `attribute: String!`, `deleted: Boolean!`, `description: String!`, `enabled: Boolean!`, `grok: String!`, `id: ID!`, `lucene: String!`, `nrql: Nrql!`, `source: LogConfigurationsParsingRuleSource!`, and `updatedAt: DateTime`.", "- `actor.account(id: Int!).logConfigurations.dataPartitionRules: [LogConfigurationsDataPartitionRule!]`; schema fields include `createdAt: DateTime!`, `deleted: Boolean!`, `description: String`, `enabled: Boolean!`, `id: ID!`, `nrql: Nrql`, `retentionPolicy: LogConfigurationsDataPartitionRuleRetentionPolicyType`, `targetDataPartition: LogConfigurationsLogDataPartitionName!`, and `updatedAt: DateTime`. `matchingCriteria` is deprecated; `createdBy` and `updatedBy` are identity-bearing fields and should be excluded from a minimal read tool.", "", "The pinned log parsing and data partition tutorials describe these read surfaces. The existing narrow design draft in [`log-configuration-read-tools-design.md`](../docs/newrelic-api/log-configuration-read-tools-design.md) remains supporting design material, not the parity authority. Recommended disposition: implement read-only `list_log_parsing_rules` and `list_data_partition_rules` with auto-detected or explicit account ID, empty/null and GraphQL error tests, and data-minimized selections; defer mutations that change routing, retention, or partitions.", "", "### Hosted New Relic MCP boundary", "", "The hosted tool reference is a separate MCP interface with mixed authentication. Its OAuth-only section explicitly lists notebook `search_notebooks` and `get_notebook`; those hosted tools are not corresponding NerdGraph paths in this repository's configured API-key server. They are **out of scope**, not silently classified as missing standalone-server tools. Reconsider only with direct API-key NerdGraph documentation/schema evidence.", ""])
+    lines.extend(["", "### Log-configuration read tools (implemented)", "", "The pinned baseline exposes `actor.account(id: Int!).logConfigurations.parsingRules` and `dataPartitionRules`; both read-only tools are registered. Parsing-rule results retain the documented rule fields while excluding creator/updater identity. Data-partition results omit deprecated `matchingCriteria` and creator/updater identity. Empty/null containers and GraphQL errors are covered by local tests. Writes that change routing, retention, or partitions remain deferred as high-impact data-routing changes.", "", "The focused design note [`log-configuration-read-tools-design.md`](../docs/newrelic-api/log-configuration-read-tools-design.md) is supporting material; the pinned schema, official docs, runtime snapshot, and tests are authoritative.", "", "### Hosted New Relic MCP boundary", "", "The hosted tool reference is a separate MCP interface with mixed authentication. Its OAuth-only section explicitly lists notebook `search_notebooks` and `get_notebook`; those names are not NerdGraph operations for this API-key server and do not appear as `documented-but-missing` inventory candidates. They remain **deferred/out of scope**, along with secure credential writes and high-impact export/access-control/cloud-write/scorecard surfaces, pending API-key evidence and reviewed safety contracts.", ""])
     return "\n".join(lines)
 
 
@@ -397,7 +398,7 @@ def main() -> None:
         "# New Relic NerdGraph MCP parity specification", "",
         f"> **Status:** authoritative documentation baseline for the {inventory['registeredCount']} registered tools and {len(inventory['entries']) - inventory['registeredCount']} historical unregistered candidates. No production Go behavior is changed by this specification.", "",
         "## Purpose and status semantics", "",
-        "This document is the complete, evidence-backed contract/disposition record used before implementation resumes. `implemented` means no known discrepancy was recorded in this static review; it does not mean live-account verification or exhaustive tests. `partial` means contract/evidence is incomplete. `incorrectly-implemented` means current behavior contradicts the captured MCP/schema/docs contract. `documented-but-missing` means the historical candidate is not registered; it does **not** prove New Relic lacks the capability.", "",
+        "This is the evidence-backed contract/disposition record after implementation Tasks 1–8. `implemented` means no known discrepancy remains in the pinned static contract and regression coverage; it does not mean live-account verification. `unsupported` means a registered handler fails explicitly because the advertised operation lacks sufficient API-key schema/docs evidence. `deferred` means the capability is intentionally outside this server's current authorization/safety scope. `documented-but-missing` means a historical candidate is unregistered; it does **not** prove New Relic lacks the capability. No registered tool should remain `partial` or `incorrectly-implemented`.", "",
         "## Pinned evidence", "",
         f"- Official documentation repository: `{manifest['docs_repository']}` at commit `{manifest['docs_commit']}`; baseline ID `{BASELINE_ID}`.",
         f"- EU GraphQL introspection: [`schema/introspection.json`](../docs/newrelic-api/{BASELINE_ID}/schema/introspection.json), SHA-256 `{schema_artifact.get('sha256', 'not recorded')}`. This artifact was carried forward byte-for-byte; it is not a new live schema capture.",
@@ -417,20 +418,22 @@ def main() -> None:
     counts = {}
     for entry in inventory["entries"]:
         counts[entry["status"]] = counts.get(entry["status"], 0) + 1
-    for status in ("implemented", "partial", "incorrectly-implemented", "documented-but-missing"):
+    for status in ("implemented", "unsupported", "deferred", "documented-but-missing", "partial", "incorrectly-implemented"):
         lines.append(f"| `{status}` | {counts.get(status, 0)} |")
     lines.extend(["", "## Per-tool contracts and dispositions", "", "Input/output summaries are emitted from the exact tools/list snapshot. Required markers are contract properties from that capture; full nested JSON Schema is retained in the linked snapshot. GraphQL type wrappers (`!`, `[]`) and deprecations come from the immutable EU introspection artifact.", ""])
     for entry in inventory["entries"]:
         lines.append(tool_entry(entry))
     lines.append(capability_section())
-    lines.extend(["## Prioritized implementation batches", "",
-                  "1. **P0 — stop false success and schema-invalid calls:** replace/remove `acknowledge_alert_violation`, `add_dashboard_widget`, `get_transaction_traces`, and `get_trace_details` placeholders; fix `get_alert_conditions`, entity search/application listing, entity deletion, dashboard update, notification/service-level/workflow mutation argument mismatches. Add regression tests before code.",
-                  "2. **P1 — prevent destructive or misleading behavior:** preserve dashboard pages/widgets; repair workflow destination/deletion semantics; use typed GraphQL variables; validate input IDs and document text-vs-OutputSchema behavior; surface mutation errors/uncertain outcomes consistently.",
-                  "3. **P2 — complete bounded read parity:** validate APM/trace/infrastructure/violation NRQL fields and time ranges; fix log filter grammar/timestamp behavior; resolve workload deprecation; expose pagination/count metadata or remove ineffective parameters.",
-                  "4. **P3 — evidenced missing tools:** add schema-typed static/baseline alert update and generic condition delete; monitor-type-specific synthetic create/update and private-location tools; workflow test; webhook/channel/destination operations only with secret, scope, and write-safety contracts; prioritize read-only log parsing/data-partition inspection.",
-                  "5. **Deferred/out of scope:** hosted OAuth-only notebook tools, high-impact data export/access-control and cloud integration writes, scorecards, secure credential writes, and muting-rule semantics until API-key applicability, permissions, PII, rollback, and confirmation contracts are resolved.", "",
-                  "## Scope boundaries", "",
-                  "No live New Relic calls, credentials, mutation execution, or account-permission claims were used. This pass does not implement tools or change the EU schema. Re-capture/approve a schema separately if a future API change requires it; update the docs baseline and checksum manifest as a unit.", ""])
+    lines.extend(["## Final implementation status", "",
+                  "Tasks 1–8 completed the actionable schema-backed contracts and added regression tests using local HTTP fixtures only. Remaining registered unsupported operations fail explicitly. Remaining deferred capabilities are outside the current API-key evidence or safety scope; they are not classified as actionable implementation gaps.",
+                  "", "### Remaining unsupported registered tools", "",
+                  "- `acknowledge_alert_violation`: no supported API-key acknowledgment operation is established by the pinned schema/docs.",
+                  "- `get_alert_violations`: the pinned baseline does not establish the advertised event and field contract.",
+                  "- `get_transaction_traces`: the pinned trace docs do not establish the legacy slow-transaction breakdown fields.",
+                  "", "### Deferred capabilities", "",
+                  "Hosted OAuth-only notebook tools, direct alert-condition mute, the generic synthetic-monitor update alias, secure-credential writes, historical/streaming data export, data-access-control, cloud writes, scorecards, and muting-rule semantics remain deferred until API-key applicability and reviewed permission/safety contracts are established.",
+                  "", "## Scope boundaries", "",
+                  "No live New Relic calls, credentials, mutation executions, or account-permission claims were used. Implementation is validated against the pinned EU schema/docs and local test fixtures; the EU schema artifact and checksum remain unchanged. Re-capture and approve a schema separately if a future API change requires it.", ""])
     print("\n".join(lines).rstrip())
 
 

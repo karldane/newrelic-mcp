@@ -1,276 +1,42 @@
 {
   "baseline": "newrelic-api-2026-12-12",
-  "description": "Audited status overrides: registered-but-wrong tools and partial response/input contracts. Detailed remediation is in devdocs/SPEC_NERDGRAPH_PARITY.md.",
+  "description": "Evidence-reviewed status overrides for unsupported or deferred API-key operations and the workload listing contract.",
   "tools": {
     "acknowledge_alert_violation": {
-      "status": "incorrectly-implemented",
-      "finding": "Handler returns success text without calling the NerdGraph mutation.",
-      "requiredDisposition": "Implement the pinned alertsViolationAcknowledge operation if it is present in the selected schema; otherwise mark unsupported and fail explicitly. Never report success without a remote acknowledgement.",
-      "verificationCases": ["successful mutation response", "mutation GraphQL error", "missing violation_id", "writes disabled"]
-    },
-    "add_dashboard_widget": {
-      "status": "incorrectly-implemented",
-      "finding": "Handler returns success text without updating the dashboard.",
-      "requiredDisposition": "Implement dashboardUpdate with a schema-valid widget payload or remove the tool from registration; never report success without a mutation result.",
-      "verificationCases": ["dashboard update success", "invalid dashboard GUID", "mutation error", "writes disabled"]
-    },
-    "create_alert_condition": {
-      "status": "incorrectly-implemented",
-      "finding": "The active handler calls alertsNrqlConditionCreate, which is absent from the pinned root mutation schema; the schema exposes type-specific Static/Baseline create operations.",
-      "requiredDisposition": "Replace the generic mutation with `alertsNrqlConditionStaticCreate(accountId, policyId, condition: AlertsNrqlConditionStaticInput!)` or `alertsNrqlConditionBaselineCreate(accountId, policyId, condition: AlertsNrqlConditionBaselineInput!)`, selected by an explicit condition type or separate tools. Outlier creation is deprecated. Do not retain the unsupported generic operation.",
-      "verificationCases": ["static create success", "baseline create success", "unsupported type rejected", "writes disabled", "partial-data mutation error has uncertain-outcome wording"]
-    },
-    "get_apm_metrics": {
-      "status": "partial",
-      "finding": "The NRQL event/attributes and optional empty app_name behavior are not fully supported by pinned tool-specific documentation; an empty app_name currently creates an equality filter to an empty string.",
-      "requiredDisposition": "Specify supported NRQL fields and make app_name omission behavior explicit before claiming parity.",
-      "verificationCases": ["app_name provided", "app_name omitted", "custom duration", "GraphQL/NRQL error"]
-    },
-    "get_application_metrics": {
-      "status": "partial",
-      "finding": "The NRQL metric names/units and fixed one-hour time window are not backed by a dedicated pinned tool contract; app_name is not marked required in tools/list although Handle rejects an empty value.",
-      "requiredDisposition": "Validate metric fields/units against current APM/NRQL docs, mark app_name required or make it optional in behavior, and define the time-window input/default and output contract.",
-      "verificationCases": ["valid app query", "missing app_name", "quoted app name", "no results", "NRQL error"]
-    },
-    "get_dashboard_data": {
-      "status": "incorrectly-implemented",
-      "finding": "Despite its name and duration input, the handler ignores duration and returns dashboard configuration, not widget data; get_dashboard already exposes configuration.",
-      "requiredDisposition": "Specify whether to deprecate this duplicate or implement per-widget NRQL data retrieval with a precise output/error contract. Do not describe configuration as data.",
-      "verificationCases": ["dashboard with query widgets", "dashboard with non-query widget", "duration behavior", "missing dashboard", "per-widget NRQL error"]
-    },
-    "get_infrastructure_metrics": {
-      "status": "partial",
-      "finding": "SystemSample field selection, metric_type values, duration syntax, and supported entity filters lack a pinned tool-specific contract.",
-      "requiredDisposition": "Validate each selected attribute/event against official NRQL/infrastructure docs; constrain metric_type and time-range inputs or specify accepted syntax.",
-      "verificationCases": ["each supported metric_type", "host/container/cluster filters", "invalid metric_type", "invalid duration", "no results"]
-    },
-    "get_workload": {
-      "status": "implemented",
-      "finding": "The entity GUID lookup is schema-backed; the deprecated account collection/list contract is tracked separately under list_workloads.",
-      "requiredDisposition": "Retain the GUID-based lookup unless refreshed schema evidence changes WorkloadEntity fields.",
-      "verificationCases": ["workload found", "not found", "missing workload_guid", "GraphQL error"]
-    },
-    "get_trace_details": {
-      "status": "incorrectly-implemented",
-      "finding": "Handler returns placeholder text and does not query trace data; trace_id is not marked required in tools/list although Handle rejects an empty value.",
-      "requiredDisposition": "Implement `actor.distributedTracing.trace(traceId: String!, timestamp: EpochMilliseconds)` returning `DistributedTracingTrace` with a bounded schema-backed span/metadata selection; map required MCP `trace_id` to `traceId`, expose/define timestamp behavior, or remove the registration.",
-      "verificationCases": ["populated trace", "trace not found", "missing trace_id", "GraphQL error", "account behavior"]
-    },
-    "get_transaction_traces": {
-      "status": "incorrectly-implemented",
-      "finding": "Handler returns placeholder text and does not query transaction/trace data; duration, limit, min_duration, and account_id are ignored, and app_name is not marked required in tools/list although Handle rejects an empty value.",
-      "requiredDisposition": "Evidence blocker: the pinned schema offers `actor.account.nrql` and `actor.distributedTracing.trace(traceId, timestamp)`, but the pinned docs do not establish this tool's full slow-transaction/span-breakdown contract. Decide whether this is a bounded Transaction NRQL search or a trace-ID lookup, pin every selected attribute/type before implementation, then honor/remove every input.",
-      "verificationCases": ["matching transactions", "min_duration boundary", "limit boundary", "duration", "missing app_name", "query error"]
-    },
-    "list_applications": {
-      "status": "incorrectly-implemented",
-      "finding": "Places limit inside EntitySearchQueryBuilder, whose schema has no limit field; account_id is only auto-detected and does not scope the entity search.",
-      "requiredDisposition": "Use entitySearch options.limit for pagination and make account scoping explicit (for example via a schema-supported freeform query); document whether multi-account results are allowed.",
-      "verificationCases": ["limit applied", "account scope", "omitted account_id", "empty results", "GraphQL error"]
-    },
-    "list_dashboards": {
-      "status": "incorrectly-implemented",
-      "finding": "The limit input is unused and account_id does not scope entitySearch results.",
-      "requiredDisposition": "Apply EntitySearchOptions.limit and define account-scoping behavior; do not silently accept ineffective parameters.",
-      "verificationCases": ["limit applied", "account scope", "omitted account_id", "empty results"]
-    },
-    "list_destinations": {
-      "status": "partial",
-      "finding": "GraphQL selects totalCount but text output formats only destination entities; pagination metadata is not exposed.",
-      "requiredDisposition": "Either include the count/cursor in the text response and OutputSchema or remove unused selections/declarations; specify paging behavior.",
-      "verificationCases": ["entities and totalCount", "empty result", "null containers", "GraphQL error"]
-    },
-    "list_notification_channels": {
-      "status": "partial",
-      "finding": "GraphQL selects totalCount but text output formats only channel entities; pagination metadata is not exposed.",
-      "requiredDisposition": "Either include the count/cursor in the text response and OutputSchema or remove unused selections/declarations; specify paging behavior.",
-      "verificationCases": ["channels and totalCount", "empty result", "null containers", "GraphQL error"]
-    },
-    "list_private_locations": {
-      "status": "incorrectly-implemented",
-      "finding": "The limit input is unused and account_id does not scope the entity search.",
-      "requiredDisposition": "Apply schema-supported pagination and explicitly define account scope or remove ineffective inputs.",
-      "verificationCases": ["limit applied", "account scope", "empty results", "GraphQL error"]
-    },
-    "list_synthetic_monitors": {
-      "status": "incorrectly-implemented",
-      "finding": "The limit input is unused and account_id does not scope the entity search.",
-      "requiredDisposition": "Apply schema-supported pagination and explicitly define account scope or remove ineffective inputs.",
-      "verificationCases": ["limit applied", "account scope", "empty results", "GraphQL error"]
-    },
-    "list_workflows": {
-      "status": "partial",
-      "finding": "GraphQL selects totalCount but text output formats only workflow entities; pagination metadata is not exposed.",
-      "requiredDisposition": "Either include totalCount/nextCursor in the user-visible response or remove unused output declarations and document result limits.",
-      "verificationCases": ["entities and totalCount", "empty result", "null containers", "GraphQL error"]
-    },
-    "query_traces": {
-      "status": "partial",
-      "finding": "NRQL field availability, trace correlation semantics, duration syntax, and service/error filters lack a complete pinned tool-specific contract.",
-      "requiredDisposition": "Validate the NRQL event/attributes and define bounded filter/time inputs and trace-ID semantics.",
-      "verificationCases": ["service filter", "error_only", "duration", "quoted service", "no results", "query error"]
-    },
-    "search_entities": {
-      "status": "incorrectly-implemented",
-      "finding": "The handler sends freeform query under queryBuilder, but EntitySearchQueryBuilder has no query field; the schema exposes query as a separate entitySearch argument.",
-      "requiredDisposition": "Use entitySearch(query: ..., options: {limit: ...}) and document cursor pagination; never send query inside queryBuilder.",
-      "verificationCases": ["freeform query", "limit option", "quoted query", "empty results", "GraphQL error"]
-    },
-    "search_logs": {
-      "status": "partial",
-      "finding": "The tool uses NRQL FROM Log and a Lucene-like filter parser, but no pinned log-query artifact defines its supported input grammar, result fields, or duration syntax.",
-      "requiredDisposition": "Document the filter grammar and time-range contract; validate fields/limits and ensure parse failures never become empty success.",
-      "verificationCases": ["supported filter", "unsupported filter", "custom duration", "quoted values", "empty results", "NRQL error"]
-    },
-    "tail_logs": {
-      "status": "incorrectly-implemented",
-      "finding": "include_timestamp is accepted but ignored; the tool always selects/formats timestamps. The query also has a fixed five-minute window regardless of the advertised description.",
-      "requiredDisposition": "Honor include_timestamp or remove it, define the fixed/parameterized time window, and cap limit explicitly.",
-      "verificationCases": ["include_timestamp true/false", "limit boundary", "filter", "empty results", "GraphQL error"]
-    },
-    "add_dashboard_widget": {
-      "status": "incorrectly-implemented",
-      "finding": "Handler returns success text without calling dashboardUpdate or changing a dashboard.",
-      "requiredDisposition": "Implement the pinned dashboardAddWidgetsToPage(guid, widgets) operation with a typed DashboardWidgetInput, or use a schema-valid dashboardUpdate while preserving content; otherwise remove the tool. Never claim success without a mutation result.",
-      "verificationCases": ["valid update", "invalid GUID", "mutation error", "writes disabled"]
-    },
-    "get_alert_conditions": {
-      "status": "incorrectly-implemented",
-      "finding": "The handler queries AlertsAccountStitchedFields.alertConditionsSearch and reads alertConditions, but alertConditionsSearch is absent from the pinned schema; the schema exposes nrqlConditionsSearch and asNrqlConditionsSearch instead. policy_id is not marked required in tools/list although Handle rejects an empty value.",
-      "requiredDisposition": "Deprecate this duplicate or constrain it to the schema-backed NRQL search and align its name/output with list_nrql_alert_conditions. Mark policy_id required or accept an omitted filter. Do not query alertConditionsSearch.",
-      "verificationCases": ["policy with static NRQL condition", "baseline condition", "empty policy", "invalid policy ID", "GraphQL validation error"]
+      "status": "unsupported",
+      "finding": "The pinned schema and official API-key documentation establish no alert violation acknowledgment operation; the handler now fails explicitly instead of claiming success.",
+      "requiredDisposition": "Keep this tool explicitly unsupported unless a pinned API-key NerdGraph contract establishes a supported operation. Never report success or infer an operation from the tool name.",
+      "verificationCases": ["explicit unsupported error", "write disabled", "no NerdGraph request is sent"]
     },
     "get_alert_violations": {
-      "status": "partial",
-      "finding": "The implementation queries the NRQL event AlertViolation and selected fields, but the pinned alerts docs do not establish this event/attribute contract or filters; the schema only types actor.account.nrql.",
-      "requiredDisposition": "Pin official NRQL evidence for AlertViolation fields and validate duration syntax, limits, and alert/account scoping; otherwise mark this event query unsupported.",
-      "verificationCases": ["official event/field validation", "duration boundary", "no violations", "NRQL error"]
+      "status": "unsupported",
+      "finding": "The pinned schema/docs do not establish the AlertViolation event and selected attributes; the handler now fails explicitly rather than returning guessed data.",
+      "requiredDisposition": "Keep the read explicitly unsupported until every queried event field and filter is evidenced by pinned documentation.",
+      "verificationCases": ["explicit unsupported error", "no NerdGraph request is sent", "duration input does not imply support"]
     },
-    "create_service_level": {
-      "status": "incorrectly-implemented",
-      "finding": "The handler sends accountId and createSliInput, neither of which is an argument to the pinned serviceLevelCreate field; schema arguments are entityGuid: EntityGuid! and indicator: ServiceLevelIndicatorCreateInput!.",
-      "requiredDisposition": "Build the schema-backed indicator input (including events/objectives) and pass entityGuid/indicator. Map target and time_window to the objective input, and keep account_id only if needed for an independently justified account check.",
-      "verificationCases": ["valid event/objective input", "invalid target/window", "GraphQL validation error", "mutation errors", "writes disabled"]
-    },
-    "update_service_level": {
-      "status": "incorrectly-implemented",
-      "finding": "The handler sends accountId/updateSliInput, but serviceLevelUpdate accepts guid, id, and indicator: ServiceLevelIndicatorUpdateInput; target is nested in objectives.",
-      "requiredDisposition": "Map sli_id to the schema-supported id argument and construct indicator.objectives; remove ineffective account_id or document its validation-only behavior.",
-      "verificationCases": ["valid target update", "invalid SLI ID", "window update", "GraphQL validation error", "writes disabled"]
-    },
-    "create_slack_channel": {
-      "status": "incorrectly-implemented",
-      "finding": "The handler sends createChannelInput, but aiNotificationsCreateChannel accepts channel: AiNotificationsChannelInput!; the required input also includes destinationId, name, product, properties, and type.",
-      "requiredDisposition": "Use the typed channel argument with channel properties from the schema/docs; preserve destination linkage and error handling, and do not claim success when the API returns errors.",
-      "verificationCases": ["valid Slack properties", "missing destination", "API-level errors", "GraphQL validation error", "writes disabled"]
-    },
-    "create_email_channel": {
-      "status": "incorrectly-implemented",
-      "finding": "The handler sends createChannelInput, but aiNotificationsCreateChannel accepts channel: AiNotificationsChannelInput!; the typed input requires properties even for EMAIL.",
-      "requiredDisposition": "Use the typed channel argument and documented email destination properties; do not rely on legacy AlertsNotificationChannel mutations, which are deprecated.",
-      "verificationCases": ["valid email destination", "missing destination", "API-level errors", "GraphQL validation error", "writes disabled"]
-    },
-    "delete_notification_channel": {
-      "status": "incorrectly-implemented",
-      "finding": "The handler sends channelIds, but aiNotificationsDeleteChannel requires singular channelId: ID!.",
-      "requiredDisposition": "Use the exact channelId argument (or define explicit multi-delete semantics around repeated valid calls); preserve returned ids/errors and high-risk delete gating.",
-      "verificationCases": ["existing channel", "missing channel", "API-level errors", "GraphQL validation error", "writes disabled"]
-    },
-    "create_workflow": {
-      "status": "incorrectly-implemented",
-      "finding": "The typed create input requires mutingRulesHandling and non-null destinationConfigurations; the handler omits mutingRulesHandling and always supplies a blank channelId destination. Optional channel_ids is not reliably mapped to the required configurations.",
-      "requiredDisposition": "Use typed AiWorkflowsCreateWorkflowInput with real destination channel IDs/triggers, explicit mutingRulesHandling, and validated issuesFilter; reject missing destinations instead of fabricating an empty one.",
-      "verificationCases": ["valid destination/filter", "missing destination rejected", "invalid channel", "API errors", "writes disabled"]
-    },
-    "update_workflow": {
-      "status": "incorrectly-implemented",
-      "finding": "The handler omits required root deleteUnusedChannels, passes id outside updateWorkflowData although the typed input contains id, and overwrites destinationConfigurations with a blank channelId.",
-      "requiredDisposition": "Build AiWorkflowsUpdateWorkflowInput.id and valid optional fields, explicitly choose deleteUnusedChannels, and preserve existing destinations unless replacement is requested.",
-      "verificationCases": ["name-only update preserves destinations", "deleteUnusedChannels choice", "invalid workflow", "API errors", "writes disabled"]
-    },
-    "delete_workflow": {
-      "status": "incorrectly-implemented",
-      "finding": "aiWorkflowsDeleteWorkflow requires deleteChannels: Boolean!, but the handler omits it.",
-      "requiredDisposition": "Add an explicit deleteChannels decision with safe default/confirmation and include it in the mutation; document cascade effects.",
-      "verificationCases": ["delete while retaining channels", "delete channels requested", "invalid workflow", "API errors", "writes disabled"]
-    },
-    "delete_entity": {
-      "status": "incorrectly-implemented",
-      "finding": "The handler calls entityDelete with guids only and selects a nonexistent `deleted` response field; the pinned result fields are `deletedEntities` and `failures`. The schema's non-null forceDelete argument has a default of false, while account_id does not scope the mutation.",
-      "requiredDisposition": "Expose force_delete as an explicit required MCP boolean and pass it as forceDelete rather than relying on the GraphQL default. Select deletedEntities/failures, report only actual deletions and any per-entity failures, validate non-empty GUID lists, and remove the ineffective account_id input.",
-      "verificationCases": ["force_delete false", "force_delete true", "empty/invalid GUID list", "partial per-entity failures", "no deleted entities", "writes disabled"]
+    "get_transaction_traces": {
+      "status": "unsupported",
+      "finding": "The pinned trace documentation does not establish the advertised slow-transaction fields or their semantics; the handler explicitly rejects the unsupported surface.",
+      "requiredDisposition": "Keep the tool explicitly unsupported until the event, selected attributes, time window, and output semantics are evidenced; do not substitute a guessed Transaction query.",
+      "verificationCases": ["explicit unsupported error", "no NRQL request is sent", "all advertised inputs remain unconsumed only because failure is explicit"]
     },
     "list_workloads": {
-      "status": "partial",
-      "finding": "The handler queries account.workload.collection and collections; collection is deprecated by the pinned schema in favor of entity(guid), and the list fields are not a stable supported contract. It selects collections but formats the whole workload wrapper instead of normalizing a list; no limit input exists in the live MCP schema.",
-      "requiredDisposition": "Resolve an officially supported workload-list operation before claiming parity; otherwise deprecate this tool or require GUIDs and use the supported entity query. Align output shape and remove unsupported limit claims.",
-      "verificationCases": ["schema deprecation surfaced", "empty collection", "multiple collections", "output schema/text agreement", "GraphQL errors"]
-    },
-    "create_private_location": {
-      "status": "documented-but-missing",
-      "finding": "Unregistered historical candidate; current official documentation and schema provide syntheticsCreatePrivateLocation.",
-      "requiredDisposition": "Specify create input, account authorization, password/shared-location semantics, impact and safe write gating before implementation.",
-      "verificationCases": ["valid location", "invalid account", "mutation errors", "write disabled"]
-    },
-    "create_scripted_api_monitor": {
-      "status": "documented-but-missing",
-      "finding": "Historical candidate uses an obsolete generic mutation name; current schema exposes syntheticsCreateScriptApiMonitor with a typed monitor input.",
-      "requiredDisposition": "Define typed script/runtime/location inputs from the current schema; secrets must use secure credentials rather than embedding them in scripts.",
-      "verificationCases": ["valid script monitor", "invalid script/runtime", "mutation errors", "write disabled"]
-    },
-    "create_scripted_browser_monitor": {
-      "status": "documented-but-missing",
-      "finding": "Historical candidate uses an obsolete generic mutation name; current schema exposes syntheticsCreateScriptBrowserMonitor.",
-      "requiredDisposition": "Specify scriptType, browser/device, runtime, locations, and secure-credential references from the pinned contract.",
-      "verificationCases": ["valid script browser monitor", "invalid scriptType", "mutation errors", "write disabled"]
-    },
-    "create_simple_browser_monitor": {
-      "status": "documented-but-missing",
-      "finding": "Current schema exposes syntheticsCreateSimpleBrowserMonitor as a distinct operation from syntheticsCreateSimpleMonitor.",
-      "requiredDisposition": "Specify browser/device/runtime options, locations, period, and output/error behavior from the pinned docs and schema.",
-      "verificationCases": ["valid monitor", "invalid browser/device", "mutation errors", "write disabled"]
-    },
-    "create_webhook_channel": {
-      "status": "documented-but-missing",
-      "finding": "Unregistered candidate; generic aiNotificationsCreateChannel accepts a typed channel input and official channel/destination guides describe webhook setup.",
-      "requiredDisposition": "Define destination dependency, webhook channel properties, credential/secret handling, product type, and high-risk write confirmation.",
-      "verificationCases": ["valid webhook channel", "missing destination", "credential redaction", "mutation errors", "write disabled"]
-    },
-    "delete_alert_condition": {
-      "status": "documented-but-missing",
-      "finding": "The historical alertsNrqlConditionDelete name is absent, but the pinned EU schema and alert-condition guide expose alertsConditionDelete(accountId: Int!, id: ID!) for deleting any condition type.",
-      "requiredDisposition": "Implement only the documented alertsConditionDelete operation; map condition_id to id, drop unused policy_id, expose account_id, and keep high-impact deletion confirmation/write gating.",
-      "verificationCases": ["static condition delete", "baseline condition delete", "invalid account/condition", "mutation GraphQL error", "writes disabled"]
+      "status": "implemented",
+      "finding": "Workloads are listed through documented EntitySearch filtering on the validated account ID and WORKLOAD entity type, with the schema-backed limit option and selected workload fields.",
+      "requiredDisposition": "Preserve the documented entitySearch filter, account scope, limit bound, and normalized result contract; do not return to deprecated account.workload.collection fields without new evidence.",
+      "verificationCases": ["accountId and type filters", "limit option and cap", "empty results", "GraphQL error", "account autodetection"]
     },
     "mute_alert_condition": {
-      "status": "documented-but-missing",
-      "finding": "Historical candidate is not matched by a mute-condition root mutation in the pinned EU schema; muting may be represented by other alerting resources.",
-      "requiredDisposition": "Resolve the documented alert muting resource and operation before implementation; do not infer alertsNrqlConditionMute from the legacy spec.",
-      "verificationCases": ["documented schema operation exists before implementation", "write disabled"]
-    },
-    "test_workflow": {
-      "status": "documented-but-missing",
-      "finding": "The current schema exposes aiWorkflowsTestWorkflow; the input and result types must be read from the pinned workflow artifact/schema.",
-      "requiredDisposition": "Specify testWorkflowData inputs and avoid sending notifications unless the tool's explicit test semantics are verified.",
-      "verificationCases": ["valid test request", "destination error", "account detection", "write/test disabled behavior"]
-    },
-    "update_alert_condition": {
-      "status": "documented-but-missing",
-      "finding": "No generic update mutation exists; current schema exposes separate Static and Baseline update operations, with Outlier deprecated.",
-      "requiredDisposition": "Use an explicit condition type and dispatch to the matching schema operation, or define separate tools; do not use alertsNrqlConditionUpdate.",
-      "verificationCases": ["static update", "baseline update", "unsupported/outlier type rejected", "mutation errors", "write disabled"]
+      "status": "deferred",
+      "finding": "The standalone direct-condition mute operation is not established by the pinned schema/docs; muting-rule operations are not a one-to-one condition mute contract and the behavior is high impact.",
+      "requiredDisposition": "Keep the generic direct mute candidate unregistered until API-key applicability, target scope, duration, rollback, and explicit confirmation are evidenced and reviewed.",
+      "verificationCases": ["documented direct operation required before registration", "target and duration scope", "write-disabled behavior", "explicit confirmation and rollback"]
     },
     "update_synthetic_monitor": {
-      "status": "documented-but-missing",
-      "finding": "No generic update mutation exists; current schema exposes monitor-type-specific updates.",
-      "requiredDisposition": "Define monitor type and per-type input fields using the current typed update operations; do not use syntheticsUpdateMonitor.",
-      "verificationCases": ["each supported type", "unsupported type rejected", "mutation errors", "write disabled"]
-    },
-    "update_dashboard": {
-      "status": "incorrectly-implemented",
-      "finding": "The handler accepts name/description/permissions only, then calls dashboardUpdate with pages: [{name: \"Page 1\"}], replacing the existing dashboard page/widget configuration instead of preserving it.",
-      "requiredDisposition": "Define full-replacement semantics with required page/widget inputs, or fetch and merge the existing configuration before updating; never silently replace user content when changing dashboard metadata.",
-      "verificationCases": ["metadata update preserves multiple pages and widgets", "explicit full replacement", "invalid GUID", "API errors", "writes disabled"]
+      "status": "deferred",
+      "finding": "The historical generic update candidate has no single typed operation; the server now exposes separate schema-backed updates for supported monitor types and private locations.",
+      "requiredDisposition": "Keep the generic umbrella unregistered; use the explicit type-specific update tools rather than guessing a monitor input type.",
+      "verificationCases": ["typed update tools cover documented supported types", "generic candidate remains unregistered", "unsupported type is not inferred"]
     }
   }
 }
